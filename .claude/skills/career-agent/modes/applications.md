@@ -1,0 +1,61 @@
+# Applications
+
+The postings the user applies to, with their history of statuses, notes, a copy of the posting's text and the
+CV sent.
+
+| Status | The user says |
+|---|---|
+| `saved` | to send, "I want to apply" |
+| `applied` | sent, "I applied" |
+| `screening` | first contact, a recruiter call |
+| `interview` | an interview |
+| `offer` | an offer |
+| `rejected` | a rejection |
+| `ghosted` | no reply |
+| `withdrawn` | they withdrew |
+
+## List them
+
+```bash
+uv run career-agent api GET /api/applications --fields id,url,site,title,company,location,events,score,cv,notes
+```
+
+Newest first. `events` is the status history (`status`, `at`); the last one is the current status. Show a table
+(company, position, status, since when) and, when asked for the pipeline, the counts per status. Find an
+application by company or position in this list; ask when two match.
+
+## Track one
+
+```bash
+uv run career-agent api POST /api/applications @/tmp/application.json
+```
+
+```json
+{"url": "<link>", "title": "...", "company": "...", "location": "...", "description": "", "status": "applied", "cv": "standard"}
+```
+
+- With a LinkedIn or Indeed link, the posting is read as when it's opened (from the database when stored, else
+  one request to the board) and its text is copied into the application. Take `title`, `company` and
+  `location` from the stored posting.
+- Without a board link, `url` may be any link or empty, and `description` is the posting's text the user
+  pastes: that copy is what survives the ad being taken down.
+- `cv`: the template of the CV sent, when one was written for it.
+- `created: false`: it was already tracked; that one comes back. Don't add it twice.
+
+## Update one
+
+```bash
+uv run career-agent api PATCH /api/applications/<id> '{"status": "interview"}'
+```
+
+`status` adds an event to the history; `notes` replaces the notes (read them first and append, unless the user
+wants them replaced); `posting` replaces the posting's copy; `cv` sets the template sent. Confirm the change in
+one line, with the application's UI address: `http://127.0.0.1:8000/applications/<site>-<id>`.
+
+`DELETE /api/applications/<id>` removes one with its history and notes: ask first.
+
+## Preparing
+
+Before an interview, read the application's `posting` copy and its score (`GET "/api/jobs/score?url=<encoded>"`)
+for the gaps and checks; the notes hold what the user recorded. Help them prepare from those; don't invent what
+the company is like.
