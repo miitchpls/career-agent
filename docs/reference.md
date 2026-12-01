@@ -18,6 +18,24 @@ uv run career-agent                               # http://127.0.0.1:8000
 
 Data goes to `data/` in the working directory (see [Data on disk](#data-on-disk)).
 
+### From a terminal
+
+`career-agent api METHOD PATH [BODY]` calls the API and prints its JSON, starting the server in the background
+when nothing answers (log: `data/server.log`). `--wait` follows the job a request starts (a search, an import, a
+review, a score, a CV) until it ends; `--out` saves a binary answer (the CV's PDF); `--fields` trims the objects
+of long lists; `--file`/`--text-file` send the profile import's form; `--lang` sets the language of the messages
+and of the AI's prose. Exit codes: 0 done, 1 HTTP error, 2 bad usage, 3 the job failed or was cancelled, 4 still
+running at `--timeout`, 5 no server.
+
+One server runs on a data directory: it holds `data/server.lock` while it lives, and a second one refuses to
+start (at startup it would mark the first one's running scores, CVs, imports and reviews as interrupted). So
+the command never starts a server while one holds the data, even if it doesn't answer at `HOST`:`PORT`.
+
+An AI agent opened in the repository (Claude Code, Codex) uses the app this way: [AGENTS.md](../AGENTS.md) says
+how to tell using the app from changing it, and the `career-agent` skill
+([.claude/skills/career-agent/](../.claude/skills/career-agent/SKILL.md), also linked from `.agents/skills/`)
+walks it through each task.
+
 ## Addresses
 
 Every page and every open posting or application has its own address, so back and forward, a reload
@@ -344,6 +362,7 @@ Everything lives in `data/` (git-ignored):
 | `data/jobs.db` | SQLite database: the postings you opened or hid, saved searches, board budgets and pauses, settings, profile |
 | `data/documents/` | Uploaded CVs, named by their SHA-256 |
 | `data/profile-files/` | Photos and attachments |
+| `data/server.lock` · `data/server.log` | Held by the running server, so there's only one · the log of a server `career-agent api` started |
 
 Profile tables:
 
@@ -382,6 +401,8 @@ database.
 ```
 src/career_agent/
   app.py       FastAPI app: mounts the routers, serves the built UI
+  cli.py       `career-agent api`: the API from a terminal, starting the server and following jobs
+  datalock.py  One server per data directory: the lock the running server holds
   routes/      The JSON API, one router per area: jobs, search, applications, fit, cv, profile, ai
   workers.py   The background workers (search, import, review, scores, CVs), one of each
   schema.py    API model base, JSON-schema helpers for the AI answers, language names

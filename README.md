@@ -52,6 +52,10 @@ cd web && npm install && npm run build && cd ..
 uv run career-agent          # http://127.0.0.1:8000
 ```
 
+From a terminal, open Claude Code or Codex in the repository and ask: "find Python jobs in Zurich from last
+week", "score the second one", "write its CV in German", "I applied to Acme". The agent drives the app through
+`career-agent api` ([AGENTS.md](AGENTS.md)); the scores and CVs are the server's, checked as in the UI.
+
 `HOST=0.0.0.0` opens it to your network, and there is no login. Everything is stored in `./data`, a SQLite
 database plus your uploads.
 
