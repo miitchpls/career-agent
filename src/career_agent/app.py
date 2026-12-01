@@ -1,5 +1,6 @@
 """FastAPI app: the JSON API (routes/) + the built React UI (web/ -> static/)."""
 
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -7,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db
+from . import datalock, db
 from .i18n import LOCALE, parse_accept_language, t
 from .routes import ROUTERS
 from .workers import importer, reviewer, runner, scorer, tailorer  # noqa: F401 (tests)
@@ -17,12 +18,20 @@ STATIC = Path(__file__).parent / "static"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # Before anything is written: a second server on this data would fail the first one's
+    # running jobs below.
+    lock = datalock.acquire(db.data_dir())
+    if lock is None:
+        raise RuntimeError(
+            f"another career-agent server is already running on {db.data_dir()}/"
+        )
     db.init()  # here rather than at import, so importing the app never touches the real DB
     db.fail_running_drafts()
     db.fail_running_reviews()
     db.fail_running_scores()
     db.fail_running_cvs()
     yield
+    os.close(lock)
 
 
 async def use_locale(request: Request) -> None:

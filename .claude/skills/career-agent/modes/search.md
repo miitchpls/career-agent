@@ -52,11 +52,14 @@ uv run career-agent api POST '/api/search?order=relevant' @/tmp/query.json --wai
 ```
 
 - `order=relevant` (the default) or `recent`, the boards' own two sorts.
-- The first answer is a summary: `queries` to read, `recent` (already cached: no request), `held` with
-  `held_reasons` (a board paused or over budget), `skipped` with `skip_reasons`. `--wait` then prints the run's
-  final state: each step's `status` (`done`, `error`, `recent`, `skipped`) and `error` text.
-- `400`: the query is incomplete (the `detail` says what). `409`: another search is running; `POST /api/cancel`
-  only if the user wants it stopped.
+- It prints `{"summary": ..., "run": ...}`. `summary` is what the search set out to do: `queries` to read,
+  `recent` (already cached: no request), `held` with `held_reasons` (a board paused or over budget, and until
+  when: always report these), `skipped` with `skip_reasons`. `run` is the finished run: each step's `status`
+  (`done`, `error`, `recent`, `skipped`) and `error` text. `run` is `null` when `queries` is 0: everything was
+  cached or on hold, and no board was asked.
+- `400`: read the `detail`. Either the query is incomplete (it says what is missing), or a search is already
+  running: then report that, and `POST /api/cancel` only if the user wants it stopped. Don't rebuild a query
+  that was fine.
 
 ## 3. Show the results
 
