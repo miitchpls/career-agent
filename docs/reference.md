@@ -383,13 +383,13 @@ anything recent) and the posting's text can't make it do anything but answer; it
 CV or the score. One answer at a time per posting, three at once at most; an answer can be stopped and a failed
 one asked again. Questions take up to 2,000 characters, answers up to 8,000.
 
-A message starting with `/` opens the commands above the box (arrows to choose, Enter or a click to run, Tab to
-complete, Escape to close); one typed out in full runs on Enter:
+A message starting with `/` opens the commands above the box (arrows to choose, Enter, a click or Tab to
+complete, Escape to close); one written out in full runs on Enter, so a command takes two Enters from `/cle`:
 
 | Command | Does |
 |---|---|
 | `/compact` | The AI summarizes the conversation so far; from there the next questions go with the summary instead of the messages before it (still shown, under a divider that unfolds the summary). Only when something was answered since the last summary |
-| `/clear` | Deletes the conversation |
+| `/clear` | Deletes the conversation at once, without asking, like a terminal's; it runs from the send button too |
 
 ### AI engines
 

@@ -4,16 +4,6 @@ import { ArrowUpIcon, ChevronRightIcon, LoaderCircleIcon, MessagesSquareIcon, Ro
 import { toast } from "sonner"
 
 import { LinkButton } from "@/components/link-button"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command"
@@ -56,7 +46,6 @@ export function PostingChat({ to }: { to: ChatTarget }) {
   // The command picked in the menu; the menu closes with Escape until the draft changes.
   const [picked, setPicked] = useState<string>("compact")
   const [dismissed, setDismissed] = useState(false)
-  const [confirmClear, setConfirmClear] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -79,7 +68,7 @@ export function PostingChat({ to }: { to: ChatTarget }) {
   // Escape closes the menu, not the sheet: the sheet listens on the document before the field
   // gets the key, so the menu takes it first, on the window.
   useEffect(() => {
-    if (!menu || confirmClear) return // the confirmation has Escape for itself
+    if (!menu) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return
       e.stopPropagation()
@@ -88,7 +77,7 @@ export function PostingChat({ to }: { to: ChatTarget }) {
     }
     window.addEventListener("keydown", onKey, { capture: true })
     return () => window.removeEventListener("keydown", onKey, { capture: true })
-  }, [menu, confirmClear])
+  }, [menu])
 
   // The latest message in view: on opening, on a question, when its answer comes.
   useEffect(() => {
@@ -99,23 +88,35 @@ export function PostingChat({ to }: { to: ChatTarget }) {
     setDraft("")
     field.current?.focus()
   }
+  // A command typed out in full runs, from Enter or the button alike: it's never asked as a question.
   const send = (text: string) => {
     const q = text.trim()
+    const exact = /^\/(\w+)$/.exec(q)?.[1] as CommandId | undefined
+    if (exact && COMMANDS.includes(exact)) return run(exact)
     if (!q || running || !engine) return
     ask.mutate(q, { onSuccess: done })
   }
+  // Like a terminal's: /clear runs at once, without asking.
   const run = (c: CommandId) => {
-    if (!usable[c]) return
+    if (!usable[c]) {
+      if (c === "clear") done() // nothing to clear: the command is spent
+      return
+    }
     if (c === "compact") compact.mutate(undefined, { onSuccess: done })
-    else setConfirmClear(true) // it can't be undone: asked first
+    else
+      clear.mutate(undefined, {
+        onSuccess: () => {
+          done()
+          toast(t.cleared)
+        },
+      })
   }
-  const clearNow = () =>
-    clear.mutate(undefined, {
-      onSuccess: () => {
-        done()
-        toast(t.cleared)
-      },
-    })
+  // Like a terminal's completion: the first Enter (or click) writes the command out, the next one runs it.
+  const pick = (c: CommandId) => {
+    if (draft.trim() === `/${c}`) return run(c)
+    setDraft(`/${c}`)
+    field.current?.focus()
+  }
   // The question an answer was for, to ask it again.
   const questionOf = (m: ChatMessage) => {
     const i = messages.indexOf(m)
@@ -195,7 +196,7 @@ export function PostingChat({ to }: { to: ChatTarget }) {
               <CommandList>
                 <CommandGroup heading={t.commands.heading}>
                   {menu.map((c) => (
-                    <CommandItem key={c} value={c} disabled={!usable[c]} onSelect={() => run(c)} className="gap-3 py-2">
+                    <CommandItem key={c} value={c} disabled={!usable[c]} onSelect={() => pick(c)} className="gap-3 py-2">
                       <span className="w-20 shrink-0 font-mono text-[13px]">/{c}</span>
                       <span className="truncate text-xs text-muted-foreground">{t.commands[c]}</span>
                     </CommandItem>
@@ -221,12 +222,10 @@ export function PostingChat({ to }: { to: ChatTarget }) {
                   return // arrows and Enter go to the menu
                 }
                 e.stopPropagation() // the field's own keys: new lines, the caret
-                // Enter sends; Shift+Enter is a new line. A command typed out in full runs.
+                // Enter sends; Shift+Enter is a new line.
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
-                  const exact = /^\/(\w+)\s*$/.exec(draft)?.[1] as CommandId | undefined
-                  if (exact && COMMANDS.includes(exact)) run(exact)
-                  else send(draft)
+                  send(draft)
                 }
               }}
               placeholder={t.placeholder}
@@ -235,15 +234,15 @@ export function PostingChat({ to }: { to: ChatTarget }) {
               maxLength={MAX_QUESTION}
               disabled={!engine}
               rows={1}
-              className="max-h-40 min-h-0 px-3.5 pt-3 pb-1 text-sm"
+              className="max-h-40 min-h-0 py-3 pl-3.5 text-sm"
             />
-            <InputGroupAddon align="block-end" className="cursor-default pb-2.5 pl-3.5">
-              {!draft && <span className="text-xs font-normal text-muted-foreground">{t.commandsHint}</span>}
+            {/* One line with the field: the button stays at its bottom as the question grows. */}
+            <InputGroupAddon align="inline-end" className="cursor-default self-end pr-2 pb-2">
               {running ? (
                 <InputGroupButton
                   size="icon-sm"
                   variant="secondary"
-                  className="ml-auto rounded-full"
+                  className="rounded-full"
                   aria-label={t.stop}
                   title={t.stop}
                   disabled={stop.isPending || busy}
@@ -255,7 +254,7 @@ export function PostingChat({ to }: { to: ChatTarget }) {
                 <InputGroupButton
                   size="icon-sm"
                   variant="default"
-                  className="ml-auto rounded-full"
+                  className="rounded-full"
                   aria-label={t.send}
                   title={t.send}
                   disabled={!draft.trim() || !engine}
@@ -269,20 +268,6 @@ export function PostingChat({ to }: { to: ChatTarget }) {
         </Command>
       </div>
 
-      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.clearTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{t.clearBody}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{all.common.cancel}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={clearNow}>
-              {t.clear}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }
