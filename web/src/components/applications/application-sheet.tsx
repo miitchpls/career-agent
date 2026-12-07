@@ -14,6 +14,7 @@ import {
   Trash2Icon,
 } from "lucide-react"
 
+import { DatePicker } from "@/components/applications/date-picker"
 import { StatusDot, StatusMenu } from "@/components/applications/status"
 import { TailoredCv } from "@/components/cv/tailored-cv"
 import { ScorePanel } from "@/components/jobs/score-panel"
@@ -35,13 +36,14 @@ import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { api, type Job } from "@/lib/api"
-import { cvName, useDeleteApplication, useUpdateApplication, type Application } from "@/lib/applications"
+import { cvName, useDeleteApplication, useMoveEvent, useUpdateApplication, type Application } from "@/lib/applications"
 import { DEFAULT_CURRENCY } from "@/lib/currencies"
 import { intlTag, useT } from "@/lib/i18n"
 import { DECISION_DOT, formatScore } from "@/lib/job-score"
 import { hostOf } from "@/lib/job-link"
 import type { AppTab } from "@/lib/routes"
 import { shownCv, useTailoredCv } from "@/lib/tailored-cv"
+import { onDay } from "@/lib/day"
 import { cn } from "@/lib/utils"
 
 
@@ -188,6 +190,7 @@ export function ApplicationSheet({
 function Progress({ app }: { app: Application }) {
   const all = useT()
   const t = all.applications
+  const move = useMoveEvent()
   return (
     <div className="space-y-6 px-6 py-6">
       {app.cv && (
@@ -198,15 +201,35 @@ function Progress({ app }: { app: Application }) {
         </p>
       )}
       <ol className="relative space-y-5 border-l pl-5">
-        {[...app.events].reverse().map((e, i) => (
-          <li key={`${e.status}-${e.at}`} className="relative">
-            <span className="absolute top-1.5 -left-[23.5px] grid size-2 place-items-center rounded-full bg-background ring-4 ring-background">
-              <StatusDot status={e.status} className={cn("size-2", i > 0 && "opacity-60")} />
-            </span>
-            <p className={cn("text-sm", i === 0 ? "font-medium" : "text-muted-foreground")}>{t.statuses[e.status]}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{day(e.at)}</p>
-          </li>
-        ))}
+        {app.events
+          .map((e, j) => {
+            // A status can move only between the ones around it, and never past today.
+            const min = j > 0 ? new Date(app.events[j - 1].at) : undefined
+            const next = app.events[j + 1]
+            return { e, min, max: next ? new Date(next.at) : undefined }
+          })
+          .reverse()
+          .map(({ e, min, max }, i) => (
+            <li key={e.id || `new-${e.at}`} className="relative">
+              <span className="absolute top-1.5 -left-[23.5px] grid size-2 place-items-center rounded-full bg-background ring-4 ring-background">
+                <StatusDot status={e.status} className={cn("size-2", i > 0 && "opacity-60")} />
+              </span>
+              <p className={cn("text-sm", i === 0 ? "font-medium" : "text-muted-foreground")}>{t.statuses[e.status]}</p>
+              <DatePicker
+                value={new Date(e.at)}
+                min={min}
+                max={max}
+                disabled={!e.id}
+                variant="ghost"
+                today={false}
+                label={t.changeDate}
+                className="-ml-2 h-6 px-2 text-muted-foreground"
+                onChange={(d) =>
+                  move.mutate({ id: app.id, event: e.id, at: onDay(d, new Date(e.at), min, max ?? new Date()).toISOString() })
+                }
+              />
+            </li>
+          ))}
       </ol>
     </div>
   )

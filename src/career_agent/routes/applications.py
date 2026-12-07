@@ -21,12 +21,26 @@ def applications_add(body: applications.NewApplication):
         app_, created = applications.add(body)
     except job_link.LinkError as e:
         raise HTTPException(e.status, str(e)) from e
+    except applications.DateError as e:
+        raise HTTPException(422, t(e.key)) from e
     return {"application": app_, "created": created}
 
 
 @router.patch("/api/applications/{app_id}")
 def applications_update(app_id: int, body: applications.ApplicationPatch):
     app_ = applications.update(app_id, body)
+    if app_ is None:
+        raise HTTPException(404, t("application_not_found"))
+    return app_
+
+
+@router.patch("/api/applications/{app_id}/events/{event_id}")
+def applications_move_event(app_id: int, event_id: int, body: applications.EventPatch):
+    """Date a status of the history again (between the statuses around it, never ahead)."""
+    try:
+        app_ = applications.move_event(app_id, event_id, body.at)
+    except applications.DateError as e:
+        raise HTTPException(422, t(e.key)) from e
     if app_ is None:
         raise HTTPException(404, t("application_not_found"))
     return app_

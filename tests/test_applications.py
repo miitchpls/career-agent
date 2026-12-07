@@ -183,3 +183,47 @@ def test_the_cv_sent_is_kept():
         == "standard"
     )
     assert client.patch(url, json={"cv": "modern"}).json()["cv"] == "standard"
+
+
+def test_an_application_added_later_keeps_the_date_it_was_sent():
+    a = add(status="applied", at="2026-03-02T09:30:00+01:00").json()["application"]
+    assert a["events"][0]["at"] == "2026-03-02T08:30:00+00:00"
+    # Without a zone: UTC.
+    b = add(title="Other", at="2026-03-05T10:00:00").json()["application"]
+    assert b["events"][0]["at"] == "2026-03-05T10:00:00+00:00"
+    r = add(title="Later", at="2999-01-01T00:00:00Z")
+    assert r.status_code == 422 and "futuro" in r.json()["detail"]
+
+
+def test_a_status_can_be_dated_again_within_its_neighbours():
+    a = add(status="applied", at="2026-03-02T09:00:00Z").json()["application"]
+    a = client.patch(
+        f"/api/applications/{a['id']}", json={"status": "interview"}
+    ).json()
+    sent, interview = a["events"]
+    move = lambda e, at: client.patch(
+        f"/api/applications/{a['id']}/events/{e['id']}", json={"at": at}
+    )
+
+    r = move(interview, "2026-03-10T15:00:00Z")
+    assert r.status_code == 200
+    assert [e["at"] for e in r.json()["events"]] == [
+        "2026-03-02T09:00:00+00:00",
+        "2026-03-10T15:00:00+00:00",
+    ]
+    # Not before the status before it, nor after the one after it, nor ahead of now.
+    assert move(interview, "2026-03-01T00:00:00Z").status_code == 422
+    assert move(sent, "2026-03-11T00:00:00Z").status_code == 422
+    assert move(interview, "2999-01-01T00:00:00Z").status_code == 422
+    assert (
+        move(sent, "2026-03-10T15:00:00Z").status_code == 200
+    )  # the same moment is fine
+
+    other = add(title="Other").json()["application"]
+    assert (
+        client.patch(
+            f"/api/applications/{other['id']}/events/{sent['id']}",
+            json={"at": "2026-03-01T00:00:00Z"},
+        ).status_code
+        == 404
+    )

@@ -16,7 +16,7 @@ const app = (...statuses: AppStatus[]): Application => ({
   cv: null,
   posting: null,
   notes: "",
-  events: statuses.map((status, i) => ({ status, at: new Date(2026, 0, i + 1).toISOString() })),
+  events: statuses.map((status, i) => ({ id: i + 1, status, at: new Date(2026, 0, i + 1).toISOString() })),
 })
 
 describe("applications flow", () => {

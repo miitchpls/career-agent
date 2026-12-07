@@ -19,7 +19,7 @@ const app = (name: string, o: Partial<Omit<Application, "events">> & { events?: 
   posting: null,
   notes: name,
   ...o,
-  events: (o.events ?? [["applied", 1]]).map(([status, d]) => ({ status, at: new Date(NOW - d * DAY).toISOString() })),
+  events: (o.events ?? [["applied", 1]]).map(([status, d], i) => ({ id: i + 1, status, at: new Date(NOW - d * DAY).toISOString() })),
 })
 
 describe("application filters", () => {

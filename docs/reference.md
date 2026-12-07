@@ -163,7 +163,9 @@ link (read as when opening a posting) or a posting's text from any site; a posti
 form of its link. Each application keeps:
 
 - its history of statuses (to send, sent, first contact, interview, offer, rejected, no reply, withdrawn), changed
-  in place from the list or its sheet;
+  in place from the list or its sheet. A status is dated when it's set; **Add** takes an earlier date for the
+  first one (an application tracked after it was sent), and each date in the sheet's history can be changed
+  later, never past today and always between the statuses before and after it, so the history keeps its order;
 - a **copy of the posting's text**, taken when it's added (from the text pasted, or the saved posting): it
   survives the posting being taken down and the saved postings being cleared;
 - your notes, saved as you type;
@@ -455,6 +457,7 @@ tests/
 | `GET/POST/DELETE /api/profile/review` · `PATCH /api/profile/review/suggestions/{id}` | Latest AI review · start · cancel · mark a suggestion applied or dismissed |
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
+| `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |
 | `GET/PUT /api/score/preferences` | What the fit score reads whatever the search: dealbreakers and a note |
 | `POST /api/jobs/match` | How a saved posting meets each condition of a search |

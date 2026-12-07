@@ -33,6 +33,8 @@ export const GROUP_OF: Record<AppStatus, Exclude<AppGroup, "all">> = {
 }
 
 export interface AppEvent {
+  /** 0 while a new status is on its way to the server. */
+  id: number
   status: AppStatus
   at: string // ISO
 }
@@ -66,6 +68,8 @@ export interface NewApplication {
   status: AppStatus
   /** The CV template sent, when one was generated for the posting. */
   cv?: string | null
+  /** When the status was reached, for one tracked afterwards; now if missing. */
+  at?: string
 }
 
 export const statusOf = (a: Application): AppStatus => a.events[a.events.length - 1].status
@@ -178,7 +182,7 @@ export function useSetStatus() {
       const before = client.getQueryData<Application[]>(KEY)
       client.setQueryData<Application[]>(KEY, (list) =>
         list?.map((a) =>
-          a.id === id && statusOf(a) !== status ? { ...a, events: [...a.events, { status, at: new Date().toISOString() }] } : a,
+          a.id === id && statusOf(a) !== status ? { ...a, events: [...a.events, { id: 0, status, at: new Date().toISOString() }] } : a,
         ),
       )
       return { before }
@@ -198,6 +202,28 @@ export function useUpdateApplication() {
     mutationFn: ({ id, ...patch }: { id: number; notes?: string; posting?: string }) => api.applications.update(id, patch),
     onSuccess: replace,
     onError: (e) => toast.error(msgs().applications.saveFailed, { description: e.message }),
+  })
+}
+
+/** A status of the history dated again, shown at once; put back if the server refuses. */
+export function useMoveEvent() {
+  const client = useQueryClient()
+  const replace = useReplace()
+  return useMutation({
+    mutationFn: ({ id, event, at }: { id: number; event: number; at: string }) => api.applications.moveEvent(id, event, at),
+    onMutate: async ({ id, event, at }) => {
+      await client.cancelQueries({ queryKey: KEY })
+      const before = client.getQueryData<Application[]>(KEY)
+      client.setQueryData<Application[]>(KEY, (list) =>
+        list?.map((a) => (a.id === id ? { ...a, events: a.events.map((e) => (e.id === event ? { ...e, at } : e)) } : a)),
+      )
+      return { before }
+    },
+    onError: (e, _v, ctx) => {
+      client.setQueryData(KEY, ctx?.before)
+      toast.error(msgs().applications.saveFailed, { description: e.message })
+    },
+    onSuccess: replace,
   })
 }
 

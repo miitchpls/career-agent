@@ -263,6 +263,18 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "de": "Diese Bewerbung gibt es nicht mehr.",
         "ko": "이 지원 내역은 더 이상 없습니다.",
     },
+    "date_in_future": {
+        "it": "La data non può essere nel futuro.",
+        "en": "The date can't be in the future.",
+        "de": "Das Datum darf nicht in der Zukunft liegen.",
+        "ko": "날짜는 미래일 수 없습니다.",
+    },
+    "date_out_of_order": {
+        "it": "La data deve stare tra quella dello stato precedente e quella del successivo.",
+        "en": "The date must fall between the previous status's date and the next one's.",
+        "de": "Das Datum muss zwischen dem des vorherigen und dem des nächsten Status liegen.",
+        "ko": "날짜는 이전 상태와 다음 상태의 날짜 사이여야 합니다.",
+    },
     "score_no_job": {
         "it": "Questa offerta non è tra quelle salvate.",
         "en": "This posting isn't among the saved ones.",

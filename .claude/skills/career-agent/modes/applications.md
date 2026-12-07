@@ -20,7 +20,7 @@ CV sent.
 uv run career-agent api GET /api/applications --fields id,url,site,title,company,location,events,score,cv,notes
 ```
 
-Newest first. `events` is the status history (`status`, `at`); the last one is the current status. Show a table
+Newest first. `events` is the status history (`id`, `status`, `at`); the last one is the current status. Show a table
 (company, position, status, since when) and, when asked for the pipeline, the counts per status. Find an
 application by company or position in this list; ask when two match.
 
@@ -31,7 +31,7 @@ uv run career-agent api POST /api/applications @/tmp/application.json
 ```
 
 ```json
-{"url": "<link>", "title": "...", "company": "...", "location": "...", "description": "", "status": "applied", "cv": "standard"}
+{"url": "<link>", "title": "...", "company": "...", "location": "...", "description": "", "status": "applied", "cv": "standard", "at": "2026-11-03T09:00:00+01:00"}
 ```
 
 - With a LinkedIn or Indeed link, the posting is read as when it's opened (from the database when stored, else
@@ -40,6 +40,8 @@ uv run career-agent api POST /api/applications @/tmp/application.json
 - Without a board link, `url` may be any link or empty, and `description` is the posting's text the user
   pastes: that copy is what survives the ad being taken down.
 - `cv`: the template of the CV sent, when one was written for it.
+- `at`: when it reached `status`, for one the user tracks after the fact ("I sent it on Monday"); leave it out
+  for now. Never in the future.
 - `created: false`: it was already tracked; that one comes back. Don't add it twice.
 
 ## Update one
@@ -51,6 +53,16 @@ uv run career-agent api PATCH /api/applications/<id> '{"status": "interview"}'
 `status` adds an event to the history; `notes` replaces the notes (read them first and append, unless the user
 wants them replaced); `posting` replaces the posting's copy; `cv` sets the template sent. Confirm the change in
 one line, with the application's UI address: `http://127.0.0.1:8000/applications/<site>-<id>`.
+
+A status reached on another day ("the interview was last Tuesday"): set the status, then date its event again,
+using the `id` of the event in the answer:
+
+```bash
+uv run career-agent api PATCH /api/applications/<id>/events/<event_id> '{"at": "2026-12-01T10:00:00+01:00"}'
+```
+
+The date must fall between the statuses before and after it and not be in the future (422 otherwise: report the
+message).
 
 `DELETE /api/applications/<id>` removes one with its history and notes: ask first.
 

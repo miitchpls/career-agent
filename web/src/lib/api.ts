@@ -503,6 +503,9 @@ export const api = {
     add: (a: NewApplication) => post<{ application: Application; created: boolean }>("/api/applications", a),
     update: (id: number, patch: { status?: AppStatus; notes?: string; posting?: string; cv?: string }) =>
       request<Application>(`/api/applications/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    /** A status of the history dated again. */
+    moveEvent: (id: number, event: number, at: string) =>
+      request<Application>(`/api/applications/${id}/events/${event}`, { method: "PATCH", body: JSON.stringify({ at }) }),
     remove: (id: number) => del<{ ok: true }>(`/api/applications/${id}`),
   },
   /** A saved posting by its link, or null: never asks the board. */

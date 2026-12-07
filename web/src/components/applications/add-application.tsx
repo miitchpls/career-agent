@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { AlertCircleIcon, ClipboardPasteIcon, CornerDownLeftIcon, LinkIcon, LoaderCircleIcon, PlusIcon } from "lucide-react"
 
+import { DatePicker } from "@/components/applications/date-picker"
 import { StatusDot } from "@/components/applications/status"
 import { SiteMark } from "@/components/jobs/work-mode-badge"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ import { STATUSES, useAddApplication, type AppStatus, type NewApplication } from
 import { DEFAULT_CURRENCY } from "@/lib/currencies"
 import { useT } from "@/lib/i18n"
 import { recognize } from "@/lib/job-link"
+import { onDay } from "@/lib/day"
 import { cn } from "@/lib/utils"
 
 type Mode = "link" | "text"
@@ -76,6 +78,8 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
   const [error, setError] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [status, setStatus] = useState<AppStatus>("applied")
+  // When it reached that status: today unless it was sent (or followed) before.
+  const [since, setSince] = useState(() => new Date())
   const add = useAddApplication()
 
   const known = recognize(link)
@@ -119,7 +123,9 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
   const save = async (a: Omit<NewApplication, "status">) => {
     setError(null)
     try {
-      const { application, created } = await add.mutateAsync({ ...a, status })
+      const now = new Date()
+      const at = onDay(since, now, undefined, now).toISOString()
+      const { application, created } = await add.mutateAsync({ ...a, status, at })
       if (created) {
         toast(t.added, { description: application.title })
         onAdded(application.id)
@@ -282,13 +288,13 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
         </TabsContent>
       </Tabs>
 
-      <DialogFooter className="m-0 items-center rounded-b-xl border-t px-6 py-3 sm:justify-between">
-        <div className="flex items-center gap-2">
+      <DialogFooter className="m-0 items-center gap-3 rounded-b-xl border-t px-6 py-3 sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor={`${id}-status`} className="text-xs text-muted-foreground">
             {t.status}
           </Label>
           <Select value={status} onValueChange={(v) => setStatus(v as AppStatus)}>
-            <SelectTrigger id={`${id}-status`} size="sm" className="h-8 w-40 text-xs">
+            <SelectTrigger id={`${id}-status`} size="sm" className="h-8 w-36 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -300,6 +306,7 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
               ))}
             </SelectContent>
           </Select>
+          <DatePicker value={since} onChange={setSince} label={all.applications.date} />
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={onCancel}>

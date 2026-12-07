@@ -7,7 +7,7 @@ and path for any other site; one added without a link has no key.
 """
 
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -37,6 +37,7 @@ class NewApplication(BaseModel):
     cv: str | None = Field(
         None, max_length=100
     )  # the CV template sent, if one was generated
+    at: datetime | None = None  # when the status was reached, if not now (a past date)
 
     @field_validator("title")
     @classmethod
@@ -54,8 +55,33 @@ class ApplicationPatch(BaseModel):
     cv: str | None = Field(None, max_length=100)  # the CV template sent, once it is
 
 
+class EventPatch(BaseModel):
+    at: datetime  # the new date of a status in the history
+
+
+class DateError(ValueError):
+    """A date the history can't take; `key` names its message (i18n)."""
+
+    def __init__(self, key: str):
+        super().__init__(key)
+        self.key = key
+
+
+# A clock a little ahead of the server's still dates things "now", not in the future.
+_SKEW = timedelta(minutes=5)
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _stamp(at: datetime) -> str:
+    """A date as stored, in UTC; one without a zone is taken as UTC. Never in the future."""
+    at = (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(UTC)
+    now = datetime.now(UTC)
+    if at > now + _SKEW:
+        raise DateError("date_in_future")
+    return min(at, now).isoformat(timespec="seconds")
 
 
 def posting_key(url: str) -> str | None:
@@ -81,6 +107,7 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
     """
     url = body.url.strip()
     key = posting_key(url)
+    since = _stamp(body.at) if body.at else None
     if key and (known := _by_key(key)):
         return known, False
     link = job_link.parse(url) if url else None
@@ -104,7 +131,17 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
     now = _now()
     try:
         app_id = _insert(
-            key, url, site, title, company, location, text, body.status, body.cv, now
+            key,
+            url,
+            site,
+            title,
+            company,
+            location,
+            text,
+            body.status,
+            body.cv,
+            now,
+            since or now,
         )
     except sqlite3.IntegrityError:
         # Added at the same moment by another request: that one stands.
@@ -115,7 +152,9 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
     return get(app_id), True
 
 
-def _insert(key, url, site, title, company, location, text, status, cv, now) -> int:
+def _insert(
+    key, url, site, title, company, location, text, status, cv, now, since
+) -> int:
     with db.connect() as conn:
         cur = conn.execute(
             "INSERT INTO applications (key, url, site, title, company, location, posting, "
@@ -138,7 +177,7 @@ def _insert(key, url, site, title, company, location, text, status, cv, now) -> 
         app_id = cur.lastrowid
         conn.execute(
             "INSERT INTO application_events (application_id, status, at) VALUES (?, ?, ?)",
-            (app_id, status, now),
+            (app_id, status, since),
         )
     return app_id
 
@@ -174,6 +213,40 @@ def update(app_id: int, patch: ApplicationPatch) -> dict | None:
             "UPDATE applications SET updated_at = ? WHERE id = ?", (now, app_id)
         )
     return get(app_id)
+
+
+def move_event(app_id: int, event_id: int, at: datetime) -> dict | None:
+    """Date a status of the history again: not in the future, and between the statuses before
+    and after it, so the history keeps its order. None when the application or the status is gone.
+    """
+    stamp = _stamp(at)
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT id, at FROM application_events WHERE application_id = ? ORDER BY id",
+            (app_id,),
+        ).fetchall()
+        ids = [r["id"] for r in rows]
+        if event_id not in ids:
+            return None
+        i = ids.index(event_id)
+        before = rows[i - 1]["at"] if i > 0 else None
+        after = rows[i + 1]["at"] if i + 1 < len(rows) else None
+        if (before and _instant(stamp) < _instant(before)) or (
+            after and _instant(stamp) > _instant(after)
+        ):
+            raise DateError("date_out_of_order")
+        conn.execute(
+            "UPDATE application_events SET at = ? WHERE id = ?", (stamp, event_id)
+        )
+        conn.execute(
+            "UPDATE applications SET updated_at = ? WHERE id = ?", (_now(), app_id)
+        )
+    return get(app_id)
+
+
+def _instant(iso: str) -> datetime:
+    at = datetime.fromisoformat(iso)
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
 
 
 def delete(app_id: int) -> bool:
@@ -212,12 +285,12 @@ def _rows(where: str, params: tuple) -> list[dict]:
         events: dict[int, list[dict]] = {i: [] for i in ids}
         if ids:
             for e in conn.execute(
-                f"SELECT application_id, status, at FROM application_events "
+                f"SELECT id, application_id, status, at FROM application_events "
                 f"WHERE application_id IN ({', '.join('?' * len(ids))}) ORDER BY id",
                 ids,
             ):
                 events[e["application_id"]].append(
-                    {"status": e["status"], "at": e["at"]}
+                    {"id": e["id"], "status": e["status"], "at": e["at"]}
                 )
     return [
         {
