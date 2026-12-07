@@ -27,6 +27,7 @@ import {
   exportable,
   exportRequest,
   fileDay,
+  fileText,
   inRange,
   moveColumn,
   RANGE_KEYS,
@@ -36,11 +37,12 @@ import {
   useExportPrefs,
   type DayRange,
   type ExportColumn,
+  type ExportFormat,
   type ExportGroup,
   type RangeKey,
 } from "@/lib/application-export"
 import { GROUP_OF, lastActivity, statusOf, type Application } from "@/lib/applications"
-import { getLocale, msgs, useT } from "@/lib/i18n"
+import { getLocale, msgs, useT, type Locale } from "@/lib/i18n"
 import { cn, saveFile } from "@/lib/utils"
 
 /** "Export" in the page header, beside the period it starts from. */
@@ -115,12 +117,17 @@ function ExportForm({
 
   const run = useMutation({
     mutationFn: () => api.applications.export(exportRequest(prefs, range, groups, query)),
-    onSuccess: ({ blob, filename }) => {
-      saveFile(blob, filename)
-      onDone()
-    },
-    onError: (e) => toast.error(msgs().applications.export.failed, { description: e.message }),
   })
+  // Handlers given to mutate() don't run once the dialog is gone: a file asked for and then
+  // cancelled is never saved.
+  const start = () =>
+    run.mutate(undefined, {
+      onSuccess: ({ blob, filename }) => {
+        saveFile(blob, filename)
+        onDone()
+      },
+      onError: (e) => toast.error(msgs().applications.export.failed, { description: e.message }),
+    })
 
   return (
     <>
@@ -227,14 +234,16 @@ function ExportForm({
           </div>
 
           <section className="space-y-2.5 border-t px-6 py-5 sm:border-t-0 sm:border-l">
-            <SectionTitle hint={t.ofTotal(columns.length, prefs.order.length)}>{t.columns}</SectionTitle>
+            <div className="space-y-1">
+              <SectionTitle hint={t.ofTotal(columns.length, prefs.order.length)}>{t.columns}</SectionTitle>
+              <p className="text-xs text-muted-foreground">{t.moveHint}</p>
+            </div>
             <ColumnList
               order={prefs.order}
               on={prefs.on}
               onToggle={(c) => setPrefs(toggleColumn(prefs, c))}
               onMove={(c, to) => setPrefs(moveColumn(prefs, c, to))}
             />
-            <p className="text-xs text-muted-foreground">{t.moveHint}</p>
           </section>
         </div>
 
@@ -281,7 +290,7 @@ function ExportForm({
           <Button variant="outline" size="sm" onClick={onDone}>
             {msgs().common.cancel}
           </Button>
-          <Button size="sm" disabled={!rows.length || !columns.length || run.isPending} onClick={() => run.mutate()}>
+          <Button size="sm" disabled={!rows.length || !columns.length || run.isPending} onClick={start}>
             {run.isPending ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
             {t.submit(rows.length)}
           </Button>
@@ -292,9 +301,14 @@ function ExportForm({
 }
 
 /** A cell of the preview, as the file will show it. */
-function cellOf(a: Application, c: ExportColumn, fmt: "xlsx" | "csv"): string {
+function cellOf(a: Application, c: ExportColumn, fmt: ExportFormat): string {
+  const locale = getLocale()
+  return fileText(rawCell(a, c, locale, fmt), locale, fmt)
+}
+
+function rawCell(a: Application, c: ExportColumn, locale: Locale, fmt: ExportFormat): string | number {
   const m = msgs().applications
-  const date = (iso: string) => fileDay(iso, getLocale(), fmt)
+  const date = (iso: string) => fileDay(iso, locale, fmt)
   switch (c) {
     case "sent":
       return date(sentAt(a))
@@ -305,7 +319,7 @@ function cellOf(a: Application, c: ExportColumn, fmt: "xlsx" | "csv"): string {
     case "site":
       return a.site === "linkedin" ? "LinkedIn" : a.site === "indeed" ? "Indeed" : m.export.otherSite
     case "score":
-      return a.score ? String(a.score.value) : ""
+      return a.score ? a.score.value : ""
     case "posting":
       return a.posting?.description ?? ""
     case "cv":

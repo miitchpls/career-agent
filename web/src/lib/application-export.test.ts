@@ -8,6 +8,7 @@ import {
   exportable,
   exportRequest,
   fileDay,
+  fileText,
   moveColumn,
   rangeOf,
   readExportPrefs,
@@ -86,6 +87,14 @@ describe("application export", () => {
     expect(fileDay(iso, "nl", "xlsx")).toBe("07-12-2026")
     expect(fileDay(iso, "ja", "xlsx")).toBe("2026-12-07")
     expect(fileDay(iso, "it", "csv")).toBe("2026-12-07")
+  })
+
+  it("writes the preview's numbers and texts as the file does", () => {
+    expect(fileText(4.5, "it", "csv")).toBe("4,5")
+    expect(fileText(4.5, "en", "csv")).toBe("4.5")
+    expect(fileText(4, "de", "xlsx")).toBe("4")
+    expect(fileText("- follow up", "it", "csv")).toBe("'- follow up")
+    expect(fileText("- follow up", "it", "xlsx")).toBe("- follow up")
   })
 
   it("asks the server for the same applications, the history only in Excel", () => {

@@ -187,3 +187,16 @@ def test_nothing_to_export_says_so(three):
 )
 def test_a_bad_request_is_refused(body):
     assert export(**body).status_code == 422
+
+
+def test_the_search_folds_every_mark_as_the_page_does(three):
+    from career_agent.export import matches
+
+    # A spacing mark (Devanagari visarga, Mc) goes too, as with the page's \p{M}.
+    assert matches({"title": "कः Engineer", "company": "", "location": ""}, "क")
+    assert matches({"title": "Ingénieur", "company": "", "location": ""}, "ingenieur")
+
+
+def test_a_long_search_is_not_refused(three):
+    r = export(q="python " * 100)
+    assert r.status_code == 404  # nothing matches, but the request is fine

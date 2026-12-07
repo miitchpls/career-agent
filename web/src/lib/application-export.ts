@@ -172,6 +172,19 @@ const EXCEL_DAYS: Partial<Record<Locale, string>> = {
 export const fileDay = (iso: string, locale: Locale, fmt: ExportFormat) =>
   format(new Date(iso), fmt === "csv" ? "yyyy-MM-dd" : (EXCEL_DAYS[locale] ?? "yyyy-MM-dd"))
 
+/** The languages that write decimals with a comma (and separate a CSV with `;`), as the server. */
+const COMMA_DECIMALS: Locale[] = ["it", "de", "es", "fr", "pt", "nl", "ru", "tr", "id"]
+
+/** A cell as the file writes it: "4,5" where decimals take a comma; in a CSV, a text that a
+ * spreadsheet would run as a formula gets a leading "'". */
+export function fileText(v: string | number, locale: Locale, fmt: ExportFormat): string {
+  if (typeof v === "number") {
+    const text = String(v)
+    return COMMA_DECIMALS.includes(locale) ? text.replace(".", ",") : text
+  }
+  return fmt === "csv" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
+}
+
 /** Sent within the days (the user's), whatever the status. */
 export function inRange(a: Application, r: DayRange): boolean {
   const d = day(new Date(sentAt(a)))

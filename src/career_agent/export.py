@@ -69,7 +69,7 @@ class ExportRequest(BaseModel):
     )  # last day, included; none: up to today
     tz: str = "UTC"  # the user's time zone (IANA), for which day a date falls on
     statuses: list[applications.Status] = Field(default_factory=lambda: list(SENT))
-    q: str = Field("", max_length=300)
+    q: str = ""  # as long as the list's search, which has no limit
     history: bool = False  # Excel only: a second sheet with every status, one row each
 
     @field_validator("columns")
@@ -100,8 +100,11 @@ class EmptyExport(Exception):
 
 
 def _fold(s: str) -> str:
+    """Without accents or any other mark (Unicode M*), as the page's search folds it."""
     return "".join(
-        c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)
+        c
+        for c in unicodedata.normalize("NFD", s)
+        if not unicodedata.category(c).startswith("M")
     ).lower()
 
 
