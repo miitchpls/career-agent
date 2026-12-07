@@ -836,7 +836,7 @@ export const it = {
   applications: {
     title: "Candidature",
     stats: { scored: "Valutate", sent: "Inviate", answered: "Risposte", interviews: "Colloqui", offers: "Offerte" },
-    groups: { all: "Tutte", saved: "Da inviare", active: "In corso", offer: "Offerte", closed: "Chiuse" },
+    groups: { all: "Tutte", viewed: "Da decidere", saved: "Da inviare", active: "In corso", offer: "Offerte", closed: "Chiuse" },
     statuses: {
       saved: "Da inviare",
       applied: "Inviata",
@@ -853,6 +853,8 @@ export const it = {
     today: "Oggi",
     changeDate: "Cambia data",
     empty: "Nessuna candidatura in questo gruppo.",
+    emptyViewed: "Nessuna offerta da decidere: qui finiscono quelle che apri senza candidarti.",
+    viewed: { undecided: "Senza decisione", unscored: "Non valutata", dismissed: "Scartata" },
     timeline: "Cronologia",
     cv: "CV inviato",
     openPosting: "Apri annuncio",
@@ -973,7 +975,7 @@ export const it = {
       pastePlaceholder: "Incolla qui il testo dell'annuncio",
     },
     emptyTitle: "Ancora nessuna candidatura",
-    emptyHint: "Aggiungi le offerte a cui ti candidi, da un link di LinkedIn o Indeed o incollando il testo da qualsiasi sito: qui segui come va ognuna.",
+    emptyHint: "Qui trovi le offerte che apri e quelle a cui ti candidi. Aggiungine una da un link di LinkedIn o Indeed o incollando il testo da qualsiasi sito, e segui come va ognuna.",
     saveFailed: "Modifica non salvata",
     apply: {
       applied: "Mi sono candidato",

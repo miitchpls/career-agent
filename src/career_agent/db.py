@@ -318,21 +318,23 @@ def dismissed_urls() -> list[str]:
 
 
 def selection() -> dict:
-    """What the selection of postings went through: every saved (opened) posting with when it
-    was opened, when it was first and last scored and its latest decision; and the hidden ones,
-    when.
+    """What the selection of postings went through: every saved (opened) posting with what the
+    list shows of it (title, company, place, board), when it was opened, when it was first and
+    last scored and its latest score and decision; and the hidden ones, when.
 
     A posting first saved by adding its application (its text pasted with the link) wasn't
     opened before applying: it's left out, and that application counts as added by hand."""
     with connect() as conn:
         postings = conn.execute(
-            "SELECT j.url, j.first_seen AS opened, "
+            "SELECT j.url, j.site, j.title, j.company, j.location, j.first_seen AS opened, "
             "(SELECT min(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
             "AS scored, "
             "(SELECT max(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
             'AS "lastScored", '
             "(SELECT decision FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
-            "ORDER BY id DESC LIMIT 1) AS decision "
+            "ORDER BY id DESC LIMIT 1) AS decision, "
+            "(SELECT value FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
+            "ORDER BY id DESC LIMIT 1) AS score "
             "FROM jobs j WHERE j.by_hand = 0 ORDER BY j.first_seen"
         ).fetchall()
         hidden = conn.execute(

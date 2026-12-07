@@ -5,32 +5,36 @@ import { ExportApplications } from "@/components/applications/export-application
 import { PeriodSelect } from "@/components/applications/filter-bar"
 import { FlowChart } from "@/components/applications/flow-chart"
 import { History } from "@/components/applications/history"
-import { inPeriod, NO_FILTERS, within, type ListFilters, type Period } from "@/lib/application-filters"
-import { summary, useApplications, useSelection, type AppGroup, type Application } from "@/lib/applications"
+import { inPeriod, NO_FILTERS, within, type ListFilters, type ListGroup, type Period } from "@/lib/application-filters"
+import { summary, useApplications, useSelection, type Application } from "@/lib/applications"
 import { useFlowPrefs } from "@/lib/flow-prefs"
 import { applicationItem, findApplication, type AppTab } from "@/lib/routes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { drawn, items as pathsOf, type FlowPick, type NodeKind } from "@/lib/sankey"
+import { drawn, itemKey, items as pathsOf, type FlowPick, type Item, type NodeKind } from "@/lib/sankey"
 
 /**
  * Applications, general to particular: the key numbers, how the lot flows (a click on the chart
- * filters the list), and the list, where each status changes.
+ * filters the list), and the list, where each status changes. The list holds the postings
+ * opened in the app without an application too: everything looked at is found here.
  */
 export function ApplicationsPage({
   item,
   tab,
   onOpen,
+  onOpenPosting,
   onTab,
   onOpenProfile,
 }: {
-  /** The application open in the sheet, from the address. */
+  /** The application open in the sheet, from the address (a posting without one has its own sheet). */
   item: string | null
   tab: AppTab
   /** Open one (by itself, or by number when just added), or close it with null. `replace`:
    * only rewrite the address of the one open. */
   onOpen: (app: Application | number | null, replace?: boolean) => void
+  /** Open a posting without an application, by its id in the address. */
+  onOpenPosting: (item: string) => void
   onTab: (tab: AppTab) => void
   onOpenProfile: () => void
 }) {
@@ -55,10 +59,10 @@ export function ApplicationsPage({
   // A pick matches the paths as the chart draws them: one hidden there isn't listed either.
   const pathOf = useMemo(() => {
     const shown = drawn(items, { selection: flowPrefs.selection && opened > 0, hidden: new Set(flowPrefs.hidden) })
-    const by = new Map(shown.flatMap((it) => (it.app ? [[it.app.id, it.path] as const] : [])))
-    return (a: Application): NodeKind[] => by.get(a.id) ?? []
+    const by = new Map(shown.map((it) => [itemKey(it), it.path] as const))
+    return (it: Item): NodeKind[] => by.get(itemKey(it)) ?? []
   }, [items, flowPrefs, opened])
-  const [group, setGroup] = useState<AppGroup>("all")
+  const [group, setGroup] = useState<ListGroup>("all")
   const [pick, setPick] = useState<FlowPick | null>(null)
   // In the address: a posting's sheet can open its application here, and back works.
   const open = findApplication(all, item)
@@ -114,7 +118,7 @@ export function ApplicationsPage({
         <p className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {list.error.message}
         </p>
-      ) : all.length === 0 ? (
+      ) : all.length === 0 && !selection.data?.postings.length ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-20 text-center">
           <p className="text-sm font-medium">{t.emptyTitle}</p>
           <p className="max-w-md text-sm text-pretty text-muted-foreground">{t.emptyHint}</p>
@@ -168,7 +172,8 @@ export function ApplicationsPage({
 
           <div className="mt-8">
             <History
-              apps={apps}
+              rows={items}
+              everything={all}
               group={group}
               onGroup={setGroup}
               pick={pick}
@@ -176,6 +181,7 @@ export function ApplicationsPage({
               onClearPick={() => setPick(null)}
               openId={openId}
               onOpenId={setOpenId}
+              onOpenPosting={onOpenPosting}
               tab={tab}
               onTab={onTab}
               filters={filters}

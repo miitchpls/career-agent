@@ -251,6 +251,13 @@ def test_the_selection_lists_the_postings_opened_scored_and_hidden():
     s = client.get("/api/applications/selection").json()
     by = {p["url"]: p for p in s["postings"]}
     assert by[CANONICAL]["opened"] and by[CANONICAL]["decision"] == "apply"
+    # What the list shows of it, and the latest score.
+    assert (
+        by[CANONICAL]["title"] == "Platform Engineer"
+        and by[CANONICAL]["site"] == "linkedin"
+    )
+    assert by[CANONICAL]["score"] == 4.2
+    assert by[other]["score"] is None
     # The latest score's date and decision.
     assert by[CANONICAL]["scored"] is not None
     assert by[other]["scored"] is None and by[other]["decision"] is None

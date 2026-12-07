@@ -830,7 +830,7 @@ export const en: Messages = {
   applications: {
     title: "Applications",
     stats: { scored: "Scored", sent: "Sent", answered: "Replies", interviews: "Interviews", offers: "Offers" },
-    groups: { all: "All", saved: "To send", active: "In progress", offer: "Offers", closed: "Closed" },
+    groups: { all: "All", viewed: "To decide", saved: "To send", active: "In progress", offer: "Offers", closed: "Closed" },
     statuses: {
       saved: "To send",
       applied: "Sent",
@@ -847,6 +847,8 @@ export const en: Messages = {
     today: "Today",
     changeDate: "Change date",
     empty: "No applications in this group.",
+    emptyViewed: "No postings to decide: the ones you open without applying land here.",
+    viewed: { undecided: "Undecided", unscored: "Not scored", dismissed: "Dismissed" },
     timeline: "History",
     cv: "CV sent",
     openPosting: "Open posting",
@@ -967,7 +969,7 @@ export const en: Messages = {
       pastePlaceholder: "Paste the posting's text here",
     },
     emptyTitle: "No applications yet",
-    emptyHint: "Add the postings you apply to, from a LinkedIn or Indeed link or by pasting the text from any site: here you follow how each one goes.",
+    emptyHint: "The postings you open and the ones you apply to show up here. Add one from a LinkedIn or Indeed link or by pasting the text from any site, and follow how each one goes.",
     saveFailed: "Change not saved",
     apply: {
       applied: "I applied",

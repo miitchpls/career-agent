@@ -826,7 +826,7 @@ export const ja: Messages = {
   applications: {
     title: "応募",
     stats: { scored: "評価済み", sent: "送信済み", answered: "返信", interviews: "面接", offers: "内定" },
-    groups: { all: "すべて", saved: "送信予定", active: "進行中", offer: "内定", closed: "終了" },
+    groups: { all: "すべて", viewed: "未決定", saved: "送信予定", active: "進行中", offer: "内定", closed: "終了" },
     statuses: {
       saved: "送信予定",
       applied: "送信済み",
@@ -843,6 +843,8 @@ export const ja: Messages = {
     today: "今日",
     changeDate: "日付を変更",
     empty: "このグループに応募はありません。",
+    emptyViewed: "決めるべき求人はありません。応募せずに開いた求人がここに表示されます。",
+    viewed: { undecided: "未決定", unscored: "未評価", dismissed: "見送り" },
     timeline: "履歴",
     cv: "送信した履歴書",
     openPosting: "求人を開く",
@@ -963,7 +965,7 @@ export const ja: Messages = {
       pastePlaceholder: "求人の本文をここに貼り付け",
     },
     emptyTitle: "応募はまだありません",
-    emptyHint: "応募した求人を、LinkedInやIndeedのリンクから、または任意のサイトの本文を貼り付けて追加しましょう。ここでそれぞれの進捗を追えます。",
+    emptyHint: "開いた求人と応募した求人がここに表示されます。LinkedInやIndeedのリンクから、または任意のサイトの本文を貼り付けて追加し、それぞれの進捗を追いましょう。",
     saveFailed: "変更が保存されませんでした",
     apply: {
       applied: "応募しました",

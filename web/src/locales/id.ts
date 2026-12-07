@@ -826,7 +826,7 @@ export const id: Messages = {
   applications: {
     title: "Lamaran",
     stats: { scored: "Dinilai", sent: "Terkirim", answered: "Balasan", interviews: "Wawancara", offers: "Tawaran" },
-    groups: { all: "Semua", saved: "Akan dikirim", active: "Berjalan", offer: "Tawaran", closed: "Selesai" },
+    groups: { all: "Semua", viewed: "Belum diputuskan", saved: "Akan dikirim", active: "Berjalan", offer: "Tawaran", closed: "Selesai" },
     statuses: {
       saved: "Akan dikirim",
       applied: "Terkirim",
@@ -843,6 +843,8 @@ export const id: Messages = {
     today: "Hari ini",
     changeDate: "Ubah tanggal",
     empty: "Tidak ada lamaran di grup ini.",
+    emptyViewed: "Tidak ada lowongan yang perlu diputuskan: lowongan yang Anda buka tanpa melamar akan muncul di sini.",
+    viewed: { undecided: "Belum diputuskan", unscored: "Belum dinilai", dismissed: "Dibuang" },
     timeline: "Riwayat",
     cv: "CV terkirim",
     openPosting: "Buka lowongan",
@@ -963,7 +965,7 @@ export const id: Messages = {
       pastePlaceholder: "Tempel teks lowongan di sini",
     },
     emptyTitle: "Belum ada lamaran",
-    emptyHint: "Tambahkan lowongan yang Anda lamar, dari tautan LinkedIn atau Indeed atau dengan menempel teks dari situs mana pun: di sini Anda memantau perkembangan masing-masing.",
+    emptyHint: "Lowongan yang Anda buka dan yang Anda lamar ada di sini. Tambahkan satu dari tautan LinkedIn atau Indeed atau dengan menempel teks dari situs mana pun, lalu pantau perkembangan masing-masing.",
     saveFailed: "Perubahan tidak tersimpan",
     apply: {
       applied: "Saya sudah melamar",

@@ -828,7 +828,7 @@ export const ko: Messages = {
   applications: {
     title: "지원 현황",
     stats: { scored: "평가함", sent: "지원", answered: "응답", interviews: "면접", offers: "오퍼" },
-    groups: { all: "전체", saved: "지원 예정", active: "진행 중", offer: "오퍼", closed: "종료" },
+    groups: { all: "전체", viewed: "결정 필요", saved: "지원 예정", active: "진행 중", offer: "오퍼", closed: "종료" },
     statuses: {
       saved: "지원 예정",
       applied: "지원함",
@@ -845,6 +845,8 @@ export const ko: Messages = {
     today: "오늘",
     changeDate: "날짜 변경",
     empty: "이 그룹에 지원 내역이 없습니다.",
+    emptyViewed: "결정할 공고가 없습니다. 지원하지 않고 연 공고가 여기에 표시됩니다.",
+    viewed: { undecided: "결정 안 함", unscored: "평가 안 함", dismissed: "제외함" },
     timeline: "기록",
     cv: "제출한 이력서",
     openPosting: "공고 열기",
@@ -965,7 +967,7 @@ export const ko: Messages = {
       pastePlaceholder: "여기에 공고 내용을 붙여넣으세요",
     },
     emptyTitle: "아직 지원 내역이 없습니다",
-    emptyHint: "지원한 공고를 LinkedIn 또는 Indeed 링크로, 혹은 아무 사이트의 내용을 붙여넣어 추가하세요. 여기서 각 지원의 진행 상황을 확인합니다.",
+    emptyHint: "연 공고와 지원한 공고가 여기에 표시됩니다. LinkedIn 또는 Indeed 링크로, 혹은 아무 사이트의 내용을 붙여넣어 추가하고 각각의 진행 상황을 확인하세요.",
     saveFailed: "변경 사항을 저장하지 못했습니다",
     apply: {
       applied: "지원했습니다",

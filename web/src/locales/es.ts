@@ -829,7 +829,7 @@ export const es: Messages = {
   applications: {
     title: "Candidaturas",
     stats: { scored: "Evaluadas", sent: "Enviadas", answered: "Respuestas", interviews: "Entrevistas", offers: "Ofertas" },
-    groups: { all: "Todas", saved: "Por enviar", active: "En curso", offer: "Ofertas", closed: "Cerradas" },
+    groups: { all: "Todas", viewed: "Por decidir", saved: "Por enviar", active: "En curso", offer: "Ofertas", closed: "Cerradas" },
     statuses: {
       saved: "Por enviar",
       applied: "Enviada",
@@ -846,6 +846,8 @@ export const es: Messages = {
     today: "Hoy",
     changeDate: "Cambiar fecha",
     empty: "Ninguna candidatura en este grupo.",
+    emptyViewed: "No hay anuncios por decidir: aquí llegan los que abres sin postularte.",
+    viewed: { undecided: "Sin decidir", unscored: "Sin evaluar", dismissed: "Descartado" },
     timeline: "Historial",
     cv: "CV enviado",
     openPosting: "Abrir anuncio",
@@ -966,7 +968,7 @@ export const es: Messages = {
       pastePlaceholder: "Pega aquí el texto del anuncio",
     },
     emptyTitle: "Aún no hay candidaturas",
-    emptyHint: "Añade los anuncios a los que te postulas, desde un enlace de LinkedIn o Indeed o pegando el texto de cualquier sitio: aquí sigues cómo va cada uno.",
+    emptyHint: "Aquí encuentras los anuncios que abres y aquellos a los que te postulas. Añade uno desde un enlace de LinkedIn o Indeed o pegando el texto de cualquier sitio, y sigue cómo va cada uno.",
     saveFailed: "Cambio no guardado",
     apply: {
       applied: "Me he postulado",

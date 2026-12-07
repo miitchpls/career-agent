@@ -826,7 +826,7 @@ export const tr: Messages = {
   applications: {
     title: "Başvurular",
     stats: { scored: "Puanlanan", sent: "Gönderilen", answered: "Yanıtlar", interviews: "Mülakatlar", offers: "Teklifler" },
-    groups: { all: "Tümü", saved: "Gönderilecek", active: "Süren", offer: "Teklifler", closed: "Kapanan" },
+    groups: { all: "Tümü", viewed: "Karar verilecek", saved: "Gönderilecek", active: "Süren", offer: "Teklifler", closed: "Kapanan" },
     statuses: {
       saved: "Gönderilecek",
       applied: "Gönderildi",
@@ -843,6 +843,8 @@ export const tr: Messages = {
     today: "Bugün",
     changeDate: "Tarihi değiştir",
     empty: "Bu grupta başvuru yok.",
+    emptyViewed: "Karar verilecek ilan yok: başvurmadan açtığınız ilanlar buraya düşer.",
+    viewed: { undecided: "Karar verilmemiş", unscored: "Puanlanmamış", dismissed: "Elenen" },
     timeline: "Geçmiş",
     cv: "Gönderilen özgeçmiş",
     openPosting: "İlanı aç",
@@ -963,7 +965,7 @@ export const tr: Messages = {
       pastePlaceholder: "İlanın metnini buraya yapıştırın",
     },
     emptyTitle: "Henüz başvuru yok",
-    emptyHint: "Başvurduğunuz ilanları bir LinkedIn veya Indeed bağlantısından ya da herhangi bir siteden metni yapıştırarak ekleyin: her birinin nasıl gittiğini burada izlersiniz.",
+    emptyHint: "Açtığınız ilanlar ve başvurduklarınız burada. Bir LinkedIn veya Indeed bağlantısından ya da herhangi bir siteden metni yapıştırarak ekleyin ve her birinin nasıl gittiğini izleyin.",
     saveFailed: "Değişiklik kaydedilmedi",
     apply: {
       applied: "Başvurdum",

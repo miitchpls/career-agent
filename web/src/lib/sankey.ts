@@ -52,6 +52,10 @@ function colOf(k: NodeKind, selection: boolean): number {
 /** A saved posting, as the server reports it (`/api/applications/selection`). */
 export interface Posting {
   url: string
+  site: Application["site"]
+  title: string
+  company: string | null
+  location: string | null
   /** When it was opened (saved). */
   opened: string
   /** When it was first scored; null if never. */
@@ -59,6 +63,8 @@ export interface Posting {
   /** When it was last scored: a posting without an application falls in its period. */
   lastScored: string | null
   decision: string | null
+  /** The latest score's value; null if never scored. */
+  score: number | null
 }
 
 /** A posting hidden from the results, and when. */
@@ -71,6 +77,8 @@ export interface Hidden {
 export interface Item {
   path: NodeKind[]
   app: Application | null
+  /** The posting opened in the app it came from, if any: the only thing one without an application has. */
+  posting: Posting | null
   /** The date that puts it in a period: when sent (or added) for an application, else the last decision. */
   at: string
 }
@@ -111,17 +119,20 @@ export function items(apps: Application[], postings: Posting[] = [], hidden: Hid
     const sent = sentPath(a)
     // Not sent: still to send, or withdrawn before sending (decided against it).
     const rest: NodeKind[] = sent.length ? sent : [statusOf(a) === "saved" ? "toSend" : "dismissed"]
-    out.push({ path: [...from, ...rest], app: a, at: sentAt(a) })
+    out.push({ path: [...from, ...rest], app: a, posting: p ?? null, at: sentAt(a) })
   }
   for (const p of postings) {
     const key = postingKey(p.url)
     if (tracked.has(key)) continue
     const hid = hiddenKeys.get(key)
     const exit: NodeKind = hid ? "dismissed" : p.scored ? "undecided" : "unscored"
-    out.push({ path: ["opened", ...(p.scored ? (["scored"] as const) : []), exit], app: null, at: hid ?? p.lastScored ?? p.opened })
+    out.push({ path: ["opened", ...(p.scored ? (["scored"] as const) : []), exit], app: null, posting: p, at: hid ?? p.lastScored ?? p.opened })
   }
   return out
 }
+
+/** An item's identity, the same in every list built from the same data. */
+export const itemKey = (it: Pick<Item, "app" | "posting">) => (it.app ? `app:${it.app.id}` : `posting:${it.posting!.url}`)
 
 /** What the chart shows: the selection phase or not, and the nodes hidden. */
 export interface FlowOptions {

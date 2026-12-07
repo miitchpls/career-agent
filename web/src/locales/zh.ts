@@ -824,7 +824,7 @@ export const zh: Messages = {
   applications: {
     title: "求职申请",
     stats: { scored: "已评分", sent: "已投递", answered: "有回复", interviews: "面试", offers: "录用" },
-    groups: { all: "全部", saved: "待投递", active: "进行中", offer: "录用", closed: "已结束" },
+    groups: { all: "全部", viewed: "待决定", saved: "待投递", active: "进行中", offer: "录用", closed: "已结束" },
     statuses: {
       saved: "待投递",
       applied: "已投递",
@@ -841,6 +841,8 @@ export const zh: Messages = {
     today: "今天",
     changeDate: "更改日期",
     empty: "这个分组中没有申请。",
+    emptyViewed: "没有待决定的职位：你打开但未投递的职位会出现在这里。",
+    viewed: { undecided: "未决定", unscored: "未评分", dismissed: "已排除" },
     timeline: "历史",
     cv: "已发送的简历",
     openPosting: "打开职位",
@@ -961,7 +963,7 @@ export const zh: Messages = {
       pastePlaceholder: "在此粘贴职位文本",
     },
     emptyTitle: "还没有求职申请",
-    emptyHint: "添加你投递过的职位，通过 LinkedIn 或 Indeed 链接，或粘贴任何网站的文本：在这里跟踪每一条的进展。",
+    emptyHint: "你打开的职位和投递过的职位都在这里。通过 LinkedIn 或 Indeed 链接，或粘贴任何网站的文本来添加，并跟踪每一条的进展。",
     saveFailed: "更改未保存",
     apply: {
       applied: "我已申请",

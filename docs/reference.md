@@ -46,7 +46,7 @@ or a bookmark return to it, on the same tab:
 | `/` | Postings; the search's filters are in the query string |
 | `/jobs/linkedin-4458087343` · `/fit` · `/cv` · `/chat` | The same, with that posting's sheet open on a tab |
 | `/applications` | Applications |
-| `/applications/linkedin-4458087343` · `/fit` · `/notes` · `/posting` · `/cv` · `/chat` | With that application open |
+| `/applications/linkedin-4458087343` · `/fit` · `/notes` · `/posting` · `/cv` · `/chat` | With that application open; for a posting opened in the app and not tracked, its posting sheet over the page |
 | `/profile` | Profile |
 
 A LinkedIn or Indeed posting has the same id on both pages: its board and the board's own id. An application
@@ -173,6 +173,14 @@ form of its link. Each application keeps:
 
 At the top, the key numbers and a Sankey of the flow for a period; a click on a node or a band filters the list
 below, which also has status groups, a search (position, company, place) and an order.
+
+The list holds every posting looked at, not only the applications: a posting opened in the app (from the results
+or a link) and not tracked is listed too, with its latest score and where it stands: undecided (scored and left),
+not scored, or dismissed (hidden from the results). The ones still to decide have their own group, **To decide**,
+before the applications' groups; a dismissed one counts as closed, as an application withdrawn before sending
+does. Its row opens the posting's sheet over the page, at the address its application will have
+(`/applications/linkedin-4458087343`): **I applied** there tracks it, and the sheet becomes the application's.
+So a node of the selection in the chart (opened, scored, undecided...) lists every posting it counts.
 
 The flow starts with the **selection**: the postings opened in the app, those scored, and where each stopped if it
 wasn't sent (to send, undecided: scored and left, dismissed: hidden from the results or withdrawn before sending,
@@ -528,7 +536,7 @@ tests/
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
 | `GET/POST/DELETE /api/chat` · `POST /api/chat/compact` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body, with `text` to ask) · ask (202: the answer runs; `running` until it's in) · clear · compact (202: a `summary` message runs; 400 with nothing new to summarize) · stop the answer |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
-| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, first `scored` and `lastScored`, the latest `decision`) and those hidden (`url`, `at`) |
+| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `site`, `title`, `company`, `location`, `opened`, first `scored` and `lastScored`, the latest `decision` and `score`) and those hidden (`url`, `at`) |
 | `POST /api/applications/export` | The applications as a file (`{"columns": [...], "format": "xlsx"\|"csv", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "tz": "Europe/Rome", "statuses": [...], "q": "", "history": false}`): sent within the days (in `tz`), current status in `statuses` (every one but `saved` if missing), matching `q`; 404 when none does, 422 when `from` is after `to` |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |

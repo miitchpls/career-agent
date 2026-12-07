@@ -3,7 +3,8 @@
  * chart and the list alike ("how did last month's applications go"). The search and the
  * order apply to the list only, like the status groups beside them.
  */
-import { lastActivity, type Application } from "@/lib/applications"
+import { GROUP_OF, lastActivity, statusOf, type AppGroup, type Application } from "@/lib/applications"
+import type { Item } from "@/lib/sankey"
 
 /** Days back from today; null: since ever. */
 export const PERIODS = [7, 30, 90, 365, null] as const
@@ -37,20 +38,52 @@ const fold = (s: string) =>
     .toLowerCase()
 
 /** Every word of the search in the title, company or place (any order, accents aside). */
-export function matches(a: Application, q: string): boolean {
+export function matches(a: { title: string; company: string | null; location: string | null }, q: string): boolean {
   const words = fold(q).split(/\s+/).filter(Boolean)
   if (!words.length) return true
-  const hay = fold(`${a.title} ${a.company} ${a.location}`)
+  const hay = fold(`${a.title} ${a.company ?? ""} ${a.location ?? ""}`)
   return words.every((w) => hay.includes(w))
 }
 
-export function applyFilters(apps: Application[], f: ListFilters): Application[] {
-  const out = apps.filter((a) => matches(a, f.q))
-  const by: Record<SortKey, (a: Application, b: Application) => number> = {
-    activity: (a, b) => lastActivity(b).localeCompare(lastActivity(a)),
-    sent: (a, b) => sentAt(b).localeCompare(sentAt(a)),
+// --- The list: applications, and the postings opened without one -----------------------------
+
+/** Where a posting opened without an application stopped: scored and left, never scored, hidden. */
+export type Viewed = "undecided" | "unscored" | "dismissed"
+
+/**
+ * The list's groups: the status groups of the applications, and before them the postings opened
+ * and still to decide. One hidden without applying is closed, like an application withdrawn.
+ */
+export type ListGroup = AppGroup | "viewed"
+export const LIST_GROUPS: ListGroup[] = ["all", "viewed", "saved", "active", "offer", "closed"]
+
+export const viewedOf = (it: Item): Viewed | null => (it.app ? null : (it.path[it.path.length - 1] as Viewed))
+
+export const groupOf = (it: Item): Exclude<ListGroup, "all"> =>
+  it.app ? GROUP_OF[statusOf(it.app)] : viewedOf(it) === "dismissed" ? "closed" : "viewed"
+
+/** What a row shows: the application's, else the posting's. */
+export const rowOf = (it: Item) => it.app ?? it.posting!
+
+/** Its last activity: an application's latest status, a posting's last decision (hidden, scored, opened). */
+export const activityOf = (it: Item): string => (it.app ? lastActivity(it.app) : it.at)
+
+export const scoreOf = (it: Item): Application["score"] =>
+  it.app
+    ? it.app.score
+    : it.posting?.score != null && it.posting.decision
+      ? { value: it.posting.score, decision: it.posting.decision as NonNullable<Application["score"]>["decision"] }
+      : null
+
+/** The search, then the order; by date sent, the postings never sent come after the applications. */
+export function applyFilters(list: Item[], f: ListFilters): Item[] {
+  const out = list.filter((it) => matches(rowOf(it), f.q))
+  const newest = (a: Item, b: Item) => activityOf(b).localeCompare(activityOf(a))
+  const by: Record<SortKey, (a: Item, b: Item) => number> = {
+    activity: newest,
+    sent: (a, b) => (a.app && b.app ? sentAt(b.app).localeCompare(sentAt(a.app)) : Number(!!b.app) - Number(!!a.app) || newest(a, b)),
     // Highest first; unscored last, then by activity.
-    score: (a, b) => (b.score?.value ?? -1) - (a.score?.value ?? -1) || lastActivity(b).localeCompare(lastActivity(a)),
+    score: (a, b) => (scoreOf(b)?.value ?? -1) - (scoreOf(a)?.value ?? -1) || newest(a, b),
   }
   return out.sort(by[f.sort])
 }

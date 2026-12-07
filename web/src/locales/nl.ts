@@ -829,7 +829,7 @@ export const nl: Messages = {
   applications: {
     title: "Sollicitaties",
     stats: { scored: "Beoordeeld", sent: "Verstuurd", answered: "Reacties", interviews: "Gesprekken", offers: "Aanbiedingen" },
-    groups: { all: "Alle", saved: "Te versturen", active: "Lopend", offer: "Aanbiedingen", closed: "Afgesloten" },
+    groups: { all: "Alle", viewed: "Te beslissen", saved: "Te versturen", active: "Lopend", offer: "Aanbiedingen", closed: "Afgesloten" },
     statuses: {
       saved: "Te versturen",
       applied: "Verstuurd",
@@ -846,6 +846,8 @@ export const nl: Messages = {
     today: "Vandaag",
     changeDate: "Datum wijzigen",
     empty: "Geen sollicitaties in deze groep.",
+    emptyViewed: "Geen vacatures om over te beslissen: hier komen de vacatures die je opent zonder te solliciteren.",
+    viewed: { undecided: "Onbeslist", unscored: "Niet beoordeeld", dismissed: "Afgewezen door jou" },
     timeline: "Geschiedenis",
     cv: "Verstuurd cv",
     openPosting: "Vacature openen",
@@ -966,7 +968,7 @@ export const nl: Messages = {
       pastePlaceholder: "Plak hier de tekst van de vacature",
     },
     emptyTitle: "Nog geen sollicitaties",
-    emptyHint: "Voeg de vacatures toe waarop je solliciteert, via een LinkedIn- of Indeed-link of door de tekst van elke site te plakken: hier volg je hoe elke sollicitatie loopt.",
+    emptyHint: "Hier vind je de vacatures die je opent en die waarop je solliciteert. Voeg er een toe via een LinkedIn- of Indeed-link of door de tekst van elke site te plakken, en volg hoe elke sollicitatie loopt.",
     saveFailed: "Wijziging niet opgeslagen",
     apply: {
       applied: "Ik heb gesolliciteerd",

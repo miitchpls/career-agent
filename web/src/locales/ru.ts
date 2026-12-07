@@ -838,7 +838,7 @@ export const ru: Messages = {
   applications: {
     title: "Отклики",
     stats: { scored: "Оценено", sent: "Отправлено", answered: "Ответы", interviews: "Собеседования", offers: "Офферы" },
-    groups: { all: "Все", saved: "К отправке", active: "В процессе", offer: "Оффер", closed: "Завершённые" },
+    groups: { all: "Все", viewed: "К решению", saved: "К отправке", active: "В процессе", offer: "Оффер", closed: "Завершённые" },
     statuses: {
       saved: "К отправке",
       applied: "Отправлено",
@@ -855,6 +855,8 @@ export const ru: Messages = {
     today: "Сегодня",
     changeDate: "Изменить дату",
     empty: "В этой группе нет откликов.",
+    emptyViewed: "Нет вакансий, ожидающих решения: здесь появляются те, что вы открыли, но не откликнулись.",
+    viewed: { undecided: "Без решения", unscored: "Без оценки", dismissed: "Отклонено вами" },
     timeline: "История",
     cv: "Отправленное резюме",
     openPosting: "Открыть вакансию",
@@ -975,7 +977,7 @@ export const ru: Messages = {
       pastePlaceholder: "Вставьте сюда текст вакансии",
     },
     emptyTitle: "Пока нет откликов",
-    emptyHint: "Добавьте вакансии, на которые откликнулись, по ссылке LinkedIn или Indeed или вставив текст с любого сайта: здесь вы следите за каждым.",
+    emptyHint: "Здесь вакансии, которые вы открыли, и те, на которые откликнулись. Добавьте вакансию по ссылке LinkedIn или Indeed или вставив текст с любого сайта и следите за каждой.",
     saveFailed: "Изменение не сохранено",
     apply: {
       applied: "Я откликнулся",

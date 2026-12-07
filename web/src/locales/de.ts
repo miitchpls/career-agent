@@ -832,7 +832,7 @@ export const de: Messages = {
   applications: {
     title: "Bewerbungen",
     stats: { scored: "Bewertet", sent: "Gesendet", answered: "Antworten", interviews: "Gespräche", offers: "Angebote" },
-    groups: { all: "Alle", saved: "Zu senden", active: "Laufend", offer: "Angebote", closed: "Abgeschlossen" },
+    groups: { all: "Alle", viewed: "Zu entscheiden", saved: "Zu senden", active: "Laufend", offer: "Angebote", closed: "Abgeschlossen" },
     statuses: {
       saved: "Zu senden",
       applied: "Gesendet",
@@ -849,6 +849,8 @@ export const de: Messages = {
     today: "Heute",
     changeDate: "Datum ändern",
     empty: "Keine Bewerbungen in dieser Gruppe.",
+    emptyViewed: "Keine Stellen zu entscheiden: Hier landen die, die du öffnest, ohne dich zu bewerben.",
+    viewed: { undecided: "Unentschieden", unscored: "Nicht bewertet", dismissed: "Verworfen" },
     timeline: "Verlauf",
     cv: "Gesendeter Lebenslauf",
     openPosting: "Anzeige öffnen",
@@ -969,7 +971,7 @@ export const de: Messages = {
       pastePlaceholder: "Text der Anzeige hier einfügen",
     },
     emptyTitle: "Noch keine Bewerbungen",
-    emptyHint: "Füge die Stellen hinzu, auf die du dich bewirbst, über einen LinkedIn- oder Indeed-Link oder mit dem Text von einer beliebigen Seite: hier verfolgst du jede einzelne.",
+    emptyHint: "Hier findest du die Stellen, die du öffnest, und die, auf die du dich bewirbst. Füge eine über einen LinkedIn- oder Indeed-Link oder mit dem Text von einer beliebigen Seite hinzu und verfolge jede einzelne.",
     saveFailed: "Änderung nicht gespeichert",
     apply: {
       applied: "Ich habe mich beworben",

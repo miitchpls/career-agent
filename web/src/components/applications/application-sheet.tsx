@@ -53,7 +53,7 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString(intlTag(), { day: "numeric", month: "short", year: "numeric" })
 
 /** Where the posting came from: the board's mark, or another site's host name. */
-export function Source({ app }: { app: Application }) {
+export function Source({ app }: { app: Pick<Application, "site" | "url"> }) {
   const t = useT().applications.add
   if (app.site !== "other") return <SiteMark site={app.site} />
   return (

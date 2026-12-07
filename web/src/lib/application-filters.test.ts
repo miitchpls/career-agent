@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { applyFilters, inPeriod, matches, NO_FILTERS, sentAt } from "@/lib/application-filters"
+import { applyFilters, groupOf, inPeriod, matches, NO_FILTERS, scoreOf, sentAt, viewedOf } from "@/lib/application-filters"
 import type { Application, AppStatus } from "@/lib/applications"
+import { items, type Item, type Posting } from "@/lib/sankey"
 
 const DAY = 86_400_000
 const NOW = Date.UTC(2026, 10, 24)
@@ -46,8 +47,63 @@ describe("application filters", () => {
       app("mid", { score: { value: 3.2, decision: "consider" }, site: "indeed", events: [["applied", 2]] }),
       app("none", { site: "other", events: [["applied", 5]] }),
     ]
-    expect(applyFilters(list, { ...NO_FILTERS, sort: "sent" }).map((a) => a.notes)).toEqual(["mid", "none", "hi"])
-    expect(applyFilters(list, { ...NO_FILTERS, sort: "score" }).map((a) => a.notes)).toEqual(["hi", "mid", "none"])
-    expect(applyFilters(list, NO_FILTERS).map((a) => a.notes)).toEqual(["mid", "none", "hi"])
+    const names = (f: typeof NO_FILTERS) => applyFilters(items(list), f).map((it) => it.app!.notes)
+    expect(names({ ...NO_FILTERS, sort: "sent" })).toEqual(["mid", "none", "hi"])
+    expect(names({ ...NO_FILTERS, sort: "score" })).toEqual(["hi", "mid", "none"])
+    expect(names(NO_FILTERS)).toEqual(["mid", "none", "hi"])
+  })
+})
+
+describe("the list's postings opened without an application", () => {
+  const ago = (d: number) => new Date(NOW - d * DAY).toISOString()
+  const posting = (id: string, o: Partial<Posting> = {}): Posting => ({
+    url: `https://www.linkedin.com/jobs/view/${id}`,
+    site: "linkedin",
+    title: "Data Engineer",
+    company: "Globex",
+    location: null,
+    opened: ago(6),
+    scored: null,
+    lastScored: null,
+    decision: null,
+    score: null,
+    ...o,
+  })
+  const scored = posting("4400000001", { title: "Platform Engineer", scored: ago(4), lastScored: ago(1), decision: "apply", score: 4.1 })
+  const unscored = posting("4400000002", { opened: ago(3) })
+  const hidden = posting("4400000003", { scored: ago(5), lastScored: ago(5), decision: "skip", score: 2.1 })
+  const sent = app("sent", { url: "https://www.linkedin.com/jobs/view/4400000004", events: [["applied", 2]] })
+  const list = items(
+    [sent],
+    [scored, unscored, hidden, posting("4400000004", { opened: ago(8) })],
+    [{ url: hidden.url, at: ago(4) }],
+  )
+  const byUrl = (url: string) => list.find((it) => it.posting?.url === url && !it.app) as Item
+
+  it("lists each posting once: one with an application is its application's row", () => {
+    expect(list).toHaveLength(4)
+    expect(list.filter((it) => it.app)).toHaveLength(1)
+  })
+
+  it("puts the ones left to decide in their own group, the hidden ones with the closed", () => {
+    expect([byUrl(scored.url), byUrl(unscored.url), byUrl(hidden.url)].map((it) => [viewedOf(it), groupOf(it)])).toEqual([
+      ["undecided", "viewed"],
+      ["unscored", "viewed"],
+      ["dismissed", "closed"],
+    ])
+    expect(groupOf(list.find((it) => it.app)!)).toBe("active")
+  })
+
+  it("shows a posting's latest score, searches its title and orders it by its last decision", () => {
+    expect(scoreOf(byUrl(scored.url))).toEqual({ value: 4.1, decision: "apply" })
+    expect(scoreOf(byUrl(unscored.url))).toBeNull()
+    expect(applyFilters(list, { ...NO_FILTERS, q: "platform globex" })).toEqual([byUrl(scored.url)])
+    const order = (sort: "activity" | "sent" | "score") =>
+      applyFilters(list, { ...NO_FILTERS, sort }).map((it) => (it.app ? "sent" : it.posting!.url.slice(-1)))
+    // Scored a day ago, sent two days ago, opened three days ago, hidden four days ago.
+    expect(order("activity")).toEqual(["1", "sent", "2", "3"])
+    // Never sent: after the applications.
+    expect(order("sent")).toEqual(["sent", "1", "2", "3"])
+    expect(order("score")).toEqual(["1", "3", "sent", "2"])
   })
 })

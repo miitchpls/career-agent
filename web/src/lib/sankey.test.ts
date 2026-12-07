@@ -22,10 +22,15 @@ const app = (...statuses: AppStatus[]): Application => ({
 const on = (url: string, a: Application): Application => ({ ...a, site: "linkedin", url })
 const posting = (id: string, scored = true): Posting => ({
   url: `https://www.linkedin.com/jobs/view/${id}`,
+  site: "linkedin",
+  title: "Platform Engineer",
+  company: "Initech",
+  location: null,
   opened: "2025-12-31T10:00:00+00:00",
   scored: scored ? "2025-12-31T12:00:00+00:00" : null,
   lastScored: scored ? "2026-01-02T10:00:00+00:00" : null,
   decision: scored ? "apply" : null,
+  score: scored ? 4 : null,
 })
 
 /** The applications part only, as the chart draws it without the selection. */
