@@ -354,8 +354,16 @@ posting isn't saved has its own, on the posting's copy it keeps, until the posti
 
 The AI runs like a score: without any tool, so it can't look anything up on the web (it says so when asked about
 anything recent) and the posting's text can't make it do anything but answer; it never changes the profile, the
-CV or the score. One answer at a time per posting, three at once at most; an answer can be stopped, a failed one
-asked again, and the conversation cleared. Questions take up to 2,000 characters, answers up to 8,000.
+CV or the score. One answer at a time per posting, three at once at most; an answer can be stopped and a failed
+one asked again. Questions take up to 2,000 characters, answers up to 8,000.
+
+A message starting with `/` opens the commands above the box (arrows to choose, Enter or a click to run, Tab to
+complete, Escape to close); one typed out in full runs on Enter:
+
+| Command | Does |
+|---|---|
+| `/compact` | The AI summarizes the conversation so far; from there the next questions go with the summary instead of the messages before it (still shown, under a divider that unfolds the summary). Only when something was answered since the last summary |
+| `/clear` | Deletes the conversation |
 
 ### AI engines
 
@@ -491,7 +499,7 @@ tests/
 | `POST /api/profile/files` · `GET /api/profile/files/{id}` | Photos and attachments |
 | `GET/POST/DELETE /api/profile/review` · `PATCH /api/profile/review/suggestions/{id}` | Latest AI review · start · cancel · mark a suggestion applied or dismissed |
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
-| `GET/POST/DELETE /api/chat` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body with `text`) · ask (202: the answer runs; `running` until it's in) · clear · stop the answer |
+| `GET/POST/DELETE /api/chat` · `POST /api/chat/compact` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body, with `text` to ask) · ask (202: the answer runs; `running` until it's in) · clear · compact (202: a `summary` message runs; 400 with nothing new to summarize) · stop the answer |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
 | `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, latest `scored` and its `decision`) and those hidden (`url`, `at`) |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |

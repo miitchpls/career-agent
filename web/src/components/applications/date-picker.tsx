@@ -23,6 +23,8 @@ export function DatePicker({
   label,
   variant = "outline",
   today = true,
+  quiet = false,
+  side = "bottom",
   className,
 }: {
   value: Date
@@ -36,18 +38,28 @@ export function DatePicker({
   variant?: "outline" | "ghost"
   /** Whether today shows as "Today" rather than as its date. */
   today?: boolean
+  /** The date alone, as text among text; the calendar icon after it shows on hover or focus. */
+  quiet?: boolean
+  side?: "top" | "bottom"
   className?: string
 }) {
   const t = useT().applications
   const locale = useLocale()
   const [open, setOpen] = useState(false)
-  const [now] = useState(() => new Date())
+  // Today as of when the calendar opens: a sheet left open past midnight gets the new day.
+  const [now, setNow] = useState(() => new Date())
   const last = max ?? now
   const shown = today && sameDay(value, now)
     ? t.today
     : value.toLocaleDateString(intlTag(), { day: "numeric", month: "short", year: "numeric" })
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        if (o) setNow(new Date())
+        setOpen(o)
+      }}
+    >
       <PopoverTrigger asChild>
         <Button
           variant={variant}
@@ -55,13 +67,16 @@ export function DatePicker({
           disabled={disabled}
           aria-label={`${label}: ${shown}`}
           title={label}
-          className={cn("h-8 gap-1.5 text-xs font-normal tabular-nums", className)}
+          className={cn("group/date h-8 gap-1.5 text-xs font-normal tabular-nums", className)}
         >
-          <CalendarIcon className="text-muted-foreground" />
+          {!quiet && <CalendarIcon className="text-muted-foreground" />}
           {shown}
+          {quiet && (
+            <CalendarIcon className="size-3 opacity-0 transition-opacity group-hover/date:opacity-100 group-focus-visible/date:opacity-100 group-data-[state=open]/date:opacity-100" />
+          )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto p-0" align="start" side={side}>
         <Calendar
           mode="single"
           required

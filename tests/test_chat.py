@@ -245,3 +245,70 @@ def test_starting_over_stops_the_answers_on_their_way(monkeypatch):
 
 def test_an_empty_link_is_no_subject():
     assert client.get("/api/chat", params={"url": ""}).status_code == 400
+
+
+def test_compacting_keeps_a_summary_instead_of_the_messages(monkeypatch):
+    calls = _engine(monkeypatch, answer="Old answer.")
+    db.save_job(JOB)
+    r = client.post("/api/chat/compact", json={"url": URL})
+    assert r.status_code == 400  # nothing to compact yet
+    client.post("/api/chat", json={"url": URL, "text": "Old question?"})
+    _settled(url=URL)
+    calls = _engine(monkeypatch, answer={"summary": "They asked about Remix."})
+    assert client.post("/api/chat/compact", json={"url": URL}).status_code == 202
+    s = _settled(url=URL)
+    assert s["messages"][-1] == s["messages"][-1] | {
+        "role": "summary",
+        "text": "They asked about Remix.",
+        "status": "ready",
+    }
+    assert "Old question?" in calls[0]["prompt"] and "summarize" in calls[0]["system"]
+    # Nothing new since: nothing to compact.
+    assert client.post("/api/chat/compact", json={"url": URL}).status_code == 400
+    calls = _engine(monkeypatch, answer="New answer.")
+    client.post("/api/chat", json={"url": URL, "text": "New question?"})
+    _settled(url=URL)
+    prompt = calls[0]["prompt"]
+    # The summary goes with the next question, the messages before it don't.
+    assert "They asked about Remix." in prompt and "Old question?" not in prompt
+
+
+def test_compacting_reads_everything_since_the_last_summary(monkeypatch):
+    db.save_job(JOB)
+    for i in range(15):  # more than the window a question goes with
+        aid = db.create_chat_turn(URL, f"Question {i}?", "claude", None)
+        db.update_chat(aid, status="ready", text=f"Answer {i}.")
+    calls = _engine(monkeypatch, answer={"summary": "All of it."})
+    client.post("/api/chat/compact", json={"url": URL})
+    _settled(url=URL)
+    assert "Question 0?" in calls[0]["prompt"] and "Answer 14." in calls[0]["prompt"]
+
+
+def test_clearing_an_application_clears_its_posting_conversation_too(monkeypatch):
+    _engine(monkeypatch, delay=0.3)
+    db.save_job(JOB)
+    db.create_chat_turn(URL, "On the posting?", "claude", None)
+    db.fail_running_chats()
+    a = client.post(
+        "/api/applications", json={"url": URL, "title": "Frontend Developer"}
+    ).json()["application"]
+    with db.connect() as conn:  # an own conversation, as before its posting was saved
+        conn.execute(
+            "UPDATE chat_messages SET subject = ? WHERE subject = ?",
+            (f"application:{a['id']}", URL),
+        )
+    db.create_chat_turn(URL, "Also here?", "claude", None)
+    db.fail_running_chats()
+    client.delete("/api/chat", params={"application": a["id"]})
+    assert db.chat_messages(URL) == []
+    assert db.chat_messages(f"application:{a['id']}") == []
+
+
+def test_removing_an_application_stops_its_answer(monkeypatch):
+    _engine(monkeypatch, delay=0.3)
+    a = client.post("/api/applications", json={"title": "Elsewhere"}).json()[
+        "application"
+    ]
+    client.post("/api/chat", json={"application": a["id"], "text": "Q?"})
+    client.delete(f"/api/applications/{a['id']}")
+    assert not chatter.running(f"application:{a['id']}")

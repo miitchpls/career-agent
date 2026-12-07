@@ -136,7 +136,7 @@ CREATE INDEX IF NOT EXISTS job_cvs_url ON job_cvs(url, id);
 CREATE TABLE IF NOT EXISTS chat_messages (   -- v14: conversations about a posting
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     subject     TEXT NOT NULL,      -- a saved posting's url, or "application:<id>" for one without
-    role        TEXT NOT NULL,      -- user | assistant
+    role        TEXT NOT NULL,      -- user | assistant | summary (what the AI keeps of the earlier messages)
     text        TEXT NOT NULL,      -- an assistant's: '' until ready
     status      TEXT NOT NULL,      -- user: ready; assistant: running | ready | failed | cancelled
     provider    TEXT,
@@ -934,6 +934,18 @@ def create_chat_turn(
         cur = conn.execute(
             "INSERT INTO chat_messages (subject, role, text, status, provider, model, "
             "created_at, updated_at) VALUES (?, 'assistant', '', 'running', ?, ?, ?, ?)",
+            (subject, provider, model, now, now),
+        )
+        return cur.lastrowid
+
+
+def create_chat_summary(subject: str, provider: str, model: str | None) -> int:
+    """A summary of the conversation so far, to come (running): returns its id."""
+    now = _now()
+    with connect() as conn:
+        cur = conn.execute(
+            "INSERT INTO chat_messages (subject, role, text, status, provider, model, "
+            "created_at, updated_at) VALUES (?, 'summary', '', 'running', ?, ?, ?, ?)",
             (subject, provider, model, now, now),
         )
         return cur.lastrowid

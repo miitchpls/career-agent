@@ -295,7 +295,7 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
             {t.status}
           </Label>
           <Select value={status} onValueChange={(v) => setStatus(v as AppStatus)}>
-            <SelectTrigger id={`${id}-status`} size="sm" className="h-8 w-36 text-xs">
+            <SelectTrigger id={`${id}-status`} className="w-36 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -307,7 +307,7 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
               ))}
             </SelectContent>
           </Select>
-          <DatePicker value={since} onChange={setSince} label={all.applications.date} />
+          <DatePicker value={since} onChange={setSince} label={all.applications.date} side="top" />
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={onCancel}>

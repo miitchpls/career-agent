@@ -102,7 +102,10 @@ export function items(apps: Application[], postings: Posting[] = [], hidden: Hid
     const key = a.url ? postingKey(a.url) : null
     const p = key ? byKey.get(key) : undefined
     if (p && key) tracked.add(key)
-    const from: NodeKind[] = p ? ["opened", ...(p.scored ? (["scored"] as const) : [])] : ["manual"]
+    // Opened in the app before it was sent (or added): the selection's. Opened only after
+    // (its sheet read the board, a score), the application was added by hand.
+    const selected = p && new Date(p.opened).getTime() <= new Date(sentAt(a)).getTime()
+    const from: NodeKind[] = selected ? ["opened", ...(p.scored ? (["scored"] as const) : [])] : ["manual"]
     const sent = sentPath(a)
     // Not sent: still to send, or withdrawn before sending (decided against it).
     const rest: NodeKind[] = sent.length ? sent : [statusOf(a) === "saved" ? "toSend" : "dismissed"]

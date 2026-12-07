@@ -357,8 +357,9 @@ export type ChatTarget = { url: string } | { application: number }
 
 export interface ChatMessage {
   id: number
-  role: "user" | "assistant"
-  /** An answer's: empty until it's ready. */
+  /** "summary": what the AI keeps of the messages before it, after /compact. */
+  role: "user" | "assistant" | "summary"
+  /** An answer's or a summary's: empty until it's ready. */
   text: string
   status: "running" | "ready" | "failed" | "cancelled"
   error: string | null
@@ -539,6 +540,7 @@ export const api = {
     get: (to: ChatTarget) => request<ChatState>(`/api/chat?${chatQuery(to)}`),
     ask: (to: ChatTarget, text: string) => post<ChatState>("/api/chat", { ...to, text }),
     stop: (to: ChatTarget) => del<ChatState>(`/api/chat/answer?${chatQuery(to)}`),
+    compact: (to: ChatTarget) => post<ChatState>("/api/chat/compact", to),
     clear: (to: ChatTarget) => del<ChatState>(`/api/chat?${chatQuery(to)}`),
   },
   /** A saved posting by its link, or null: never asks the board. */

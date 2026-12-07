@@ -3,6 +3,7 @@ import { SlidersHorizontalIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import type { FlowPrefs } from "@/lib/flow-prefs"
@@ -307,7 +308,7 @@ function FlowOptions({
   const set = (k: NodeKind, on: boolean) =>
     onPrefs({ ...prefs, hidden: on ? prefs.hidden.filter((x) => x !== k) : [...prefs.hidden, k] })
   const row = (k: NodeKind, disabled = false) => (
-    <Label key={k} className={cn("flex items-center gap-2.5 py-1 text-sm font-normal", disabled && "opacity-50")}>
+    <Label key={k} className={cn("flex h-7 items-center gap-2.5 text-sm font-normal", disabled && "opacity-50")}>
       <Checkbox checked={!prefs.hidden.includes(k)} disabled={disabled} onCheckedChange={(v) => set(k, v === true)} />
       {nodeName(k)}
       <span className="ml-auto text-xs text-muted-foreground tabular-nums">{counts.get(k) ?? 0}</span>
@@ -320,22 +321,23 @@ function FlowOptions({
           <SlidersHorizontalIcon />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64">
+      {/* Its own spacing: rows close together, a little air around the groups. */}
+      <PopoverContent align="end" collisionPadding={16} className="w-64 gap-0 p-3">
         <p className="text-sm font-medium">{o.button}</p>
-        <Label className={cn("mt-2 flex items-center gap-2.5 py-1 text-sm font-normal", !selectionAvailable && "opacity-50")}>
-          <Checkbox
+        <Label className={cn("mt-3 flex h-7 items-center justify-between gap-3 text-sm font-normal", !selectionAvailable && "opacity-50")}>
+          {o.phase}
+          <Switch
             checked={selection}
             disabled={!selectionAvailable}
-            onCheckedChange={(v) => onPrefs({ ...prefs, selection: v === true })}
+            onCheckedChange={(v) => onPrefs({ ...prefs, selection: v })}
           />
-          {o.phase}
         </Label>
         {!selectionAvailable && <p className="text-xs text-muted-foreground">{o.noSelection}</p>}
-        <p className="mt-3 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{o.selection}</p>
+        <p className="mt-3 mb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{o.selection}</p>
         {SELECTION_OPTIONS.map((k) => row(k, !selection))}
-        <p className="mt-3 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{o.ends}</p>
+        <p className="mt-3 mb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{o.ends}</p>
         {END_OPTIONS.map((k) => row(k))}
-        <p className="mt-3 text-xs text-pretty text-muted-foreground">{o.note}</p>
+        <p className="mt-3 border-t pt-3 text-xs text-pretty text-muted-foreground">{o.note}</p>
       </PopoverContent>
     </Popover>
   )

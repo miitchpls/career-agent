@@ -22,7 +22,7 @@ const app = (...statuses: AppStatus[]): Application => ({
 const on = (url: string, a: Application): Application => ({ ...a, site: "linkedin", url })
 const posting = (id: string, scored = true): Posting => ({
   url: `https://www.linkedin.com/jobs/view/${id}`,
-  opened: "2026-01-01T10:00:00+00:00",
+  opened: "2025-12-31T10:00:00+00:00",
   scored: scored ? "2026-01-02T10:00:00+00:00" : null,
   decision: scored ? "apply" : null,
 })
@@ -113,7 +113,13 @@ describe("selection flow", () => {
     // A posting without an application is in the period of its last decision.
     expect(list[5].at).toBe("2026-01-05T10:00:00+00:00")
     expect(list[3].at).toBe("2026-01-02T10:00:00+00:00")
-    expect(list[4].at).toBe("2026-01-01T10:00:00+00:00")
+    expect(list[4].at).toBe("2025-12-31T10:00:00+00:00")
+  })
+
+  it("counts as added by hand one whose posting was opened only after it was sent", () => {
+    const late = { ...posting("4400000999"), opened: "2026-02-01T10:00:00+00:00" }
+    const [it] = items([on("https://www.linkedin.com/jobs/view/4400000999", app("applied", "rejected"))], [late])
+    expect(it.path).toEqual(["manual", "applied", "rejected"])
   })
 
   it("puts a withdrawn one never sent with the dismissed", () => {

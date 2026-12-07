@@ -232,8 +232,9 @@ function Progress({ app }: { app: Application }) {
                 disabled={!e.id}
                 variant="ghost"
                 today={false}
+                quiet
                 label={t.changeDate}
-                className="-ml-2 h-6 px-2 text-muted-foreground"
+                className="-ml-1.5 h-6 px-1.5 text-muted-foreground hover:text-foreground"
                 onChange={(d) =>
                   move.mutate({ id: app.id, event: e.id, at: onDay(d, new Date(e.at), min, max ?? new Date()).toISOString() })
                 }

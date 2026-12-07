@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from .. import applications, db, job_link
 from ..i18n import t
+from ..workers import chatter
 
 router = APIRouter()
 
@@ -55,6 +56,7 @@ def applications_move_event(app_id: int, event_id: int, body: applications.Event
 
 @router.delete("/api/applications/{app_id}")
 def applications_delete(app_id: int):
+    chatter.stop(f"application:{app_id}")  # its own conversation goes with it
     if not applications.delete(app_id):
         raise HTTPException(404, t("application_not_found"))
     return {"ok": True}
