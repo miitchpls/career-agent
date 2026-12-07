@@ -25,10 +25,12 @@ export function salaryLabel(job: Pick<Job, "min_amount" | "max_amount" | "curren
   return `${cur} ${compact((hi ?? lo)!)}`.trim()
 }
 
-export function relativeDay(iso: string | null): string {
+export function relativeDay(iso: string | null, now = new Date()): string {
   if (!iso) return "—"
+  // Calendar days, not 24-hour spans: this afternoon is today, not tomorrow.
   const then = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso)
-  const today = new Date()
+  then.setHours(0, 0, 0, 0)
+  const today = new Date(now)
   today.setHours(0, 0, 0, 0)
   const rtf = new Intl.RelativeTimeFormat(intlTag(), { numeric: "auto" })
   const days = Math.round((then.getTime() - today.getTime()) / 86_400_000)
