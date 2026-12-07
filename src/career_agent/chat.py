@@ -56,6 +56,11 @@ def resolve(
         job = db.get_job(url)
         if job is None:
             raise LookupError(t("score_no_job"))
+        # Its applications' own conversations, from before it was saved, are its own now.
+        for app_id in applications.ids_for(job["url"]):
+            own = f"application:{app_id}"
+            if not running(own):
+                db.move_chat(own, job["url"])
         return _of_job(job)
     app = applications.get(application) if application is not None else None
     if app is None:
@@ -264,12 +269,19 @@ class Chatter:
         """Summarize the conversation so far: the next questions go with the summary instead
         of the messages before it. ValueError when there's nothing new to summarize,
         ai.AiError without an engine, RuntimeError when an answer is on its way."""
-        summary, pairs = _since_summary(s.key, 1 << 62)
-        if not pairs:
+        if not _since_summary(s.key, 1 << 62)[1]:
             raise ValueError(t("chat_nothing_to_compact"))
         provider, model = ai.resolve()
+        made: dict = {}
+
+        def create() -> int:
+            made["id"] = db.create_chat_summary(s.key, provider.id, model)
+            return made["id"]
 
         def call(on_start) -> dict:
+            # What's before this summary, read once it holds the slot: an answer that came
+            # in meanwhile is in it, or it would be lost to the AI behind the summary.
+            summary, pairs = _since_summary(s.key, made["id"])
             return ai.run(
                 provider,
                 model,
@@ -282,7 +294,7 @@ class Chatter:
 
         self._runs.launch(
             s.key,
-            lambda: db.create_chat_summary(s.key, provider.id, model),
+            create,
             t("chat_busy"),
             t("chat_busy_many"),
             provider,

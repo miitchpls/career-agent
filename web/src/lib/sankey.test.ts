@@ -23,7 +23,8 @@ const on = (url: string, a: Application): Application => ({ ...a, site: "linkedi
 const posting = (id: string, scored = true): Posting => ({
   url: `https://www.linkedin.com/jobs/view/${id}`,
   opened: "2025-12-31T10:00:00+00:00",
-  scored: scored ? "2026-01-02T10:00:00+00:00" : null,
+  scored: scored ? "2025-12-31T12:00:00+00:00" : null,
+  lastScored: scored ? "2026-01-02T10:00:00+00:00" : null,
   decision: scored ? "apply" : null,
 })
 
@@ -120,6 +121,12 @@ describe("selection flow", () => {
     const late = { ...posting("4400000999"), opened: "2026-02-01T10:00:00+00:00" }
     const [it] = items([on("https://www.linkedin.com/jobs/view/4400000999", app("applied", "rejected"))], [late])
     expect(it.path).toEqual(["manual", "applied", "rejected"])
+  })
+
+  it("counts as scored in the selection only a score from before it was sent", () => {
+    const after = { ...posting("4400000998"), scored: "2026-03-01T10:00:00+00:00" }
+    const [it] = items([on("https://www.linkedin.com/jobs/view/4400000998", app("applied"))], [after])
+    expect(it.path).toEqual(["opened", "applied"])
   })
 
   it("puts a withdrawn one never sent with the dismissed", () => {

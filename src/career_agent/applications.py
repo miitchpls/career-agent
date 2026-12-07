@@ -269,6 +269,15 @@ def delete(app_id: int) -> bool:
     return gone
 
 
+def ids_for(url: str) -> list[int]:
+    """The applications tracking a posting by its (canonical) link."""
+    with db.connect() as conn:
+        return [
+            r["id"]
+            for r in conn.execute("SELECT id FROM applications WHERE url = ?", (url,))
+        ]
+
+
 def get(app_id: int) -> dict | None:
     rows = _rows("WHERE a.id = ?", (app_id,))
     return rows[0] if rows else None

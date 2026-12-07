@@ -285,3 +285,39 @@ def test_a_posting_already_tracked_comes_back_whatever_the_date():
     first = add(url=CANONICAL).json()["application"]
     r = add(url=CANONICAL, at="2999-01-01T00:00:00Z")
     assert r.status_code == 200 and r.json() == {"application": first, "created": False}
+
+
+def test_opening_a_posting_saved_by_an_add_makes_it_the_selections():
+    add(url=CANONICAL, description="Go and Kubernetes.")
+    assert client.get("/api/applications/selection").json()["postings"] == []
+    client.post("/api/jobs/open", json={"url": CANONICAL, "currency": "CHF"})
+    urls = [
+        p["url"] for p in client.get("/api/applications/selection").json()["postings"]
+    ]
+    assert urls == [CANONICAL]
+
+
+def test_the_upgrade_flags_the_postings_an_add_saved_before(tmp_path, monkeypatch):
+    # A v13 database: a posting saved with its application, in the same request.
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "v13.db")
+    db.init()
+    other = "https://www.linkedin.com/jobs/view/4400000002"
+    db.save_job(
+        {"url": CANONICAL, "site": "linkedin", "title": "A", "work_mode": "remote"}
+    )
+    db.save_job({"url": other, "site": "linkedin", "title": "B", "work_mode": "remote"})
+    with db.connect() as conn:
+        conn.execute("ALTER TABLE jobs DROP COLUMN by_hand")
+        conn.execute("UPDATE jobs SET first_seen = '2026-11-01T10:00:00+00:00'")
+        for url, created in (
+            (CANONICAL, "2026-11-01T10:00:01+00:00"),  # saved by the add
+            (other, "2026-11-03T09:00:00+00:00"),  # opened two days before
+        ):
+            conn.execute(
+                "INSERT INTO applications (key, url, site, title, company, location, "
+                "notes, created_at, updated_at) VALUES (?, ?, 'linkedin', 't', '', '', '', ?, ?)",
+                (url, url, created, created),
+            )
+        conn.execute("PRAGMA user_version = 13")
+    db.init()
+    assert [p["url"] for p in db.selection()["postings"]] == [other]

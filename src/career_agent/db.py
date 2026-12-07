@@ -247,6 +247,14 @@ def init() -> None:
             )
         if 2 <= version < 12:
             _keep_opened_jobs(conn)
+        if version < 14:
+            # Saved by adding their application before the flag: within the same request.
+            # After the v12 copy, which can't be taken with this write pending.
+            conn.execute(
+                "UPDATE jobs SET by_hand = 1 WHERE EXISTS (SELECT 1 FROM applications a "
+                "WHERE a.url = jobs.url AND abs(julianday(a.created_at) - "
+                "julianday(jobs.first_seen)) * 86400 <= 2)"
+            )
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -311,15 +319,18 @@ def dismissed_urls() -> list[str]:
 
 def selection() -> dict:
     """What the selection of postings went through: every saved (opened) posting with when it
-    was opened, when it was last scored and its latest decision; and the hidden ones, when.
+    was opened, when it was first and last scored and its latest decision; and the hidden ones,
+    when.
 
     A posting first saved by adding its application (its text pasted with the link) wasn't
     opened before applying: it's left out, and that application counts as added by hand."""
     with connect() as conn:
         postings = conn.execute(
             "SELECT j.url, j.first_seen AS opened, "
-            "(SELECT max(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
+            "(SELECT min(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
             "AS scored, "
+            "(SELECT max(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
+            'AS "lastScored", '
             "(SELECT decision FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
             "ORDER BY id DESC LIMIT 1) AS decision "
             "FROM jobs j WHERE j.by_hand = 0 ORDER BY j.first_seen"
@@ -450,6 +461,12 @@ def find_job(site: str, key: str, currency: str) -> dict | None:
         ).fetchall()
         items = _items(conn, rows, currency, rates)
     return items[0] if items else None
+
+
+def mark_opened(url: str) -> None:
+    """A posting saved by adding its application, opened for real since: the selection's."""
+    with connect() as conn:
+        conn.execute("UPDATE jobs SET by_hand = 0 WHERE url = ? AND by_hand", (url,))
 
 
 def get_job(url: str) -> dict | None:

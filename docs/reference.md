@@ -177,8 +177,10 @@ below, which also has status groups, a search (position, company, place) and an 
 The flow starts with the **selection**: the postings opened in the app, those scored, and where each stopped if it
 wasn't sent (to send, undecided: scored and left, dismissed: hidden from the results or withdrawn before sending,
 not scored). Applications added without opening their posting in the app join at "sent", from "added by hand":
-one added with pasted text saves its posting then, which stays out of the selection; reading a LinkedIn or Indeed
-link in **Add** opens it, as from the results.
+one added with pasted text saves its posting then, which stays out of the selection until the posting is opened
+for real (from a link or pasted on the postings' page); reading a LinkedIn or Indeed link in **Add** opens it, as
+from the results. A posting opened only after its application was sent (its sheet read the board) leaves that
+application added by hand, and a score from after it was sent doesn't count as scored in the selection.
 Then the applications: sent → first contact → interview, and every ending in one column. Each posting follows one
 path and the chart counts paths, so a band is as thick at both ends. An application counts as sent once it went
 through a step past "to send", or ended rejected or without a reply (one tracked after the fact may hold only
@@ -501,7 +503,7 @@ tests/
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
 | `GET/POST/DELETE /api/chat` · `POST /api/chat/compact` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body, with `text` to ask) · ask (202: the answer runs; `running` until it's in) · clear · compact (202: a `summary` message runs; 400 with nothing new to summarize) · stop the answer |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
-| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, latest `scored` and its `decision`) and those hidden (`url`, `at`) |
+| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, first `scored` and `lastScored`, the latest `decision`) and those hidden (`url`, `at`) |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |
 | `GET/PUT /api/score/preferences` | What the fit score reads whatever the search: dealbreakers and a note |

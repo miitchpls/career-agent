@@ -312,3 +312,36 @@ def test_removing_an_application_stops_its_answer(monkeypatch):
     client.post("/api/chat", json={"application": a["id"], "text": "Q?"})
     client.delete(f"/api/applications/{a['id']}")
     assert not chatter.running(f"application:{a['id']}")
+
+
+def test_compacting_includes_an_answer_that_came_in_meanwhile(monkeypatch):
+    _engine(monkeypatch, answer="First answer.")
+    db.save_job(JOB)
+    client.post("/api/chat", json={"url": URL, "text": "First?"})
+    _settled(url=URL)
+    _engine(monkeypatch, answer="Late answer.", delay=0.3)
+    client.post("/api/chat", json={"url": URL, "text": "Late?"})
+    # Asked while the answer runs: refused, never a summary that leaves it out.
+    assert client.post("/api/chat/compact", json={"url": URL}).status_code == 409
+    _settled(url=URL)
+    calls = _engine(monkeypatch, answer={"summary": "Both."})
+    client.post("/api/chat/compact", json={"url": URL})
+    _settled(url=URL)
+    assert "Late answer." in calls[0]["prompt"]
+
+
+def test_a_postings_sheet_shows_its_applications_own_conversation(monkeypatch):
+    _engine(monkeypatch)
+    a = client.post(
+        "/api/applications", json={"url": URL, "title": "Frontend Developer"}
+    ).json()["application"]
+    client.post("/api/chat", json={"application": a["id"], "text": "Before?"})
+    _settled(application=a["id"])
+    db.save_job(JOB)
+    s = client.get("/api/chat", params={"url": URL}).json()
+    assert s["messages"][0]["text"] == "Before?"
+    client.delete("/api/chat", params={"url": URL})
+    assert (
+        client.get("/api/chat", params={"application": a["id"]}).json()["messages"]
+        == []
+    )

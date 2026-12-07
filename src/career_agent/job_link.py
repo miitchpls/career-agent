@@ -86,6 +86,7 @@ def open_link(raw: str, currency: str) -> tuple[dict, bool]:
         db.add_places(
             known["url"], feed.places(link.url)
         )  # where it was just found again
+        db.mark_opened(known["url"])  # opened for real, even if saved by an add before
         return known, True
     if link.site == "indeed" and boards.indeed_country(_host(link.url)) is None:
         raise LinkError(t("link_unsupported"), 400)

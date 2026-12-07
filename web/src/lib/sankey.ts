@@ -54,8 +54,10 @@ export interface Posting {
   url: string
   /** When it was opened (saved). */
   opened: string
-  /** When it was last scored; null if never. */
+  /** When it was first scored; null if never. */
   scored: string | null
+  /** When it was last scored: a posting without an application falls in its period. */
+  lastScored: string | null
   decision: string | null
 }
 
@@ -102,10 +104,10 @@ export function items(apps: Application[], postings: Posting[] = [], hidden: Hid
     const key = a.url ? postingKey(a.url) : null
     const p = key ? byKey.get(key) : undefined
     if (p && key) tracked.add(key)
-    // Opened in the app before it was sent (or added): the selection's. Opened only after
-    // (its sheet read the board, a score), the application was added by hand.
-    const selected = p && new Date(p.opened).getTime() <= new Date(sentAt(a)).getTime()
-    const from: NodeKind[] = selected ? ["opened", ...(p.scored ? (["scored"] as const) : [])] : ["manual"]
+    // Opened in the app before it was sent (or added): the selection's, and scored in it if
+    // scored before too. Opened only after (its sheet read the board), added by hand.
+    const before = (iso: string | null) => !!iso && new Date(iso).getTime() <= new Date(sentAt(a)).getTime()
+    const from: NodeKind[] = p && before(p.opened) ? ["opened", ...(before(p.scored) ? (["scored"] as const) : [])] : ["manual"]
     const sent = sentPath(a)
     // Not sent: still to send, or withdrawn before sending (decided against it).
     const rest: NodeKind[] = sent.length ? sent : [statusOf(a) === "saved" ? "toSend" : "dismissed"]
@@ -116,7 +118,7 @@ export function items(apps: Application[], postings: Posting[] = [], hidden: Hid
     if (tracked.has(key)) continue
     const hid = hiddenKeys.get(key)
     const exit: NodeKind = hid ? "dismissed" : p.scored ? "undecided" : "unscored"
-    out.push({ path: ["opened", ...(p.scored ? (["scored"] as const) : []), exit], app: null, at: hid ?? p.scored ?? p.opened })
+    out.push({ path: ["opened", ...(p.scored ? (["scored"] as const) : []), exit], app: null, at: hid ?? p.lastScored ?? p.opened })
   }
   return out
 }

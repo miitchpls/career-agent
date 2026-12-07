@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from .. import ai, chat, db
+from .. import ai, applications, chat, db
 from ..i18n import t
 from ..workers import chatter
 
@@ -93,6 +93,7 @@ def chat_clear(
     keys = {s.key}
     if s.url:
         keys.add(s.url)
+        keys |= {f"application:{i}" for i in applications.ids_for(s.url)}
     if application is not None:
         keys.add(f"application:{application}")
     for key in keys:
