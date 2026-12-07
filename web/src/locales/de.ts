@@ -882,8 +882,6 @@ export const de: Messages = {
       history: "Zusätzliches Blatt mit dem Statusverlauf",
       historyExcelOnly: "Nur in Excel",
       columns: "Spalten",
-      preset: "Vorlage",
-      presets: { essential: "Das Wichtigste", proof: "Nachweis der Arbeitssuche", full: "Vollständig", custom: "Benutzerdefiniert" },
       columnNames: {
         sent: "Versanddatum",
         company: "Unternehmen",

@@ -879,8 +879,6 @@ export const fr: Messages = {
       history: "Feuille en plus avec l'historique des statuts",
       historyExcelOnly: "Excel uniquement",
       columns: "Colonnes",
-      preset: "Modèle",
-      presets: { essential: "L'essentiel", proof: "Preuve de recherche d'emploi", full: "Complet", custom: "Personnalisée" },
       columnNames: {
         sent: "Date d'envoi",
         company: "Entreprise",

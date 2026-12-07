@@ -7,6 +7,7 @@ import { useEffect, useState } from "react"
 import { format, startOfMonth, subDays, subMonths, endOfMonth } from "date-fns"
 
 import { matches, sentAt, type Period } from "@/lib/application-filters"
+import type { Locale } from "@/lib/i18n"
 import { GROUP_OF, STATUSES, statusOf, type AppGroup, type Application, type AppStatus } from "@/lib/applications"
 
 export type ExportColumn =
@@ -40,15 +41,6 @@ export const EXPORT_COLUMNS: ExportColumn[] = [
 
 export type ExportFormat = "xlsx" | "csv"
 
-/** Ready-made sets of columns, in their order. `proof`: what an employment office asks to see. */
-export type ColumnPreset = "essential" | "proof" | "full"
-export const PRESETS: Record<ColumnPreset, ExportColumn[]> = {
-  essential: ["sent", "company", "title", "status"],
-  proof: ["sent", "company", "title", "location", "site", "url", "status", "status_at"],
-  full: EXPORT_COLUMNS,
-}
-export const PRESET_KEYS = Object.keys(PRESETS) as ColumnPreset[]
-
 /** What's kept in this browser: the columns (every one, in order, and those ticked) and the file. */
 export interface ExportPrefs {
   order: ExportColumn[]
@@ -58,8 +50,8 @@ export interface ExportPrefs {
 }
 
 export const DEFAULT_EXPORT: ExportPrefs = {
-  order: [...PRESETS.proof, ...EXPORT_COLUMNS.filter((c) => !PRESETS.proof.includes(c))],
-  on: PRESETS.proof,
+  order: EXPORT_COLUMNS,
+  on: EXPORT_COLUMNS, // every one at first: the user unticks what they don't want
   format: "xlsx",
   history: false,
 }
@@ -107,19 +99,6 @@ export function useExportPrefs(): [ExportPrefs, (p: ExportPrefs) => void] {
 /** The columns ticked, in their order. */
 export const columnsOf = (p: ExportPrefs): ExportColumn[] => p.order.filter((c) => p.on.includes(c))
 
-/** The preset the columns match, if any. */
-export function presetOf(p: ExportPrefs): ColumnPreset | null {
-  const cols = columnsOf(p).join()
-  return PRESET_KEYS.find((k) => PRESETS[k].join() === cols) ?? null
-}
-
-/** A preset's columns, in its order, first; the others after them, off. */
-export const withPreset = (p: ExportPrefs, preset: ColumnPreset): ExportPrefs => ({
-  ...p,
-  order: [...PRESETS[preset], ...p.order.filter((c) => !PRESETS[preset].includes(c))],
-  on: PRESETS[preset],
-})
-
 export const toggleColumn = (p: ExportPrefs, c: ExportColumn): ExportPrefs => ({
   ...p,
   on: p.on.includes(c) ? p.on.filter((x) => x !== c) : [...p.on, c],
@@ -147,7 +126,8 @@ export interface DayRange {
   to: Date
 }
 
-/** A shortcut's days, as of `now`. "Last 30 days" matches the page's period of the same name. */
+/** A shortcut's days, as of `now`. "Last 30 days": today and the 29 before, as close as whole days
+ * get to the page's period of the same name (the last 30 times 24 hours). */
 export function rangeOf(key: Exclude<RangeKey, "custom">, now = new Date()): DayRange {
   switch (key) {
     case "thisMonth":
@@ -159,7 +139,7 @@ export function rangeOf(key: Exclude<RangeKey, "custom">, now = new Date()): Day
     case "all":
       return { from: null, to: now }
     default:
-      return { from: subDays(now, Number(key)), to: now }
+      return { from: subDays(now, Number(key) - 1), to: now }
   }
 }
 
@@ -174,6 +154,23 @@ export const DEFAULT_GROUPS: ExportGroup[] = ["active", "offer", "closed"]
 export const statusesOf = (groups: ExportGroup[]): AppStatus[] => STATUSES.filter((s) => groups.includes(GROUP_OF[s]))
 
 export const day = (d: Date) => format(d, "yyyy-MM-dd")
+
+/** How the file writes a date: ISO in a CSV, the language's own order in Excel (career_agent.export). */
+const EXCEL_DAYS: Partial<Record<Locale, string>> = {
+  en: "dd/MM/yyyy",
+  it: "dd/MM/yyyy",
+  es: "dd/MM/yyyy",
+  fr: "dd/MM/yyyy",
+  pt: "dd/MM/yyyy",
+  id: "dd/MM/yyyy",
+  de: "dd.MM.yyyy",
+  ru: "dd.MM.yyyy",
+  tr: "dd.MM.yyyy",
+  nl: "dd-MM-yyyy",
+}
+
+export const fileDay = (iso: string, locale: Locale, fmt: ExportFormat) =>
+  format(new Date(iso), fmt === "csv" ? "yyyy-MM-dd" : (EXCEL_DAYS[locale] ?? "yyyy-MM-dd"))
 
 /** Sent within the days (the user's), whatever the status. */
 export function inRange(a: Application, r: DayRange): boolean {

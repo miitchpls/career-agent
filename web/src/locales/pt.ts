@@ -879,8 +879,6 @@ export const pt: Messages = {
       history: "Planilha extra com o histórico de status",
       historyExcelOnly: "Só no Excel",
       columns: "Colunas",
-      preset: "Modelo",
-      presets: { essential: "Essencial", proof: "Comprovação de busca de emprego", full: "Completo", custom: "Personalizado" },
       columnNames: {
         sent: "Data de envio",
         company: "Empresa",

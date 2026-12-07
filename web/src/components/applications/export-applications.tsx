@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { DownloadIcon, GripVerticalIcon, Loader2Icon, PencilIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -27,23 +26,21 @@ import {
   EXPORT_GROUPS,
   exportable,
   exportRequest,
+  fileDay,
   inRange,
   moveColumn,
-  PRESET_KEYS,
-  presetOf,
   RANGE_KEYS,
   rangeKeyOf,
   rangeOf,
   toggleColumn,
   useExportPrefs,
-  withPreset,
   type DayRange,
   type ExportColumn,
   type ExportGroup,
   type RangeKey,
 } from "@/lib/application-export"
 import { GROUP_OF, lastActivity, statusOf, type Application } from "@/lib/applications"
-import { intlTag, msgs, useT } from "@/lib/i18n"
+import { getLocale, msgs, useT } from "@/lib/i18n"
 import { cn, saveFile } from "@/lib/utils"
 
 /** "Export" in the page header, beside the period it starts from. */
@@ -105,7 +102,6 @@ function ExportForm({
   const countOf = (g: ExportGroup) => inDates.filter((a) => GROUP_OF[statusOf(a)] === g).length
   const rows = useMemo(() => exportable(apps, range, groups, query), [apps, range, groups, query])
   const columns = columnsOf(prefs)
-  const preset = presetOf(prefs)
 
   const pickRange = (k: RangeKey) => {
     setRangeKey(k)
@@ -231,32 +227,7 @@ function ExportForm({
           </div>
 
           <section className="space-y-2.5 border-t px-6 py-5 sm:border-t-0 sm:border-l">
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <SectionTitle>{t.columns}</SectionTitle>
-              <Select
-                value={preset ?? "custom"}
-                onValueChange={(v) => v !== "custom" && setPrefs(withPreset(prefs, v as (typeof PRESET_KEYS)[number]))}
-              >
-                <SelectTrigger size="sm" className="h-7 w-auto min-w-0 gap-1.5 text-xs" aria-label={t.preset}>
-                  <span className="shrink-0 text-muted-foreground">{t.preset}:</span>
-                  <span className="truncate">
-                    <SelectValue />
-                  </span>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {PRESET_KEYS.map((k) => (
-                    <SelectItem key={k} value={k}>
-                      {t.presets[k]}
-                    </SelectItem>
-                  ))}
-                  {!preset && (
-                    <SelectItem value="custom" disabled>
-                      {t.presets.custom}
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
+            <SectionTitle hint={t.ofTotal(columns.length, prefs.order.length)}>{t.columns}</SectionTitle>
             <ColumnList
               order={prefs.order}
               on={prefs.on}
@@ -292,7 +263,7 @@ function ExportForm({
                     <TableRow key={a.id}>
                       {columns.map((c) => (
                         <TableCell key={c} className="max-w-48 truncate py-1.5 tabular-nums">
-                          {cellOf(a, c)}
+                          {cellOf(a, c, prefs.format)}
                         </TableCell>
                       ))}
                     </TableRow>
@@ -321,9 +292,9 @@ function ExportForm({
 }
 
 /** A cell of the preview, as the file will show it. */
-function cellOf(a: Application, c: ExportColumn): string {
+function cellOf(a: Application, c: ExportColumn, fmt: "xlsx" | "csv"): string {
   const m = msgs().applications
-  const date = (iso: string) => new Date(iso).toLocaleDateString(intlTag(), { day: "2-digit", month: "2-digit", year: "numeric" })
+  const date = (iso: string) => fileDay(iso, getLocale(), fmt)
   switch (c) {
     case "sent":
       return date(sentAt(a))
@@ -406,6 +377,12 @@ function ColumnList({
   const t = useT().applications.export
   const id = useId()
   const [dragging, setDragging] = useState<ExportColumn | null>(null)
+  // Moved with the keys: its handle keeps the focus, though moving down re-inserts its row.
+  const handles = useRef(new Map<ExportColumn, HTMLButtonElement>())
+  const [moved, setMoved] = useState<ExportColumn | null>(null)
+  useEffect(() => {
+    if (moved) handles.current.get(moved)?.focus()
+  }, [order, moved])
   return (
     <ul className="divide-y rounded-md border">
       {order.map((c, i) => (
@@ -421,6 +398,11 @@ function ColumnList({
         >
           <button
             type="button"
+            ref={(el) => {
+              if (el) handles.current.set(c, el)
+              else handles.current.delete(c)
+            }}
+            onBlur={() => setMoved(null)}
             draggable
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = "move"
@@ -432,6 +414,7 @@ function ColumnList({
               const to = e.key === "ArrowUp" ? order[i - 1] : e.key === "ArrowDown" ? order[i + 1] : undefined
               if (!to) return
               e.preventDefault()
+              setMoved(c)
               onMove(c, to)
             }}
             aria-label={t.move(t.columnNames[c])}

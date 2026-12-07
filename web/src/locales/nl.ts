@@ -879,8 +879,6 @@ export const nl: Messages = {
       history: "Extra blad met de statusgeschiedenis",
       historyExcelOnly: "Alleen in Excel",
       columns: "Kolommen",
-      preset: "Sjabloon",
-      presets: { essential: "Essentieel", proof: "Bewijs van zoeken naar werk", full: "Volledig", custom: "Aangepast" },
       columnNames: {
         sent: "Verzenddatum",
         company: "Bedrijf",

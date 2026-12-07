@@ -4,16 +4,15 @@ import {
   columnsOf,
   DEFAULT_EXPORT,
   DEFAULT_GROUPS,
+  EXPORT_COLUMNS,
   exportable,
   exportRequest,
+  fileDay,
   moveColumn,
-  presetOf,
-  PRESETS,
   rangeOf,
   readExportPrefs,
   statusesOf,
   toggleColumn,
-  withPreset,
 } from "@/lib/application-export"
 import type { Application, AppStatus } from "@/lib/applications"
 
@@ -58,33 +57,40 @@ describe("application export", () => {
     expect(day(rangeOf("thisMonth", now).from)).toBe(local("2026-12-01").toDateString())
     const last = rangeOf("lastMonth", now)
     expect([day(last.from), day(last.to)]).toEqual([local("2026-11-01").toDateString(), local("2026-11-30").toDateString()])
-    expect(day(rangeOf("30", now).from)).toBe(local("2026-11-07").toDateString())
+    expect(day(rangeOf("30", now).from)).toBe(local("2026-11-08").toDateString()) // 30 days with today
     expect(rangeOf("all", now).from).toBeNull()
   })
 
-  it("keeps the columns' order and knows the preset they match", () => {
-    expect(presetOf(DEFAULT_EXPORT)).toBe("proof")
-    const essential = withPreset(DEFAULT_EXPORT, "essential")
-    expect(columnsOf(essential)).toEqual(PRESETS.essential)
-    expect(essential.order).toHaveLength(PRESETS.full.length)
-    const moved = moveColumn(essential, "status", "company")
+  it("starts with every column, and keeps the order and the ones ticked", () => {
+    expect(columnsOf(DEFAULT_EXPORT)).toEqual(EXPORT_COLUMNS)
+    const few = { ...DEFAULT_EXPORT, on: EXPORT_COLUMNS.filter((c) => ["sent", "company", "title", "status"].includes(c)) }
+    expect(columnsOf(few)).toEqual(["sent", "company", "title", "status"])
+    const moved = moveColumn(few, "status", "company")
     expect(columnsOf(moved)).toEqual(["sent", "status", "company", "title"])
-    expect(presetOf(moved)).toBeNull()
-    expect(columnsOf(toggleColumn(essential, "sent"))).toEqual(["company", "title", "status"])
+    expect(moved.order).toHaveLength(EXPORT_COLUMNS.length)
+    expect(columnsOf(toggleColumn(few, "sent"))).toEqual(["company", "title", "status"])
   })
 
   it("reads back what was kept, dropping what no longer exists", () => {
     const p = readExportPrefs(JSON.stringify({ order: ["notes", "salary", "company"], on: ["company", "salary"], format: "csv" }))
     expect(p.order.slice(0, 2)).toEqual(["notes", "company"])
-    expect(p.order).toHaveLength(PRESETS.full.length)
+    expect(p.order).toHaveLength(EXPORT_COLUMNS.length)
     expect(p.on).toEqual(["company"])
     expect(p.format).toBe("csv")
     expect(readExportPrefs("{broken")).toEqual(DEFAULT_EXPORT)
   })
 
+  it("writes the preview's dates as the file does", () => {
+    const iso = local("2026-12-07").toISOString()
+    expect(fileDay(iso, "it", "xlsx")).toBe("07/12/2026")
+    expect(fileDay(iso, "nl", "xlsx")).toBe("07-12-2026")
+    expect(fileDay(iso, "ja", "xlsx")).toBe("2026-12-07")
+    expect(fileDay(iso, "it", "csv")).toBe("2026-12-07")
+  })
+
   it("asks the server for the same applications, the history only in Excel", () => {
     const r = exportRequest({ ...DEFAULT_EXPORT, format: "csv", history: true }, { from: null, to: local("2026-12-07") }, ["offer"], "acme")
     expect(r).toMatchObject({ format: "csv", from: null, to: "2026-12-07", statuses: ["offer"], q: "acme", history: false })
-    expect(r.columns).toEqual(PRESETS.proof)
+    expect(r.columns).toEqual(EXPORT_COLUMNS)
   })
 })

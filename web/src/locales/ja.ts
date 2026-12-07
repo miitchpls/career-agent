@@ -876,8 +876,6 @@ export const ja: Messages = {
       history: "状況の履歴を別シートに追加",
       historyExcelOnly: "Excelのみ",
       columns: "列",
-      preset: "テンプレート",
-      presets: { essential: "基本", proof: "求職活動の証明", full: "すべて", custom: "カスタム" },
       columnNames: {
         sent: "送信日",
         company: "会社",

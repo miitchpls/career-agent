@@ -207,8 +207,8 @@ employment office asking for proof of the job search or for your own records. Th
 - **which ones**, by the status groups of the list (in progress, offers, closed, to send), the ones to send left
   out at first; with a search typed in the list, optionally only those matching it;
 - **the columns** and their order: date sent, company, position, location, board, posting link, status, status
-  date, score, CV sent, notes, posting text. Ready-made sets (essential, proof of job search, complete) start
-  them; each can be ticked off and dragged (or moved with the arrow keys) to change the order;
+  date, score, CV sent, notes, posting text. All are ticked at first; each can be ticked off
+  and dragged (or moved with the arrow keys) to change the order;
 - **the format**, and for Excel an extra sheet with the history: every status of every application, one row each.
 
 A preview shows the first rows as the file will have them, and the button the number of applications. The columns,
@@ -216,7 +216,8 @@ their order and the format are kept in the browser; the dates and the statuses s
 The file is in the UI's language (headers, statuses): oldest sent first, dates as real dates (Excel) or
 `YYYY-MM-DD` (CSV), the links clickable in Excel. The CSV is UTF-8 with a byte order mark, separated by `;` in the
 languages that write decimals with a comma (as Excel there expects) and by `,` otherwise; a cell starting with `=`,
-`+`, `-` or `@` gets a leading `'` so a spreadsheet never runs it. Its name says the dates:
+`+`, `-` or `@` gets a leading `'` so a spreadsheet never runs it, and scores take that language's decimal
+separator. Its name says the dates:
 `candidature_2026-11-07_2026-12-07.xlsx`.
 
 ## Profile
@@ -528,7 +529,7 @@ tests/
 | `GET/POST/DELETE /api/chat` · `POST /api/chat/compact` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body, with `text` to ask) · ask (202: the answer runs; `running` until it's in) · clear · compact (202: a `summary` message runs; 400 with nothing new to summarize) · stop the answer |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
 | `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, first `scored` and `lastScored`, the latest `decision`) and those hidden (`url`, `at`) |
-| `POST /api/applications/export` | The applications as a file (`{"columns": [...], "format": "xlsx"\|"csv", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "tz": "Europe/Rome", "statuses": [...], "q": "", "history": false}`): sent within the days (in `tz`), current status in `statuses` (every one but `saved` if missing), matching `q`; 404 when none does |
+| `POST /api/applications/export` | The applications as a file (`{"columns": [...], "format": "xlsx"\|"csv", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "tz": "Europe/Rome", "statuses": [...], "q": "", "history": false}`): sent within the days (in `tz`), current status in `statuses` (every one but `saved` if missing), matching `q`; 404 when none does, 422 when `from` is after `to` |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |
 | `GET/PUT /api/score/preferences` | What the fit score reads whatever the search: dealbreakers and a note |

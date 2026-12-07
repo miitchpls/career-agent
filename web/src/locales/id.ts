@@ -876,8 +876,6 @@ export const id: Messages = {
       history: "Lembar tambahan dengan riwayat status",
       historyExcelOnly: "Hanya di Excel",
       columns: "Kolom",
-      preset: "Templat",
-      presets: { essential: "Penting saja", proof: "Bukti pencarian kerja", full: "Lengkap", custom: "Kustom" },
       columnNames: {
         sent: "Tanggal kirim",
         company: "Perusahaan",

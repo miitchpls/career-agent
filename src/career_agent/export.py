@@ -16,9 +16,10 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from . import applications
 from .i18n import LOCALE, t
@@ -35,7 +36,7 @@ SENT: list[applications.Status] = [
     s for s in get_args(applications.Status) if s != "saved"
 ]
 
-# Excel holds at most this many characters in a cell.
+# Excel holds at most this many characters in a cell, counted in UTF-16 units.
 _CELL_MAX = 32_767
 # The list separator Excel expects from a CSV where the decimal separator is a comma.
 _COMMA_DECIMALS = {"it", "de", "es", "fr", "pt", "nl", "ru", "tr", "id"}
@@ -86,6 +87,12 @@ class ExportRequest(BaseModel):
         except (ZoneInfoNotFoundError, ValueError) as e:
             raise ValueError("unknown time zone") from e
         return v
+
+    @model_validator(mode="after")
+    def _order(self) -> "ExportRequest":
+        if self.since and self.until and self.since > self.until:
+            raise ValueError("'from' is after 'to'")
+        return self
 
 
 class EmptyExport(Exception):
@@ -158,17 +165,32 @@ def _value(app: dict, col: Column, zone: ZoneInfo):
             return app[col] or ""
 
 
+def _clip(v: str) -> str:
+    """Text cut to what an Excel cell holds (an emoji counts twice there)."""
+    units = v.encode("utf-16-le")
+    if len(units) <= 2 * _CELL_MAX:
+        return v
+    return units[: 2 * _CELL_MAX].decode("utf-16-le", "ignore")
+
+
+def _number(v: float, comma: bool) -> str:
+    """A number as the spreadsheet reads it: "4.5", or "4,5" where decimals take a comma."""
+    text = f"{v:g}"
+    return text.replace(".", ",") if comma else text
+
+
 def _text_cell(v: str) -> str:
     """Text as the spreadsheet must show it, never as a formula it would run."""
     if v[:1] in ("=", "+", "-", "@", "\t", "\r"):
         v = "'" + v
-    return v[:_CELL_MAX]
+    return _clip(v)
 
 
 def _csv(req: ExportRequest, apps: list[dict]) -> bytes:
     zone = ZoneInfo(req.tz)
     buf = io.StringIO()
-    sep = ";" if LOCALE.get() in _COMMA_DECIMALS else ","
+    comma = LOCALE.get() in _COMMA_DECIMALS
+    sep = ";" if comma else ","
     w = csv.writer(buf, delimiter=sep, lineterminator="\r\n")
     w.writerow([t(f"export_col_{c}") for c in req.columns])
     for a in apps:
@@ -182,7 +204,7 @@ def _csv(req: ExportRequest, apps: list[dict]) -> bytes:
             elif isinstance(v, str):
                 row.append(_text_cell(v))
             else:
-                row.append(v)
+                row.append(_number(v, comma))
         w.writerow(row)
     # The byte order mark tells Excel the file is UTF-8, accents and all.
     return ("﻿" + buf.getvalue()).encode("utf-8")
@@ -203,7 +225,8 @@ def _write(
         for i, v in enumerate(r, start=1):
             cell = ws.cell(row=ws.max_row, column=i)
             if isinstance(v, str):
-                cell.value = v[:_CELL_MAX]
+                # Control characters (a form feed in a pasted posting) aren't allowed in a cell.
+                cell.value = _clip(ILLEGAL_CHARACTERS_RE.sub("", v))
                 cell.data_type = "s"  # "=..." stays text, never a formula
             else:
                 cell.value = v

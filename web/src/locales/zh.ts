@@ -874,8 +874,6 @@ export const zh: Messages = {
       history: "附加一张状态历史表",
       historyExcelOnly: "仅限 Excel",
       columns: "列",
-      preset: "模板",
-      presets: { essential: "基本", proof: "求职证明", full: "完整", custom: "自定义" },
       columnNames: {
         sent: "投递日期",
         company: "公司",

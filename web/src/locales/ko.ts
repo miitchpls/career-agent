@@ -878,8 +878,6 @@ export const ko: Messages = {
       history: "상태 기록을 담은 추가 시트",
       historyExcelOnly: "Excel 전용",
       columns: "열",
-      preset: "템플릿",
-      presets: { essential: "기본", proof: "구직 활동 증빙", full: "전체", custom: "직접 지정" },
       columnNames: {
         sent: "지원일",
         company: "회사",

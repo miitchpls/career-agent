@@ -886,8 +886,6 @@ export const it = {
       history: "Foglio in più con lo storico degli stati",
       historyExcelOnly: "Solo in Excel",
       columns: "Colonne",
-      preset: "Modello",
-      presets: { essential: "Essenziale", proof: "Ricerca attiva (Centro per l'Impiego)", full: "Completo", custom: "Personalizzato" },
       columnNames: {
         sent: "Data di invio",
         company: "Azienda",

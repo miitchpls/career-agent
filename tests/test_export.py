@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
-from career_agent import boards
+from career_agent import boards, db
 from career_agent.app import app
 
 client = TestClient(app)
@@ -123,6 +123,41 @@ def test_csv_follows_the_language_separator_and_never_runs_formulas(three):
     assert en.splitlines()[0] == "﻿Company"
 
 
+def test_scores_take_the_languages_decimal_separator(three):
+    url = three[0]["url"]
+    db.save_job(
+        {
+            "url": url,
+            "site": "other",
+            "title": "Backend Engineer",
+            "company": "Northwind",
+            "work_mode": "remote",
+            "description": "",
+        }
+    )
+    sid = db.create_score(url, None, "x", "claude", None)
+    db.update_score(sid, status="ready", value=4.5, decision="apply")
+    it = export(format="csv", columns=["company", "score"]).content.decode("utf-8")
+    assert it.splitlines()[1] == "Northwind;4,5"
+    en = export("en", format="csv", columns=["company", "score"]).content.decode()
+    assert en.splitlines()[1] == "Northwind,4.5"
+    rows, _ = sheet(export(columns=["score"]))
+    assert rows[1] == [4.5]
+
+
+def test_control_characters_and_long_texts_fit_in_a_cell(three):
+    a = three[0]
+    client.patch(
+        f"/api/applications/{a['id']}",
+        json={"notes": "first\x0cpage", "posting": "😀" * 20_000},
+    )
+    r = export(columns=["notes", "posting"])
+    assert r.status_code == 200
+    rows, _ = sheet(r)
+    assert rows[1][0] == "firstpage"
+    assert len(rows[1][1].encode("utf-16-le")) <= 2 * 32_767
+
+
 def test_the_file_name_says_the_dates(three):
     r = export(**{"from": "2026-11-01", "to": "2026-11-30"})
     assert (
@@ -147,6 +182,7 @@ def test_nothing_to_export_says_so(three):
         {"columns": ["salary"]},
         {"tz": "Mars/Olympus"},
         {"format": "pdf"},
+        {"from": "2026-12-01", "to": "2026-11-01"},
     ],
 )
 def test_a_bad_request_is_refused(body):

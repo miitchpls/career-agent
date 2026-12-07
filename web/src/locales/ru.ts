@@ -888,8 +888,6 @@ export const ru: Messages = {
       history: "Дополнительный лист с историей статусов",
       historyExcelOnly: "Только в Excel",
       columns: "Столбцы",
-      preset: "Шаблон",
-      presets: { essential: "Основное", proof: "Подтверждение поиска работы", full: "Полный", custom: "Свой период" },
       columnNames: {
         sent: "Дата отправки",
         company: "Компания",

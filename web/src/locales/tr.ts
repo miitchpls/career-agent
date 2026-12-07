@@ -876,8 +876,6 @@ export const tr: Messages = {
       history: "Durum geçmişini içeren ek sayfa",
       historyExcelOnly: "Yalnızca Excel'de",
       columns: "Sütunlar",
-      preset: "Şablon",
-      presets: { essential: "Temel", proof: "İş arama kanıtı", full: "Tam", custom: "Özel" },
       columnNames: {
         sent: "Gönderim tarihi",
         company: "Şirket",

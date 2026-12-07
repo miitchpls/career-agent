@@ -880,8 +880,6 @@ export const en: Messages = {
       history: "Extra sheet with the status history",
       historyExcelOnly: "Excel only",
       columns: "Columns",
-      preset: "Preset",
-      presets: { essential: "Essential", proof: "Proof of job search", full: "Complete", custom: "Custom" },
       columnNames: {
         sent: "Date sent",
         company: "Company",

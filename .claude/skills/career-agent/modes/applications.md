@@ -83,7 +83,8 @@ uv run career-agent api POST /api/applications/export @/tmp/export.json --out ap
 ```
 
 - `columns`, in the file's order: `sent`, `company`, `title`, `location`, `site`, `url`, `status`, `status_at`,
-  `score`, `cv`, `notes`, `posting` (the posting's text, long). The example is the set for proof of the job search.
+  `score`, `cv`, `notes`, `posting` (the posting's text, long). The example suits proof of the job search; give
+  the columns the user asks for, every one when they don't say.
 - `from` and `to`: the days sent, both included, in the user's time zone `tz`; leave either out for no bound.
 - `statuses`: the current statuses to include; every one but `saved` when missing. `q`: only those whose position,
   company or place matches. `history: true` adds a sheet with every status (Excel only). `format: "csv"` for CSV.
