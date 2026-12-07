@@ -585,10 +585,10 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "ko": "지원 내역",
     },
     "export_sheet_history": {
-        "it": "Storico",
-        "en": "History",
-        "de": "Verlauf",
-        "ko": "기록",
+        "it": "Storico stati",
+        "en": "Status history",
+        "de": "Statusverlauf",
+        "ko": "상태 기록",
     },
     "export_filename": {
         "it": "candidature",

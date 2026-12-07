@@ -106,7 +106,7 @@ def test_the_history_sheet_lists_every_status(three):
     a = three[0]
     client.patch(f"/api/applications/{a['id']}", json={"status": "interview"})
     r = export(lang="en", history=True)
-    rows, _ = sheet(r, "History")
+    rows, _ = sheet(r, "Status history")
     assert rows[0] == ["Date", "Company", "Position", "Status"]
     assert [r[3] for r in rows[1:]] == ["Sent", "Interview", "Sent"]
 
@@ -200,3 +200,13 @@ def test_the_search_folds_every_mark_as_the_page_does(three):
 def test_a_long_search_is_not_refused(three):
     r = export(q="python " * 100)
     assert r.status_code == 404  # nothing matches, but the request is fine
+
+
+def test_only_web_addresses_become_links(three):
+    add("Go Developer", "2026-11-25T09:00:00+00:00", url="acme careers page")
+    rows, wb = sheet(export(columns=["title", "url"]))
+    links = {
+        r[0]: wb.active.cell(row=i, column=2).hyperlink for i, r in enumerate(rows, 1)
+    }
+    assert links["Backend Engineer"].target.startswith("https://")
+    assert links["Go Developer"] is None

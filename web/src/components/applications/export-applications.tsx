@@ -172,7 +172,7 @@ function ExportForm({
                   <DatePicker
                     label={t.to}
                     value={range.to}
-                    min={range.from ?? undefined}
+                    min={range.from ?? first}
                     onChange={(d) => setDay("to", d)}
                     className="w-full justify-start"
                   />

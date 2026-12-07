@@ -12,7 +12,7 @@ import re
 import unicodedata
 from datetime import UTC, date, datetime
 from typing import Literal, get_args
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from openpyxl import Workbook
@@ -259,7 +259,8 @@ def _xlsx(req: ExportRequest, apps: list[dict]) -> bytes:
 
     _write(ws, header, rows, [width(i, c) for i, c in enumerate(req.columns)], fmt)
     for r, a in enumerate(apps, start=2):
-        if "url" in req.columns and a["url"]:
+        # A link only to a web page: a hand-added one may hold any text.
+        if "url" in req.columns and urlparse(a["url"]).scheme in ("http", "https"):
             ws.cell(row=r, column=req.columns.index("url") + 1).hyperlink = a["url"]
         for c in ("notes", "posting"):
             if c in req.columns:
