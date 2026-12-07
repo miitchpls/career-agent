@@ -812,8 +812,7 @@ export const de: Messages = {
 
   applications: {
     title: "Bewerbungen",
-    stats: { sent: "Gesendet", answered: "Antworten", interviews: "Gespräche", offers: "Angebote" },
-    of: (n, total) => `${n} von ${total}`,
+    stats: { scored: "Bewertet", sent: "Gesendet", answered: "Antworten", interviews: "Gespräche", offers: "Angebote" },
     groups: { all: "Alle", saved: "Zu senden", active: "Laufend", offer: "Angebote", closed: "Abgeschlossen" },
     statuses: {
       saved: "Zu senden",
@@ -925,6 +924,21 @@ export const de: Messages = {
       tracked: "Sie ist unter deinen Bewerbungen",
     },
     flowEmpty: "Noch keine Bewerbung gesendet.",
+    ofOpened: (n) => `von ${n} geöffneten`,
+    byHand: (n) => `davon ${n} von Hand`,
+    ofSent: (n) => `von ${n}`,
+    pctOfOpened: (pct) => `${pct}% der geöffneten`,
+    hiddenPart: (all, hidden) => `${all} insgesamt · ${hidden} in ausgeblendeten Flüssen`,
+    nodes: { opened: "Geöffnet", manual: "Von Hand hinzugefügt", scored: "Bewertet", toSend: "Zu senden", undecided: "Unentschieden", dismissed: "Verworfen", unscored: "Nicht bewertet" },
+    phases: { selection: "Auswahl", applications: "Bewerbungen" },
+    flowOptions: {
+      button: "Angezeigte Flüsse",
+      phase: "Auswahlphase",
+      selection: "Auswahl",
+      ends: "Ausgänge",
+      note: "Ein ausgeblendeter Knoten nimmt die Stellen, die dort enden, aus dem Diagramm. Die Zahlen oben bleiben vollständig.",
+      noSelection: "In diesem Zeitraum wurde keine Stelle in der App geöffnet.",
+    },
   },
 
   scorePrefs: {

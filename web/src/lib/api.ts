@@ -1,4 +1,5 @@
 import type { Application, AppStatus, NewApplication } from "@/lib/applications"
+import type { Hidden, Posting } from "@/lib/sankey"
 import { getLocale, msgs } from "@/lib/i18n"
 
 export type WorkMode = "onsite" | "hybrid" | "remote" | "unknown"
@@ -500,6 +501,8 @@ export const api = {
   openLink: (url: string, currency: string) => post<{ job: Job; known: boolean }>("/api/jobs/open", { url, currency }),
   applications: {
     list: () => request<Application[]>("/api/applications"),
+    /** The selection before applying: the postings opened (and scored), and those hidden. */
+    selection: () => request<{ postings: Posting[]; dismissed: Hidden[] }>("/api/applications/selection"),
     add: (a: NewApplication) => post<{ application: Application; created: boolean }>("/api/applications", a),
     update: (id: number, patch: { status?: AppStatus; notes?: string; posting?: string; cv?: string }) =>
       request<Application>(`/api/applications/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),

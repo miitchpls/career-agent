@@ -108,6 +108,7 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
     url = body.url.strip()
     key = posting_key(url)
     since = _stamp(body.at) if body.at else None
+    fresh = False  # the posting is saved by this add: it wasn't opened before applying
     if key and (known := _by_key(key)):
         return known, False
     link = job_link.parse(url) if url else None
@@ -119,6 +120,7 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
         saved = job_link.saved_job(url, currency)
         # Pasted text saves the posting, or fills one the board left without text.
         if text and not (saved and (saved.get("description") or "").strip()):
+            fresh = saved is None
             saved, _ = job_link.paste_job(url, title, company, location, text, currency)
         if saved:
             url = saved["url"]
@@ -149,6 +151,11 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
         if known is None:
             raise
         return known, False
+    if fresh:
+        # Saved with it, at the same moment: the selection leaves such a posting out (it
+        # counts postings opened before their application), and this application is by hand.
+        with db.connect() as conn:
+            conn.execute("UPDATE jobs SET first_seen = ? WHERE url = ?", (now, url))
     return get(app_id), True
 
 

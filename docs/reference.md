@@ -171,9 +171,28 @@ form of its link. Each application keeps:
 - your notes, saved as you type;
 - the posting's fit score and the tailored CV, on the same tabs as a posting's sheet.
 
-At the top, the key numbers and a Sankey of the flow (sent → first contact → interview, then every ending in one
-column) for a period; a click on a node or a band filters the list below, which also has status groups, a search
-(position, company, place) and an order.
+At the top, the key numbers and a Sankey of the flow for a period; a click on a node or a band filters the list
+below, which also has status groups, a search (position, company, place) and an order.
+
+The flow starts with the **selection**: the postings opened in the app, those scored, and where each stopped if it
+wasn't sent (to send, undecided: scored and left, dismissed: hidden from the results or withdrawn before sending,
+not scored). Applications added without opening their posting in the app join at "sent", from "added by hand":
+one added with pasted text saves its posting then, which stays out of the selection; reading a LinkedIn or Indeed
+link in **Add** opens it, as from the results.
+Then the applications: sent → first contact → interview, and every ending in one column. Each posting follows one
+path and the chart counts paths, so a band is as thick at both ends. An application counts as sent once it went
+through a step past "to send", or ended rejected or without a reply (one tracked after the fact may hold only
+that); withdrawn alone could be before sending.
+
+A posting falls in the period by one date, so its whole path does: an application by when it was sent (or added),
+a posting without one by its last decision (hidden, scored, opened). The button top right of the chart turns the
+selection phase off (the chart then starts at "sent", as the numbers above do) and hides nodes: the hand-added
+source, the exits, and every ending but the offer. Hiding a node takes the postings that end there out of the
+chart all along their path, so every bar stays the sum of what flows through it; the chart gets shorter, the bars
+keep their scale, and the numbers above stay complete. The choice is kept in the browser. The selection needs
+postings opened in the app: one hidden from the results without opening isn't in it, and clearing the saved
+postings clears their part of it. With postings opened in the period, the numbers lead with how many were scored
+of those opened, and the sent ones say how many were added by hand.
 
 ## Profile
 
@@ -457,6 +476,7 @@ tests/
 | `GET/POST/DELETE /api/profile/review` · `PATCH /api/profile/review/suggestions/{id}` | Latest AI review · start · cancel · mark a suggestion applied or dismissed |
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
+| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, first `scored`, latest `decision`) and those hidden (`url`, `at`) |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |
 | `GET/PUT /api/score/preferences` | What the fit score reads whatever the search: dealbreakers and a note |

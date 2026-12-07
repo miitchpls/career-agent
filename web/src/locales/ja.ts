@@ -806,8 +806,7 @@ export const ja: Messages = {
 
   applications: {
     title: "応募",
-    stats: { sent: "送信済み", answered: "返信", interviews: "面接", offers: "内定" },
-    of: (n, total) => `${total}件中${n}件`,
+    stats: { scored: "評価済み", sent: "送信済み", answered: "返信", interviews: "面接", offers: "内定" },
     groups: { all: "すべて", saved: "送信予定", active: "進行中", offer: "内定", closed: "終了" },
     statuses: {
       saved: "送信予定",
@@ -919,6 +918,21 @@ export const ja: Messages = {
       tracked: "すでに応募に入っています",
     },
     flowEmpty: "送信済みの応募はまだありません。",
+    ofOpened: (n) => `開いた${n}件中`,
+    byHand: (n) => `うち${n}件は手動`,
+    ofSent: (n) => `${n}件中`,
+    pctOfOpened: (pct) => `開いた求人の${pct}%`,
+    hiddenPart: (all, hidden) => `全${all}件 · 非表示のフローに${hidden}件`,
+    nodes: { opened: "開いた", manual: "手動で追加", scored: "評価済み", toSend: "送信予定", undecided: "未決定", dismissed: "見送り", unscored: "未評価" },
+    phases: { selection: "選考前", applications: "応募" },
+    flowOptions: {
+      button: "表示するフロー",
+      phase: "選考前の段階",
+      selection: "選考前",
+      ends: "結果",
+      note: "ノードを非表示にすると、そこで終わる求人がグラフから外れます。上の数字はすべてを含みます。",
+      noSelection: "この期間にアプリで開いた求人はありません。",
+    },
   },
 
   scorePrefs: {

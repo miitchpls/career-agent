@@ -24,6 +24,10 @@ Newest first. `events` is the status history (`id`, `status`, `at`); the last on
 (company, position, status, since when) and, when asked for the pipeline, the counts per status. Find an
 application by company or position in this list; ask when two match.
 
+For the selection before applying (how many postings were opened, scored, hidden, and how many became
+applications): `GET /api/applications/selection` lists the postings opened (`opened`, first `scored`, latest
+`decision`) and those hidden (`at`); join them to the applications by the posting's link.
+
 ## Track one
 
 ```bash

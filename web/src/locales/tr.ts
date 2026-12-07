@@ -806,8 +806,7 @@ export const tr: Messages = {
 
   applications: {
     title: "Başvurular",
-    stats: { sent: "Gönderilen", answered: "Yanıtlar", interviews: "Mülakatlar", offers: "Teklifler" },
-    of: (n, total) => `${n} / ${total}`,
+    stats: { scored: "Puanlanan", sent: "Gönderilen", answered: "Yanıtlar", interviews: "Mülakatlar", offers: "Teklifler" },
     groups: { all: "Tümü", saved: "Gönderilecek", active: "Süren", offer: "Teklifler", closed: "Kapanan" },
     statuses: {
       saved: "Gönderilecek",
@@ -919,6 +918,21 @@ export const tr: Messages = {
       tracked: "Başvurularınız arasında",
     },
     flowEmpty: "Henüz gönderilmiş başvuru yok.",
+    ofOpened: (n) => `açılan ${n} ilandan`,
+    byHand: (n) => `${n} tanesi elle`,
+    ofSent: (n) => `${n} içinden`,
+    pctOfOpened: (pct) => `açılanların %${pct}'i`,
+    hiddenPart: (all, hidden) => `toplam ${all} · ${hidden} gizli akışlarda`,
+    nodes: { opened: "Açılan", manual: "Elle eklenen", scored: "Puanlanan", toSend: "Gönderilecek", undecided: "Karar verilmemiş", dismissed: "Elenen", unscored: "Puanlanmamış" },
+    phases: { selection: "Seçim", applications: "Başvurular" },
+    flowOptions: {
+      button: "Gösterilecek akışlar",
+      phase: "Seçim aşaması",
+      selection: "Seçim",
+      ends: "Sonuçlar",
+      note: "Bir düğümü gizlemek, orada biten ilanları grafikten çıkarır. Üstteki sayılar tam kalır.",
+      noSelection: "Bu dönemde uygulamada açılan ilan yok.",
+    },
   },
 
   scorePrefs: {

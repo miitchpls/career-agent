@@ -809,8 +809,7 @@ export const fr: Messages = {
 
   applications: {
     title: "Candidatures",
-    stats: { sent: "Envoyées", answered: "Réponses", interviews: "Entretiens", offers: "Offres" },
-    of: (n, total) => `${n} sur ${total}`,
+    stats: { scored: "Évaluées", sent: "Envoyées", answered: "Réponses", interviews: "Entretiens", offers: "Offres" },
     groups: { all: "Toutes", saved: "À envoyer", active: "En cours", offer: "Offres", closed: "Clôturées" },
     statuses: {
       saved: "À envoyer",
@@ -922,6 +921,21 @@ export const fr: Messages = {
       tracked: "Elle fait partie de vos candidatures",
     },
     flowEmpty: "Aucune candidature envoyée pour l'instant.",
+    ofOpened: (n) => `sur ${n} ouvertes`,
+    byHand: (n) => `dont ${n} ajoutées à la main`,
+    ofSent: (n) => `sur ${n}`,
+    pctOfOpened: (pct) => `${pct}% des ouvertes`,
+    hiddenPart: (all, hidden) => `${all} au total · ${hidden} dans les flux masqués`,
+    nodes: { opened: "Ouvertes", manual: "Ajoutées à la main", scored: "Évaluées", toSend: "À envoyer", undecided: "Sans décision", dismissed: "Écartées", unscored: "Non évaluées" },
+    phases: { selection: "Sélection", applications: "Candidatures" },
+    flowOptions: {
+      button: "Flux à afficher",
+      phase: "Phase de sélection",
+      selection: "Sélection",
+      ends: "Issues",
+      note: "Masquer un nœud retire du graphique les offres qui y aboutissent. Les chiffres du haut restent complets.",
+      noSelection: "Aucune offre ouverte dans l'app sur cette période.",
+    },
   },
 
   scorePrefs: {

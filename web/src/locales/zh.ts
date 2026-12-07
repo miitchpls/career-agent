@@ -804,8 +804,7 @@ export const zh: Messages = {
 
   applications: {
     title: "求职申请",
-    stats: { sent: "已投递", answered: "有回复", interviews: "面试", offers: "录用" },
-    of: (n, total) => `${n} / ${total}`,
+    stats: { scored: "已评分", sent: "已投递", answered: "有回复", interviews: "面试", offers: "录用" },
     groups: { all: "全部", saved: "待投递", active: "进行中", offer: "录用", closed: "已结束" },
     statuses: {
       saved: "待投递",
@@ -917,6 +916,21 @@ export const zh: Messages = {
       tracked: "已在你的求职申请中",
     },
     flowEmpty: "还没有已投递的申请。",
+    ofOpened: (n) => `共打开 ${n} 个`,
+    byHand: (n) => `其中 ${n} 个手动添加`,
+    ofSent: (n) => `共 ${n} 个`,
+    pctOfOpened: (pct) => `占已打开的 ${pct}%`,
+    hiddenPart: (all, hidden) => `共 ${all} 个 · ${hidden} 个在隐藏的流向中`,
+    nodes: { opened: "已打开", manual: "手动添加", scored: "已评分", toSend: "待投递", undecided: "未决定", dismissed: "已排除", unscored: "未评分" },
+    phases: { selection: "筛选", applications: "申请" },
+    flowOptions: {
+      button: "显示的流向",
+      phase: "筛选阶段",
+      selection: "筛选",
+      ends: "结果",
+      note: "隐藏一个节点会把止于该处的职位从图中移除。上方的数字保持完整。",
+      noSelection: "此期间没有在应用中打开的职位。",
+    },
   },
 
   scorePrefs: {

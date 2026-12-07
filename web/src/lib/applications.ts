@@ -83,8 +83,13 @@ export function visited(a: Application): number[] {
   return [...seen].sort((x, y) => x - y)
 }
 
-/** Whether it was sent: it went through at least one step (the status can jump past "applied"). */
-export const wasSent = (a: Application) => visited(a).length > 0
+/**
+ * Whether it was sent: it went through at least one step (the status can jump past "applied"),
+ * or it ended in a rejection or without a reply, which only a sent one can (an application
+ * tracked after the fact may hold just that). Withdrawn alone says nothing: it can be before.
+ */
+export const wasSent = (a: Application) =>
+  visited(a).length > 0 || a.events.some((e) => e.status === "rejected" || e.status === "ghosted")
 
 export function summary(list: Application[]) {
   const sent = list.filter(wasSent)
@@ -105,6 +110,17 @@ const KEY = ["applications"]
 
 export function useApplications() {
   return useQuery({ queryKey: KEY, queryFn: api.applications.list })
+}
+
+/**
+ * The selection before applying, for the chart: what was opened, scored and hidden. Under the
+ * applications' key, so what refreshes them (a score ending) refreshes it; opening or hiding a
+ * posting refreshes it too, and it's read again whenever the page shows.
+ */
+export const SELECTION_KEY = ["applications", "selection"]
+
+export function useSelection() {
+  return useQuery({ queryKey: SELECTION_KEY, queryFn: api.applications.selection })
 }
 
 // One index per list, however many rows ask: built once, dropped with the list.
@@ -162,6 +178,8 @@ export function useAddApplication() {
       if (created) client.setQueryData<Application[]>(KEY, (list) => [application, ...(list ?? [])])
       // Pasted text for a board posting saves it (or fills its missing text) among the postings.
       for (const key of ["jobs", "job-match", "job-saved"]) void client.invalidateQueries({ queryKey: [key] })
+      // Its posting may have been saved with it: the selection counts it.
+      void client.invalidateQueries({ queryKey: SELECTION_KEY })
     },
   })
 }

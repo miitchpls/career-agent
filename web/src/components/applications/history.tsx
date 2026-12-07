@@ -15,7 +15,7 @@ import { applyFilters, filtersActive, NO_FILTERS, type ListFilters } from "@/lib
 import { fullDate, relativeDay } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import { DECISION_DOT, formatScore } from "@/lib/job-score"
-import { passes, pickName, type FlowPick } from "@/lib/sankey"
+import { passes, pickName, type FlowPick, type NodeKind } from "@/lib/sankey"
 import { cn } from "@/lib/utils"
 
 const GROUPS: AppGroup[] = ["all", "saved", "active", "offer", "closed"]
@@ -29,6 +29,7 @@ export function History({
   group,
   onGroup,
   pick,
+  pathOf,
   onClearPick,
   openId,
   onOpenId,
@@ -48,6 +49,8 @@ export function History({
   group: AppGroup
   onGroup: (g: AppGroup) => void
   pick: FlowPick | null
+  /** Each application's path in the chart, which the pick is matched against. */
+  pathOf: (a: Application) => NodeKind[]
   onClearPick: () => void
   /** The application whose sheet is open. */
   openId: number | null
@@ -59,8 +62,8 @@ export function History({
   const t = useT().applications
   // Chart pick, then the bar's filters and order; the status groups count what's left.
   const picked = useMemo(
-    () => applyFilters(pick ? apps.filter((a) => passes(a, pick)) : apps, filters),
-    [apps, pick, filters],
+    () => applyFilters(pick ? apps.filter((a) => passes(pathOf(a), pick)) : apps, filters),
+    [apps, pick, pathOf, filters],
   )
   const counts = useMemo(() => {
     const c: Record<AppGroup, number> = { all: picked.length, saved: 0, active: 0, offer: 0, closed: 0 }

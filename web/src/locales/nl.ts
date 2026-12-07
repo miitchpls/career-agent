@@ -809,8 +809,7 @@ export const nl: Messages = {
 
   applications: {
     title: "Sollicitaties",
-    stats: { sent: "Verstuurd", answered: "Reacties", interviews: "Gesprekken", offers: "Aanbiedingen" },
-    of: (n, total) => `${n} van ${total}`,
+    stats: { scored: "Beoordeeld", sent: "Verstuurd", answered: "Reacties", interviews: "Gesprekken", offers: "Aanbiedingen" },
     groups: { all: "Alle", saved: "Te versturen", active: "Lopend", offer: "Aanbiedingen", closed: "Afgesloten" },
     statuses: {
       saved: "Te versturen",
@@ -922,6 +921,21 @@ export const nl: Messages = {
       tracked: "Ze staat bij je sollicitaties",
     },
     flowEmpty: "Nog geen sollicitaties verstuurd.",
+    ofOpened: (n) => `van ${n} geopend`,
+    byHand: (n) => `waarvan ${n} met de hand`,
+    ofSent: (n) => `van ${n}`,
+    pctOfOpened: (pct) => `${pct}% van de geopende`,
+    hiddenPart: (all, hidden) => `${all} in totaal · ${hidden} in verborgen stromen`,
+    nodes: { opened: "Geopend", manual: "Met de hand toegevoegd", scored: "Beoordeeld", toSend: "Te versturen", undecided: "Onbeslist", dismissed: "Afgewezen door jou", unscored: "Niet beoordeeld" },
+    phases: { selection: "Selectie", applications: "Sollicitaties" },
+    flowOptions: {
+      button: "Stromen tonen",
+      phase: "Selectiefase",
+      selection: "Selectie",
+      ends: "Uitkomsten",
+      note: "Een verborgen knoop haalt de vacatures die daar eindigen uit de grafiek. De cijfers bovenaan blijven volledig.",
+      noSelection: "Geen vacature geopend in de app in deze periode.",
+    },
   },
 
   scorePrefs: {

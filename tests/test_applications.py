@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from career_agent import boards, db
+from career_agent import applications, boards, db
 from career_agent.app import app
 from career_agent.applications import posting_key
 
@@ -227,3 +227,54 @@ def test_a_status_can_be_dated_again_within_its_neighbours():
         ).status_code
         == 404
     )
+
+
+def test_the_selection_lists_the_postings_opened_scored_and_hidden():
+    other = "https://www.linkedin.com/jobs/view/4400000001"
+    for url in (CANONICAL, other):
+        db.save_job(
+            {
+                "url": url,
+                "site": "linkedin",
+                "title": "Platform Engineer",
+                "work_mode": "hybrid",
+                "description": "Kubernetes at scale.",
+            }
+        )
+    first = db.create_score(CANONICAL, None, "x", "claude", None)
+    db.update_score(first, status="ready", value=3.0, decision="consider")
+    again = db.create_score(CANONICAL, None, "y", "claude", None)
+    db.update_score(again, status="ready", value=4.2, decision="apply")
+    db.create_score(other, None, "x", "claude", None)  # still running: not scored
+    db.dismiss(other, "linkedin", "Platform Engineer", None)
+
+    s = client.get("/api/applications/selection").json()
+    by = {p["url"]: p for p in s["postings"]}
+    assert by[CANONICAL]["opened"] and by[CANONICAL]["decision"] == "apply"
+    # The first score's date, the latest score's decision.
+    assert by[CANONICAL]["scored"] is not None
+    assert by[other]["scored"] is None and by[other]["decision"] is None
+    assert [d["url"] for d in s["dismissed"]] == [other]
+
+
+def test_a_posting_saved_by_adding_its_application_is_not_in_the_selection(
+    monkeypatch,
+):
+    # Pasted with the link when adding: never opened before applying, even if saving it
+    # and adding the application fall in different seconds.
+    times = iter(["2026-12-01T10:00:00+00:00", "2026-12-01T10:00:05+00:00"])
+    monkeypatch.setattr(db, "_now", lambda: next(times))
+    add(url=CANONICAL, description="Go and Kubernetes.", at="2026-11-03T09:00:00Z")
+    assert client.get("/api/applications/selection").json()["postings"] == []
+    # One opened before its application stays, with when it was opened.
+    other = "https://www.linkedin.com/jobs/view/4400000001"
+    monkeypatch.setattr(db, "_now", lambda: "2026-12-02T08:00:00+00:00")
+    monkeypatch.setattr(applications, "_now", lambda: "2026-12-02T08:30:00+00:00")
+    db.save_job(
+        {"url": other, "site": "linkedin", "title": "SRE", "work_mode": "remote"}
+    )
+    add(url=other, title="SRE")
+    postings = client.get("/api/applications/selection").json()["postings"]
+    assert [(p["url"], p["opened"]) for p in postings] == [
+        (other, "2026-12-02T08:00:00+00:00")
+    ]

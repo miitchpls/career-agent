@@ -809,8 +809,7 @@ export const es: Messages = {
 
   applications: {
     title: "Candidaturas",
-    stats: { sent: "Enviadas", answered: "Respuestas", interviews: "Entrevistas", offers: "Ofertas" },
-    of: (n, total) => `${n} de ${total}`,
+    stats: { scored: "Evaluadas", sent: "Enviadas", answered: "Respuestas", interviews: "Entrevistas", offers: "Ofertas" },
     groups: { all: "Todas", saved: "Por enviar", active: "En curso", offer: "Ofertas", closed: "Cerradas" },
     statuses: {
       saved: "Por enviar",
@@ -922,6 +921,21 @@ export const es: Messages = {
       tracked: "Está entre tus candidaturas",
     },
     flowEmpty: "Aún no se ha enviado ninguna candidatura.",
+    ofOpened: (n) => `de ${n} abiertas`,
+    byHand: (n) => `${n} añadidas a mano`,
+    ofSent: (n) => `de ${n}`,
+    pctOfOpened: (pct) => `${pct}% de las abiertas`,
+    hiddenPart: (all, hidden) => `${all} en total · ${hidden} en flujos ocultos`,
+    nodes: { opened: "Abiertas", manual: "Añadidas a mano", scored: "Evaluadas", toSend: "Por enviar", undecided: "Sin decidir", dismissed: "Descartadas", unscored: "Sin evaluar" },
+    phases: { selection: "Selección", applications: "Candidaturas" },
+    flowOptions: {
+      button: "Flujos que mostrar",
+      phase: "Fase de selección",
+      selection: "Selección",
+      ends: "Resultados",
+      note: "Ocultar un nodo quita del gráfico las ofertas que terminan ahí. Los números de arriba siguen completos.",
+      noSelection: "Ninguna oferta abierta en la app en este periodo.",
+    },
   },
 
   scorePrefs: {

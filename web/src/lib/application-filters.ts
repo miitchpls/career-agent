@@ -24,10 +24,11 @@ export const filtersActive = (f: ListFilters) => !!f.q.trim()
 /** When it was sent; for one not sent yet, when it was added. */
 export const sentAt = (a: Application): string => (a.events.find((e) => e.status === "applied") ?? a.events[0]).at
 
-export function inPeriod(a: Application, period: Period, now = Date.now()): boolean {
-  if (period === null) return true
-  return now - new Date(sentAt(a)).getTime() <= period * 86_400_000
-}
+/** Whether a date is within the period. */
+export const within = (iso: string, period: Period, now = Date.now()) =>
+  period === null || now - new Date(iso).getTime() <= period * 86_400_000
+
+export const inPeriod = (a: Application, period: Period, now = Date.now()): boolean => within(sentAt(a), period, now)
 
 const fold = (s: string) =>
   s

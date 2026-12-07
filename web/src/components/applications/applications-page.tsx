@@ -4,13 +4,14 @@ import { AddApplication } from "@/components/applications/add-application"
 import { PeriodSelect } from "@/components/applications/filter-bar"
 import { FlowChart } from "@/components/applications/flow-chart"
 import { History } from "@/components/applications/history"
-import { inPeriod, NO_FILTERS, type ListFilters, type Period } from "@/lib/application-filters"
-import { summary, useApplications, type AppGroup, type Application } from "@/lib/applications"
+import { inPeriod, NO_FILTERS, within, type ListFilters, type Period } from "@/lib/application-filters"
+import { summary, useApplications, useSelection, type AppGroup, type Application } from "@/lib/applications"
+import { useFlowPrefs } from "@/lib/flow-prefs"
 import { applicationItem, findApplication, type AppTab } from "@/lib/routes"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import type { FlowPick } from "@/lib/sankey"
+import { drawn, items as pathsOf, type FlowPick, type NodeKind } from "@/lib/sankey"
 
 /**
  * Applications, general to particular: the key numbers, how the lot flows (a click on the chart
@@ -40,6 +41,22 @@ export function ApplicationsPage({
   // The period is the page's: numbers, chart and list all speak of the same applications.
   const apps = useMemo(() => all.filter((a) => inPeriod(a, period)), [all, period])
   const s = summary(apps)
+  // Every posting's path, from the selection before applying: the chart and the numbers above.
+  const selection = useSelection()
+  const items = useMemo(
+    () => pathsOf(all, selection.data?.postings, selection.data?.dismissed).filter((it) => within(it.at, period)),
+    [all, selection.data, period],
+  )
+  const opened = items.filter((it) => it.path[0] === "opened").length
+  const scored = items.filter((it) => it.path.includes("scored")).length
+  const byHand = items.filter((it) => it.path[0] === "manual" && it.path.includes("applied")).length
+  const [flowPrefs, setFlowPrefs] = useFlowPrefs()
+  // A pick matches the paths as the chart draws them: one hidden there isn't listed either.
+  const pathOf = useMemo(() => {
+    const shown = drawn(items, { selection: flowPrefs.selection && opened > 0, hidden: new Set(flowPrefs.hidden) })
+    const by = new Map(shown.flatMap((it) => (it.app ? [[it.app.id, it.path] as const] : [])))
+    return (a: Application): NodeKind[] => by.get(a.id) ?? []
+  }, [items, flowPrefs, opened])
   const [group, setGroup] = useState<AppGroup>("all")
   const [pick, setPick] = useState<FlowPick | null>(null)
   // In the address: a posting's sheet can open its application here, and back works.
@@ -50,11 +67,14 @@ export function ApplicationsPage({
   useEffect(() => {
     if (open && item !== applicationItem(open)) onOpen(open, true)
   }, [open, item, onOpen])
+  // With postings opened in the app, the selection leads: how many were scored, and how many
+  // of those sent were added by hand instead.
   const stats = [
-    { label: t.stats.sent, value: s.sent, sub: null },
-    { label: t.stats.answered, value: s.answered, sub: t.of(s.answered, s.sent) },
-    { label: t.stats.interviews, value: s.interviews, sub: t.of(s.interviews, s.sent) },
-    { label: t.stats.offers, value: s.offers, sub: t.of(s.offers, s.sent) },
+    ...(opened ? [{ label: t.stats.scored, value: scored, sub: t.ofOpened(opened) }] : []),
+    { label: t.stats.sent, value: s.sent, sub: opened && byHand ? t.byHand(byHand) : null },
+    { label: t.stats.answered, value: s.answered, sub: s.sent ? t.ofSent(s.sent) : null },
+    { label: t.stats.interviews, value: s.interviews, sub: s.sent ? t.ofSent(s.sent) : null },
+    { label: t.stats.offers, value: s.offers, sub: s.sent ? t.ofSent(s.sent) : null },
   ]
 
   return (
@@ -83,7 +103,7 @@ export function ApplicationsPage({
         </div>
       </div>
 
-      {list.isPending ? (
+      {list.isPending || selection.isPending ? (
         <div className="space-y-4">
           <Skeleton className="h-28 w-full rounded-xl" />
           <Skeleton className="h-64 w-full rounded-xl" />
@@ -104,7 +124,7 @@ export function ApplicationsPage({
         <>
           {/* One card: the key numbers sum up the flow drawn under them. */}
           <section className="overflow-hidden rounded-xl border bg-card">
-            <dl className="grid grid-cols-2 sm:grid-cols-4">
+            <dl className={cn("grid grid-cols-2", stats.length > 4 ? "sm:grid-cols-5" : "sm:grid-cols-4")}>
               {stats.map((x, i) => (
                 <div
                   key={x.label}
@@ -123,11 +143,17 @@ export function ApplicationsPage({
                 </div>
               ))}
             </dl>
-            {s.sent > 0 && (
+            {(s.sent > 0 || opened > 0) && (
               <div className="border-t px-6 pt-4 pb-5">
                 <h2 className="sr-only">{t.flowTitle}</h2>
                 <FlowChart
-                  apps={apps}
+                  items={items}
+                  prefs={flowPrefs}
+                  onPrefs={(p) => {
+                    setFlowPrefs(p)
+                    setPick(null) // what was picked may not be drawn any more
+                  }}
+                  selectionAvailable={opened > 0}
                   pick={pick}
                   onPick={(p) => {
                     setPick(p)
@@ -144,6 +170,7 @@ export function ApplicationsPage({
               group={group}
               onGroup={setGroup}
               pick={pick}
+              pathOf={pathOf}
               onClearPick={() => setPick(null)}
               openId={openId}
               onOpenId={setOpenId}

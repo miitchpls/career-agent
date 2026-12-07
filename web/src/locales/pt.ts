@@ -809,8 +809,7 @@ export const pt: Messages = {
 
   applications: {
     title: "Candidaturas",
-    stats: { sent: "Enviadas", answered: "Respostas", interviews: "Entrevistas", offers: "Propostas" },
-    of: (n, total) => `${n} de ${total}`,
+    stats: { scored: "Avaliadas", sent: "Enviadas", answered: "Respostas", interviews: "Entrevistas", offers: "Propostas" },
     groups: { all: "Todas", saved: "Para enviar", active: "Em andamento", offer: "Propostas", closed: "Encerradas" },
     statuses: {
       saved: "Para enviar",
@@ -922,6 +921,21 @@ export const pt: Messages = {
       tracked: "Está entre as suas candidaturas",
     },
     flowEmpty: "Nenhuma candidatura enviada ainda.",
+    ofOpened: (n) => `de ${n} abertas`,
+    byHand: (n) => `${n} adicionadas à mão`,
+    ofSent: (n) => `de ${n}`,
+    pctOfOpened: (pct) => `${pct}% das abertas`,
+    hiddenPart: (all, hidden) => `${all} no total · ${hidden} em fluxos ocultos`,
+    nodes: { opened: "Abertas", manual: "Adicionadas à mão", scored: "Avaliadas", toSend: "A enviar", undecided: "Sem decisão", dismissed: "Descartadas", unscored: "Não avaliadas" },
+    phases: { selection: "Seleção", applications: "Candidaturas" },
+    flowOptions: {
+      button: "Fluxos a mostrar",
+      phase: "Fase de seleção",
+      selection: "Seleção",
+      ends: "Desfechos",
+      note: "Ocultar um nó tira do gráfico as vagas que terminam nele. Os números no topo continuam completos.",
+      noSelection: "Nenhuma vaga aberta no app neste período.",
+    },
   },
 
   scorePrefs: {

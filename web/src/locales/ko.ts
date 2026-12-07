@@ -808,8 +808,7 @@ export const ko: Messages = {
 
   applications: {
     title: "지원 현황",
-    stats: { sent: "지원", answered: "응답", interviews: "면접", offers: "오퍼" },
-    of: (n, total) => `${total}건 중 ${n}건`,
+    stats: { scored: "평가함", sent: "지원", answered: "응답", interviews: "면접", offers: "오퍼" },
     groups: { all: "전체", saved: "지원 예정", active: "진행 중", offer: "오퍼", closed: "종료" },
     statuses: {
       saved: "지원 예정",
@@ -921,6 +920,21 @@ export const ko: Messages = {
       tracked: "지원 내역에 있습니다",
     },
     flowEmpty: "아직 지원한 공고가 없습니다.",
+    ofOpened: (n) => `연 공고 ${n}개 중`,
+    byHand: (n) => `그중 ${n}개는 직접 추가`,
+    ofSent: (n) => `${n}개 중`,
+    pctOfOpened: (pct) => `연 공고의 ${pct}%`,
+    hiddenPart: (all, hidden) => `전체 ${all}개 · 숨긴 흐름에 ${hidden}개`,
+    nodes: { opened: "연 공고", manual: "직접 추가", scored: "평가함", toSend: "보낼 예정", undecided: "결정 안 함", dismissed: "제외함", unscored: "평가 안 함" },
+    phases: { selection: "선별", applications: "지원" },
+    flowOptions: {
+      button: "표시할 흐름",
+      phase: "선별 단계",
+      selection: "선별",
+      ends: "결과",
+      note: "노드를 숨기면 그곳에서 끝나는 공고가 차트에서 빠집니다. 위의 숫자는 그대로입니다.",
+      noSelection: "이 기간에 앱에서 연 공고가 없습니다.",
+    },
   },
 
   scorePrefs: {

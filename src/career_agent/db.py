@@ -290,6 +290,32 @@ def dismissed_urls() -> list[str]:
     return [r["url"] for r in rows]
 
 
+def selection() -> dict:
+    """What the selection of postings went through: every saved (opened) posting with when it
+    was opened, when it was first scored and its latest decision; and the hidden ones, when.
+
+    A posting first saved by adding its application (its text pasted with the link) wasn't
+    opened before applying: it's left out, and that application counts as added by hand."""
+    with connect() as conn:
+        postings = conn.execute(
+            "SELECT j.url, j.first_seen AS opened, "
+            "(SELECT min(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
+            "AS scored, "
+            "(SELECT decision FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
+            "ORDER BY id DESC LIMIT 1) AS decision "
+            "FROM jobs j WHERE NOT EXISTS (SELECT 1 FROM applications a "
+            "WHERE a.url = j.url AND a.created_at <= j.first_seen) "
+            "ORDER BY j.first_seen"
+        ).fetchall()
+        hidden = conn.execute(
+            "SELECT url, dismissed_at AS at FROM dismissed ORDER BY dismissed_at"
+        ).fetchall()
+    return {
+        "postings": [dict(r) for r in postings],
+        "dismissed": [dict(r) for r in hidden],
+    }
+
+
 def _places_text(places: set[str]) -> str | None:
     return f",{','.join(sorted(places))}," if places else None
 

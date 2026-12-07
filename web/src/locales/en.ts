@@ -810,8 +810,7 @@ export const en: Messages = {
 
   applications: {
     title: "Applications",
-    stats: { sent: "Sent", answered: "Replies", interviews: "Interviews", offers: "Offers" },
-    of: (n, total) => `${n} of ${total}`,
+    stats: { scored: "Scored", sent: "Sent", answered: "Replies", interviews: "Interviews", offers: "Offers" },
     groups: { all: "All", saved: "To send", active: "In progress", offer: "Offers", closed: "Closed" },
     statuses: {
       saved: "To send",
@@ -923,6 +922,21 @@ export const en: Messages = {
       tracked: "It's among your applications",
     },
     flowEmpty: "No applications sent yet.",
+    ofOpened: (n) => `of ${n} opened`,
+    byHand: (n) => `${n} added by hand`,
+    ofSent: (n) => `of ${n}`,
+    pctOfOpened: (pct) => `${pct}% of those opened`,
+    hiddenPart: (all, hidden) => `${all} in all · ${hidden} in hidden flows`,
+    nodes: { opened: "Opened", manual: "Added by hand", scored: "Scored", toSend: "To send", undecided: "Undecided", dismissed: "Dismissed", unscored: "Not scored" },
+    phases: { selection: "Selection", applications: "Applications" },
+    flowOptions: {
+      button: "Flows to show",
+      phase: "Selection phase",
+      selection: "Selection",
+      ends: "Endings",
+      note: "Hiding a node takes the postings that end there out of the chart. The numbers above stay complete.",
+      noSelection: "No posting opened in the app in this period.",
+    },
   },
 
   scorePrefs: {

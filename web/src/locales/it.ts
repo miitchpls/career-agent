@@ -816,8 +816,7 @@ export const it = {
 
   applications: {
     title: "Candidature",
-    stats: { sent: "Inviate", answered: "Risposte", interviews: "Colloqui", offers: "Offerte" },
-    of: (n: number, total: number) => `${n} su ${total}`,
+    stats: { scored: "Valutate", sent: "Inviate", answered: "Risposte", interviews: "Colloqui", offers: "Offerte" },
     groups: { all: "Tutte", saved: "Da inviare", active: "In corso", offer: "Offerte", closed: "Chiuse" },
     statuses: {
       saved: "Da inviare",
@@ -929,6 +928,21 @@ export const it = {
       tracked: "È tra le tue candidature",
     },
     flowEmpty: "Ancora nessuna candidatura inviata.",
+    ofOpened: (n: number) => `su ${n} aperte`,
+    byHand: (n: number) => `di cui ${n} a mano`,
+    ofSent: (n: number) => `su ${n}`,
+    pctOfOpened: (pct: number) => `${pct}% delle aperte`,
+    hiddenPart: (all: number, hidden: number) => `${all} in tutto · ${hidden} nei flussi nascosti`,
+    nodes: { opened: "Aperte", manual: "Aggiunte a mano", scored: "Valutate", toSend: "Da inviare", undecided: "Senza decisione", dismissed: "Scartate", unscored: "Non valutate" },
+    phases: { selection: "Selezione", applications: "Candidature" },
+    flowOptions: {
+      button: "Flussi da mostrare",
+      phase: "Fase di selezione",
+      selection: "Selezione",
+      ends: "Esiti",
+      note: "Nascondere un nodo toglie dal grafico le offerte che finiscono lì. I numeri in alto restano completi.",
+      noSelection: "Nessuna offerta aperta nell'app in questo periodo.",
+    },
   },
 
   scorePrefs: {

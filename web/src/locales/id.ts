@@ -806,8 +806,7 @@ export const id: Messages = {
 
   applications: {
     title: "Lamaran",
-    stats: { sent: "Terkirim", answered: "Balasan", interviews: "Wawancara", offers: "Tawaran" },
-    of: (n, total) => `${n} dari ${total}`,
+    stats: { scored: "Dinilai", sent: "Terkirim", answered: "Balasan", interviews: "Wawancara", offers: "Tawaran" },
     groups: { all: "Semua", saved: "Akan dikirim", active: "Berjalan", offer: "Tawaran", closed: "Selesai" },
     statuses: {
       saved: "Akan dikirim",
@@ -919,6 +918,21 @@ export const id: Messages = {
       tracked: "Sudah ada di lamaran Anda",
     },
     flowEmpty: "Belum ada lamaran terkirim.",
+    ofOpened: (n) => `dari ${n} dibuka`,
+    byHand: (n) => `${n} ditambah manual`,
+    ofSent: (n) => `dari ${n}`,
+    pctOfOpened: (pct) => `${pct}% dari yang dibuka`,
+    hiddenPart: (all, hidden) => `${all} total · ${hidden} di alur tersembunyi`,
+    nodes: { opened: "Dibuka", manual: "Ditambah manual", scored: "Dinilai", toSend: "Akan dikirim", undecided: "Belum diputuskan", dismissed: "Dibuang", unscored: "Belum dinilai" },
+    phases: { selection: "Seleksi", applications: "Lamaran" },
+    flowOptions: {
+      button: "Alur yang ditampilkan",
+      phase: "Tahap seleksi",
+      selection: "Seleksi",
+      ends: "Hasil akhir",
+      note: "Menyembunyikan simpul mengeluarkan lowongan yang berakhir di sana dari grafik. Angka di atas tetap lengkap.",
+      noSelection: "Tidak ada lowongan yang dibuka di aplikasi pada periode ini.",
+    },
   },
 
   scorePrefs: {

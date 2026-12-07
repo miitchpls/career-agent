@@ -818,8 +818,7 @@ export const ru: Messages = {
 
   applications: {
     title: "Отклики",
-    stats: { sent: "Отправлено", answered: "Ответы", interviews: "Собеседования", offers: "Офферы" },
-    of: (n, total) => `${n} из ${total}`,
+    stats: { scored: "Оценено", sent: "Отправлено", answered: "Ответы", interviews: "Собеседования", offers: "Офферы" },
     groups: { all: "Все", saved: "К отправке", active: "В процессе", offer: "Оффер", closed: "Завершённые" },
     statuses: {
       saved: "К отправке",
@@ -931,6 +930,21 @@ export const ru: Messages = {
       tracked: "Уже есть в ваших откликах",
     },
     flowEmpty: "Отправленных откликов пока нет.",
+    ofOpened: (n) => `из ${n} открытых`,
+    byHand: (n) => `из них ${n} вручную`,
+    ofSent: (n) => `из ${n}`,
+    pctOfOpened: (pct) => `${pct}% открытых`,
+    hiddenPart: (all, hidden) => `всего ${all} · ${hidden} в скрытых потоках`,
+    nodes: { opened: "Открыто", manual: "Добавлено вручную", scored: "Оценено", toSend: "К отправке", undecided: "Без решения", dismissed: "Отклонено вами", unscored: "Без оценки" },
+    phases: { selection: "Отбор", applications: "Отклики" },
+    flowOptions: {
+      button: "Показываемые потоки",
+      phase: "Этап отбора",
+      selection: "Отбор",
+      ends: "Итоги",
+      note: "Скрытый узел убирает с графика вакансии, которые в нём заканчиваются. Числа вверху остаются полными.",
+      noSelection: "За этот период в приложении не открыто ни одной вакансии.",
+    },
   },
 
   scorePrefs: {

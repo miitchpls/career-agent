@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException
 
-from .. import applications, job_link
+from .. import applications, db, job_link
 from ..i18n import t
 
 router = APIRouter()
@@ -12,6 +12,13 @@ router = APIRouter()
 def applications_list():
     """Every application, newest first, with its events and its posting's last score."""
     return applications.all_()
+
+
+@router.get("/api/applications/selection")
+def applications_selection():
+    """The selection before applying: the postings opened (when, first scored when, the latest
+    decision) and the ones hidden (when). Joined with the applications by the page."""
+    return db.selection()
 
 
 @router.post("/api/applications")
