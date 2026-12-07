@@ -352,6 +352,29 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+/** What a conversation is about: a saved posting, or an application (its posting's once saved). */
+export type ChatTarget = { url: string } | { application: number }
+
+export interface ChatMessage {
+  id: number
+  role: "user" | "assistant"
+  /** An answer's: empty until it's ready. */
+  text: string
+  status: "running" | "ready" | "failed" | "cancelled"
+  error: string | null
+  created_at: string
+}
+
+export interface ChatState {
+  /** The conversation's key: the posting's link, or "application:<id>". */
+  subject: string
+  messages: ChatMessage[]
+  running: boolean
+}
+
+const chatQuery = (to: ChatTarget) =>
+  "url" in to ? `url=${encodeURIComponent(to.url)}` : `application=${to.application}`
+
 const post = <T>(path: string, data: unknown) =>
   request<T>(path, { method: "POST", body: JSON.stringify(data) })
 const put = <T>(path: string, data: unknown) =>
@@ -510,6 +533,13 @@ export const api = {
     moveEvent: (id: number, event: number, at: string) =>
       request<Application>(`/api/applications/${id}/events/${event}`, { method: "PATCH", body: JSON.stringify({ at }) }),
     remove: (id: number) => del<{ ok: true }>(`/api/applications/${id}`),
+  },
+  /** The conversation about a posting: a saved one by its link, or an application's. */
+  chat: {
+    get: (to: ChatTarget) => request<ChatState>(`/api/chat?${chatQuery(to)}`),
+    ask: (to: ChatTarget, text: string) => post<ChatState>("/api/chat", { ...to, text }),
+    stop: (to: ChatTarget) => del<ChatState>(`/api/chat/answer?${chatQuery(to)}`),
+    clear: (to: ChatTarget) => del<ChatState>(`/api/chat?${chatQuery(to)}`),
   },
   /** A saved posting by its link, or null: never asks the board. */
   savedJob: (url: string, currency: string) =>

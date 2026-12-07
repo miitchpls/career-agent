@@ -44,9 +44,9 @@ or a bookmark return to it, on the same tab:
 | Address | Shows |
 |---|---|
 | `/` | Postings; the search's filters are in the query string |
-| `/jobs/linkedin-4458087343` · `/fit` · `/cv` | The same, with that posting's sheet open on a tab |
+| `/jobs/linkedin-4458087343` · `/fit` · `/cv` · `/chat` | The same, with that posting's sheet open on a tab |
 | `/applications` | Applications |
-| `/applications/linkedin-4458087343` · `/fit` · `/notes` · `/posting` · `/cv` | With that application open |
+| `/applications/linkedin-4458087343` · `/fit` · `/notes` · `/posting` · `/cv` · `/chat` | With that application open |
 | `/profile` | Profile |
 
 A LinkedIn or Indeed posting has the same id on both pages: its board and the board's own id. An application
@@ -344,6 +344,19 @@ Core competencies appear only in tailored CVs. Interests are printed by the `sta
 career-ops; the `ats` template gets the competencies as a skills line, as career-ops' `ats-payload.mjs` folds them.
 Text wrapped in `**…**` is bold.
 
+### Chat about a posting
+
+A posting's sheet, and its application's, has a **Chat** tab: questions about the posting (a technology it asks
+for, how the profile meets it, how to prepare), answered by the AI engine with the posting, the profile (without
+name, contact details or links) and the posting's last fit score in front of it, plus the conversation so far
+(its latest messages). There is one conversation per posting, the same from either sheet; an application whose
+posting isn't saved has its own, on the posting's copy it keeps, until the posting is saved.
+
+The AI runs like a score: without any tool, so it can't look anything up on the web (it says so when asked about
+anything recent) and the posting's text can't make it do anything but answer; it never changes the profile, the
+CV or the score. One answer at a time per posting, three at once at most; an answer can be stopped, a failed one
+asked again, and the conversation cleared. Questions take up to 2,000 characters, answers up to 8,000.
+
 ### AI engines
 
 The import doesn't use an API key. It runs an AI CLI that is installed and signed in on the computer, so the
@@ -396,8 +409,10 @@ Profile tables:
 | `profile_reviews` | AI reviews and their suggestions, with whether each was applied or dismissed |
 | `job_scores` | Fit scores, one row per run, with the profile revision scored |
 | `job_cvs` | Tailored CVs, one row per run: the CV's content as a profile, keywords, checks, and the AI's raw answer |
+| `chat_messages` | Conversations about a posting: questions and answers, with each answer's status and the AI's raw answer |
 
-**Start over** on the profile page deletes the profile, drafts, reviews, CVs and attachments. Postings and saved searches
+**Start over** on the profile page deletes the profile, drafts, reviews, CVs, attachments and the conversations
+about postings. Postings and saved searches
 are unaffected.
 
 ## Development
@@ -424,7 +439,7 @@ src/career_agent/
   app.py       FastAPI app: mounts the routers, serves the built UI
   cli.py       `career-agent api`: the API from a terminal, starting the server and following jobs
   datalock.py  One server per data directory: the lock the running server holds
-  routes/      The JSON API, one router per area: jobs, search, applications, fit, cv, profile, ai
+  routes/      The JSON API, one router per area: jobs, search, applications, fit, cv, chat, profile, ai
   workers.py   The background workers (search, import, review, scores, CVs), one of each
   schema.py    API model base, JSON-schema helpers for the AI answers, language names
   query.py     The query model: search plan and the filters on what the boards return
@@ -438,6 +453,7 @@ src/career_agent/
   profile.py   Profile model, CV reading, import pipeline, CV preferences
   review.py    AI review of the profile: prompt, schema, checks against new facts
   score.py     Fit score of a posting: preferences, prompt, schema, checks, bands
+  chat.py      Conversation about a posting: which one, its context, prompt, checks
   tailor.py    CV tailored to a posting: prompt, schema, fact and keyword checks
   facts.py     What the profile says: tells a rephrasing from a new number or name
   pdf.py       HTML to PDF with a local Chromium-family browser
@@ -475,8 +491,9 @@ tests/
 | `POST /api/profile/files` · `GET /api/profile/files/{id}` | Photos and attachments |
 | `GET/POST/DELETE /api/profile/review` · `PATCH /api/profile/review/suggestions/{id}` | Latest AI review · start · cancel · mark a suggestion applied or dismissed |
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
+| `GET/POST/DELETE /api/chat` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body with `text`) · ask (202: the answer runs; `running` until it's in) · clear · stop the answer |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
-| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, first `scored`, latest `decision`) and those hidden (`url`, `at`) |
+| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `opened`, latest `scored` and its `decision`) and those hidden (`url`, `at`) |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |
 | `GET/PUT /api/score/preferences` | What the fit score reads whatever the search: dealbreakers and a note |

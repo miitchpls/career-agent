@@ -10,12 +10,14 @@ import {
   GaugeIcon,
   FileUserIcon,
   GlobeIcon,
+  MessagesSquareIcon,
   NotebookPenIcon,
   Trash2Icon,
 } from "lucide-react"
 
 import { DatePicker } from "@/components/applications/date-picker"
 import { StatusDot, StatusMenu } from "@/components/applications/status"
+import { PostingChat } from "@/components/chat/posting-chat"
 import { TailoredCv } from "@/components/cv/tailored-cv"
 import { ScorePanel } from "@/components/jobs/score-panel"
 import { SiteMark } from "@/components/jobs/work-mode-badge"
@@ -163,9 +165,13 @@ export function ApplicationSheet({
             {t.cv}
             {generated && <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />}
           </TabsTrigger>
+          <TabsTrigger value="chat" className="flex-none px-0">
+            <MessagesSquareIcon />
+            {all.chat.tab}
+          </TabsTrigger>
         </TabsList>
 
-        <ScrollArea className="min-h-0 flex-1">
+        <ScrollArea className={cn("min-h-0 flex-1", tab === "chat" && "hidden")}>
           <TabsContent value="progress">
             <Progress app={app} />
           </TabsContent>
@@ -182,6 +188,10 @@ export function ApplicationSheet({
             <Cv app={app} onOpenProfile={onOpenProfile} />
           </TabsContent>
         </ScrollArea>
+        {/* It scrolls on its own, with the box to write in under it. */}
+        <TabsContent value="chat" className="flex min-h-0 flex-1 flex-col">
+          <PostingChat to={{ application: app.id }} />
+        </TabsContent>
       </Tabs>
     </>
   )

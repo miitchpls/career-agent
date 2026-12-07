@@ -107,10 +107,10 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
     """
     url = body.url.strip()
     key = posting_key(url)
-    since = _stamp(body.at) if body.at else None
     fresh = False  # the posting is saved by this add: it wasn't opened before applying
     if key and (known := _by_key(key)):
         return known, False
+    since = _stamp(body.at) if body.at else None
     link = job_link.parse(url) if url else None
     title, company, location = (
         " ".join(x.split()) for x in (body.title, body.company, body.location)
@@ -152,10 +152,10 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
             raise
         return known, False
     if fresh:
-        # Saved with it, at the same moment: the selection leaves such a posting out (it
-        # counts postings opened before their application), and this application is by hand.
+        # Saved by this add: the selection leaves such a posting out (it counts postings
+        # opened before applying), and this application counts as added by hand.
         with db.connect() as conn:
-            conn.execute("UPDATE jobs SET first_seen = ? WHERE url = ?", (now, url))
+            conn.execute("UPDATE jobs SET by_hand = 1 WHERE url = ?", (url,))
     return get(app_id), True
 
 
@@ -257,11 +257,16 @@ def _instant(iso: str) -> datetime:
 
 
 def delete(app_id: int) -> bool:
+    """Remove an application with its history, notes and its own conversation (one about a
+    saved posting stays with the posting)."""
     with db.connect() as conn:
-        return (
+        gone = (
             conn.execute("DELETE FROM applications WHERE id = ?", (app_id,)).rowcount
             > 0
         )
+    if gone:
+        db.clear_chat(f"application:{app_id}")
+    return gone
 
 
 def get(app_id: int) -> dict | None:

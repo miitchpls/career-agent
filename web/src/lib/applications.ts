@@ -196,7 +196,7 @@ export function useSetStatus() {
       api.applications.update(id, cv ? { status, cv } : { status }),
     onMutate: async ({ id, status }) => {
       // A refetch landing now would put the old status back.
-      await client.cancelQueries({ queryKey: KEY })
+      await client.cancelQueries({ queryKey: KEY, exact: true })
       const before = client.getQueryData<Application[]>(KEY)
       client.setQueryData<Application[]>(KEY, (list) =>
         list?.map((a) =>
@@ -230,7 +230,7 @@ export function useMoveEvent() {
   return useMutation({
     mutationFn: ({ id, event, at }: { id: number; event: number; at: string }) => api.applications.moveEvent(id, event, at),
     onMutate: async ({ id, event, at }) => {
-      await client.cancelQueries({ queryKey: KEY })
+      await client.cancelQueries({ queryKey: KEY, exact: true })
       const before = client.getQueryData<Application[]>(KEY)
       client.setQueryData<Application[]>(KEY, (list) =>
         list?.map((a) => (a.id === id ? { ...a, events: a.events.map((e) => (e.id === event ? { ...e, at } : e)) } : a)),
@@ -249,7 +249,10 @@ export function useDeleteApplication() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => api.applications.remove(id).then(() => id),
-    onSuccess: (id) => client.setQueryData<Application[]>(KEY, (list) => list?.filter((a) => a.id !== id)),
+    onSuccess: (id) => {
+      client.setQueryData<Application[]>(KEY, (list) => list?.filter((a) => a.id !== id))
+      void client.invalidateQueries({ queryKey: SELECTION_KEY }) // its path leaves the chart
+    },
     onError: (e) => toast.error(e.message),
   })
 }

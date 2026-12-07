@@ -18,7 +18,7 @@ from ..profile import (
     store_upload,
 )
 from ..review import State
-from ..workers import importer, reviewer
+from ..workers import chatter, importer, reviewer
 
 router = APIRouter()
 
@@ -62,9 +62,11 @@ def profile_put(body: ProfileBody):
 
 @router.delete("/api/profile")
 def profile_delete():
-    """Start over: profile, drafts, reviews, uploaded CVs and attachments are deleted."""
+    """Start over: profile, drafts, reviews, uploaded CVs, attachments and the conversations
+    about postings are deleted."""
     importer.cancel()
     reviewer.cancel()
+    chatter.stop_all()
     for rel in db.clear_profile():
         (db.data_dir() / rel).unlink(missing_ok=True)
     return _profile_state()

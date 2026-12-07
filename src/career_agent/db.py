@@ -14,7 +14,7 @@ from .query import Query
 log = logging.getLogger(__name__)
 
 DB_PATH = Path("data/jobs.db")
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     description TEXT,
     first_seen  TEXT NOT NULL,
     last_seen   TEXT NOT NULL,
-    places      TEXT                -- ",geo:1,*,": where the searches that found it looked
+    places      TEXT,               -- ",geo:1,*,": where the searches that found it looked
+    by_hand     INTEGER NOT NULL DEFAULT 0  -- v14: saved by adding its application, never opened before
 );
 CREATE TABLE IF NOT EXISTS board_requests (
     site     TEXT NOT NULL,
@@ -132,6 +133,20 @@ CREATE TABLE IF NOT EXISTS job_cvs (
     updated_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS job_cvs_url ON job_cvs(url, id);
+CREATE TABLE IF NOT EXISTS chat_messages (   -- v14: conversations about a posting
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject     TEXT NOT NULL,      -- a saved posting's url, or "application:<id>" for one without
+    role        TEXT NOT NULL,      -- user | assistant
+    text        TEXT NOT NULL,      -- an assistant's: '' until ready
+    status      TEXT NOT NULL,      -- user: ready; assistant: running | ready | failed | cancelled
+    provider    TEXT,
+    model       TEXT,
+    raw         TEXT,               -- the AI's answer as it came, for debugging
+    error       TEXT,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chat_messages_subject ON chat_messages(subject, id);
 CREATE TABLE IF NOT EXISTS applications (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     key              TEXT,              -- applications.posting_key; NULL without a link
@@ -219,6 +234,10 @@ def init() -> None:
             conn.execute("ALTER TABLE jobs ADD COLUMN job_type TEXT")
         if "places" not in job_columns:  # v11 -> v12
             conn.execute("ALTER TABLE jobs ADD COLUMN places TEXT")
+        if "by_hand" not in job_columns:  # v13 -> v14
+            conn.execute(
+                "ALTER TABLE jobs ADD COLUMN by_hand INTEGER NOT NULL DEFAULT 0"
+            )
         pause_columns = {
             r["name"] for r in conn.execute("PRAGMA table_info(board_pauses)")
         }
@@ -292,20 +311,18 @@ def dismissed_urls() -> list[str]:
 
 def selection() -> dict:
     """What the selection of postings went through: every saved (opened) posting with when it
-    was opened, when it was first scored and its latest decision; and the hidden ones, when.
+    was opened, when it was last scored and its latest decision; and the hidden ones, when.
 
     A posting first saved by adding its application (its text pasted with the link) wasn't
     opened before applying: it's left out, and that application counts as added by hand."""
     with connect() as conn:
         postings = conn.execute(
             "SELECT j.url, j.first_seen AS opened, "
-            "(SELECT min(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
+            "(SELECT max(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
             "AS scored, "
             "(SELECT decision FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
             "ORDER BY id DESC LIMIT 1) AS decision "
-            "FROM jobs j WHERE NOT EXISTS (SELECT 1 FROM applications a "
-            "WHERE a.url = j.url AND a.created_at <= j.first_seen) "
-            "ORDER BY j.first_seen"
+            "FROM jobs j WHERE j.by_hand = 0 ORDER BY j.first_seen"
         ).fetchall()
         hidden = conn.execute(
             "SELECT url, dismissed_at AS at FROM dismissed ORDER BY dismissed_at"
@@ -897,6 +914,63 @@ def fail_running_scores(error: str = SCORE_INTERRUPTED) -> None:
     _fail_running("job_scores", error)
 
 
+# Conversations about a posting
+
+CHAT_INTERRUPTED = "chat_interrupted"  # an i18n key, translated when read
+_CHAT_FIELDS = {"status", "text", "raw", "error"}
+
+
+def create_chat_turn(
+    subject: str, question: str, provider: str, model: str | None
+) -> int:
+    """The user's question and its answer to come (running): returns the answer's id."""
+    now = _now()
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO chat_messages (subject, role, text, status, created_at, updated_at) "
+            "VALUES (?, 'user', ?, 'ready', ?, ?)",
+            (subject, question, now, now),
+        )
+        cur = conn.execute(
+            "INSERT INTO chat_messages (subject, role, text, status, provider, model, "
+            "created_at, updated_at) VALUES (?, 'assistant', '', 'running', ?, ?, ?, ?)",
+            (subject, provider, model, now, now),
+        )
+        return cur.lastrowid
+
+
+def update_chat(message_id: int, when_status: str | None = None, **fields) -> bool:
+    return _update_run("chat_messages", _CHAT_FIELDS, message_id, when_status, fields)
+
+
+def chat_messages(subject: str) -> list[dict]:
+    """A conversation, oldest first, without the AI's raw answers."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT id, role, text, status, error, created_at FROM chat_messages "
+            "WHERE subject = ? ORDER BY id",
+            (subject,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def clear_chat(subject: str) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM chat_messages WHERE subject = ?", (subject,))
+
+
+def move_chat(old: str, new: str) -> None:
+    """A conversation joins another subject (an application's, once its posting is saved)."""
+    with connect() as conn:
+        conn.execute(
+            "UPDATE chat_messages SET subject = ? WHERE subject = ?", (new, old)
+        )
+
+
+def fail_running_chats(error: str = CHAT_INTERRUPTED) -> None:
+    _fail_running("chat_messages", error)
+
+
 # Tailored CVs
 
 CV_INTERRUPTED = "cv_interrupted"  # an i18n key, translated when read
@@ -1033,13 +1107,14 @@ def delete_file(file_id: str) -> None:
 
 
 def clear_profile() -> list[str]:
-    """Forget the profile entirely: revisions, drafts, uploaded CVs and attached files.
-    Returns the stored paths (relative to the data directory) to delete from disk."""
+    """Forget the profile entirely: revisions, drafts, uploaded CVs and attached files, and
+    the conversations about postings (their answers draw on the profile). Returns the stored
+    paths (relative to the data directory) to delete from disk."""
     with connect() as conn:
         paths = [r["path"] for r in conn.execute("SELECT path FROM documents")]
         paths += [r["path"] for r in conn.execute("SELECT path FROM profile_files")]
         conn.executescript(
             "DELETE FROM profile_reviews; DELETE FROM profile_drafts; DELETE FROM profile_revisions; "
-            "DELETE FROM documents; DELETE FROM profile_files;"
+            "DELETE FROM documents; DELETE FROM profile_files; DELETE FROM chat_messages;"
         )
     return paths

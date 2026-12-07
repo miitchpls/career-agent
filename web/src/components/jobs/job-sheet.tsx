@@ -13,11 +13,13 @@ import {
   GaugeIcon,
   LoaderCircleIcon,
   MapPinIcon,
+  MessagesSquareIcon,
   TriangleAlertIcon,
   Undo2Icon,
   XIcon,
 } from "lucide-react"
 
+import { PostingChat } from "@/components/chat/posting-chat"
 import { TailoredCv } from "@/components/cv/tailored-cv"
 
 import { ApplyControl, ApplyNudge } from "@/components/jobs/apply-control"
@@ -229,7 +231,8 @@ function JobDetails({
   onOpenProfile: () => void
   onPaste: (url: string, posting: PastedPosting) => Promise<void>
 }) {
-  const t = useT().jobs
+  const all = useT()
+  const t = all.jobs
   const { look } = useCvLook(job)
   const cvState = useTailoredCv(job.url).data
   const cv = shownCv(cvState)
@@ -374,9 +377,13 @@ function JobDetails({
               cv && <span className="size-1.5 rounded-full bg-emerald-500" />
             )}
           </TabsTrigger>
+          <TabsTrigger value="chat" className="flex-none px-0">
+            <MessagesSquareIcon />
+            {all.chat.tab}
+          </TabsTrigger>
         </TabsList>
 
-        <ScrollArea className="min-h-0 flex-1">
+        <ScrollArea className={cn("min-h-0 flex-1", tab === "chat" && "hidden")}>
           <TabsContent value="posting">
             <JobBody job={job} onPaste={onPaste} />
           </TabsContent>
@@ -387,6 +394,10 @@ function JobDetails({
             <TailoredCv job={job} onOpenProfile={onOpenProfile} />
           </TabsContent>
         </ScrollArea>
+        {/* It scrolls on its own, with the box to write in under it. */}
+        <TabsContent value="chat" className="flex min-h-0 flex-1 flex-col">
+          <PostingChat to={{ url: job.url }} />
+        </TabsContent>
       </Tabs>
     </>
   )

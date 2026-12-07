@@ -54,7 +54,7 @@ export interface Posting {
   url: string
   /** When it was opened (saved). */
   opened: string
-  /** When it was first scored; null if never. */
+  /** When it was last scored; null if never. */
   scored: string | null
   decision: string | null
 }

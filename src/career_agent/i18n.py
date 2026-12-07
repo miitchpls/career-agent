@@ -275,6 +275,36 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "de": "Das Datum muss zwischen dem des vorherigen und dem des nächsten Status liegen.",
         "ko": "날짜는 이전 상태와 다음 상태의 날짜 사이여야 합니다.",
     },
+    "chat_busy": {
+        "it": "Sta già arrivando una risposta su questa offerta",
+        "en": "An answer about this posting is already on its way",
+        "de": "Eine Antwort zu dieser Stelle ist schon unterwegs",
+        "ko": "이 채용공고에 대한 답변이 이미 작성 중입니다",
+    },
+    "chat_busy_many": {
+        "it": "Ci sono già tre risposte in arrivo: aspetta che una finisca.",
+        "en": "Three answers are already on their way: wait for one to finish.",
+        "de": "Es sind bereits drei Antworten unterwegs: warte, bis eine fertig ist.",
+        "ko": "이미 세 개의 답변이 작성 중입니다. 하나가 끝날 때까지 기다리세요.",
+    },
+    "chat_interrupted": {
+        "it": "Risposta interrotta: il server è stato riavviato.",
+        "en": "Answer interrupted: the server was restarted.",
+        "de": "Antwort unterbrochen: der Server wurde neu gestartet.",
+        "ko": "답변이 중단되었습니다: 서버가 다시 시작되었습니다.",
+    },
+    "chat_empty": {
+        "it": "Scrivi una domanda.",
+        "en": "Write a question.",
+        "de": "Schreib eine Frage.",
+        "ko": "질문을 입력하세요.",
+    },
+    "chat_subject": {
+        "it": "Indica un'offerta salvata o una candidatura, non entrambe.",
+        "en": "Name a saved posting or an application, not both.",
+        "de": "Gib eine gespeicherte Stelle oder eine Bewerbung an, nicht beides.",
+        "ko": "저장된 채용공고나 지원 중 하나만 지정하세요.",
+    },
     "score_no_job": {
         "it": "Questa offerta non è tra quelle salvate.",
         "en": "This posting isn't among the saved ones.",

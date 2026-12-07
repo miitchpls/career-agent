@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from career_agent import applications, boards, db
+from career_agent import boards, db
 from career_agent.app import app
 from career_agent.applications import posting_key
 
@@ -251,7 +251,7 @@ def test_the_selection_lists_the_postings_opened_scored_and_hidden():
     s = client.get("/api/applications/selection").json()
     by = {p["url"]: p for p in s["postings"]}
     assert by[CANONICAL]["opened"] and by[CANONICAL]["decision"] == "apply"
-    # The first score's date, the latest score's decision.
+    # The latest score's date and decision.
     assert by[CANONICAL]["scored"] is not None
     assert by[other]["scored"] is None and by[other]["decision"] is None
     assert [d["url"] for d in s["dismissed"]] == [other]
@@ -260,16 +260,17 @@ def test_the_selection_lists_the_postings_opened_scored_and_hidden():
 def test_a_posting_saved_by_adding_its_application_is_not_in_the_selection(
     monkeypatch,
 ):
-    # Pasted with the link when adding: never opened before applying, even if saving it
-    # and adding the application fall in different seconds.
-    times = iter(["2026-12-01T10:00:00+00:00", "2026-12-01T10:00:05+00:00"])
-    monkeypatch.setattr(db, "_now", lambda: next(times))
-    add(url=CANONICAL, description="Go and Kubernetes.", at="2026-11-03T09:00:00Z")
+    # Pasted with the link when adding: never opened before applying, even once the
+    # application is removed.
+    a = add(
+        url=CANONICAL, description="Go and Kubernetes.", at="2026-11-03T09:00:00Z"
+    ).json()["application"]
+    assert client.get("/api/applications/selection").json()["postings"] == []
+    client.delete(f"/api/applications/{a['id']}")
     assert client.get("/api/applications/selection").json()["postings"] == []
     # One opened before its application stays, with when it was opened.
     other = "https://www.linkedin.com/jobs/view/4400000001"
     monkeypatch.setattr(db, "_now", lambda: "2026-12-02T08:00:00+00:00")
-    monkeypatch.setattr(applications, "_now", lambda: "2026-12-02T08:30:00+00:00")
     db.save_job(
         {"url": other, "site": "linkedin", "title": "SRE", "work_mode": "remote"}
     )
@@ -278,3 +279,9 @@ def test_a_posting_saved_by_adding_its_application_is_not_in_the_selection(
     assert [(p["url"], p["opened"]) for p in postings] == [
         (other, "2026-12-02T08:00:00+00:00")
     ]
+
+
+def test_a_posting_already_tracked_comes_back_whatever_the_date():
+    first = add(url=CANONICAL).json()["application"]
+    r = add(url=CANONICAL, at="2999-01-01T00:00:00Z")
+    assert r.status_code == 200 and r.json() == {"application": first, "created": False}

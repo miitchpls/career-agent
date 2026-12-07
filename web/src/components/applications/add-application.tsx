@@ -123,8 +123,9 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
   const save = async (a: Omit<NewApplication, "status">) => {
     setError(null)
     try {
+      // Another day than today: that day, at the time of day now. Today: the server's now.
       const now = new Date()
-      const at = onDay(since, now, undefined, now).toISOString()
+      const at = since.toDateString() === now.toDateString() ? undefined : onDay(since, now, undefined, now).toISOString()
       const { application, created } = await add.mutateAsync({ ...a, status, at })
       if (created) {
         toast(t.added, { description: application.title })
