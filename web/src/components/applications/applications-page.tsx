@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 import { AddApplication } from "@/components/applications/add-application"
+import { ExportApplications } from "@/components/applications/export-applications"
 import { PeriodSelect } from "@/components/applications/filter-bar"
 import { FlowChart } from "@/components/applications/flow-chart"
 import { History } from "@/components/applications/history"
@@ -79,7 +80,7 @@ export function ApplicationsPage({
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 pb-16">
-      <div className="flex items-center justify-between gap-3 pt-10 pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-10 pb-6">
         <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
         <div className="flex items-center gap-2">
           <PeriodSelect
@@ -89,6 +90,7 @@ export function ApplicationsPage({
               setPick(null) // a node or band of the old period may not exist in the new one
             }}
           />
+          {all.length > 0 && <ExportApplications apps={all} period={period} q={filters.q} />}
           <AddApplication
             onAdded={(id) => {
               // Show it: no filter hiding it (a duplicate may be older than the period), its

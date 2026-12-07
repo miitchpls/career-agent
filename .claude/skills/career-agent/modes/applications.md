@@ -70,6 +70,27 @@ message).
 
 `DELETE /api/applications/<id>` removes one with its history and notes: ask first.
 
+## Export them
+
+When the user asks for a file of their applications (for the employment office, a spreadsheet):
+
+```bash
+uv run career-agent api POST /api/applications/export @/tmp/export.json --out applications.xlsx --lang <lang>
+```
+
+```json
+{"columns": ["sent", "company", "title", "location", "site", "url", "status", "status_at"], "format": "xlsx", "from": "2026-11-01", "to": "2026-11-30", "tz": "Europe/Rome"}
+```
+
+- `columns`, in the file's order: `sent`, `company`, `title`, `location`, `site`, `url`, `status`, `status_at`,
+  `score`, `cv`, `notes`, `posting` (the posting's text, long). The example is the set for proof of the job search.
+- `from` and `to`: the days sent, both included, in the user's time zone `tz`; leave either out for no bound.
+- `statuses`: the current statuses to include; every one but `saved` when missing. `q`: only those whose position,
+  company or place matches. `history: true` adds a sheet with every status (Excel only). `format: "csv"` for CSV.
+- The headers and statuses are in `--lang`. A 404 means no application matches: say so with the dates used.
+
+Give the path of the file saved. The UI does the same from **Export** on the applications page.
+
 ## Preparing
 
 Before an interview, read the application's `posting` copy and its score (`GET "/api/jobs/score?url=<encoded>"`)

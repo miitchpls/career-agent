@@ -1,3 +1,4 @@
+import type { ExportRequest } from "@/lib/application-export"
 import type { Application, AppStatus, NewApplication } from "@/lib/applications"
 import type { Hidden, Posting } from "@/lib/sankey"
 import { getLocale, msgs } from "@/lib/i18n"
@@ -352,6 +353,33 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+/** The name in a Content-Disposition header: the exact UTF-8 one when given, else the plain one. */
+export function attachmentName(header: string | null): string | null {
+  const exact = /filename\*=UTF-8''([^;]+)/i.exec(header ?? "")?.[1]
+  if (exact) {
+    try {
+      return decodeURIComponent(exact)
+    } catch {
+      // a malformed name: fall back to the plain one
+    }
+  }
+  return /filename="([^"]+)"/.exec(header ?? "")?.[1] ?? null
+}
+
+/** A file the server makes from a JSON body, and the name it gives it. */
+async function download(path: string, body: unknown, fallback: string): Promise<{ blob: Blob; filename: string }> {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept-Language": getLocale() },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const detail = (await res.json().catch(() => null))?.detail
+    throw new Error(typeof detail === "string" ? detail : msgs().common.invalidRequest)
+  }
+  return { blob: await res.blob(), filename: attachmentName(res.headers.get("content-disposition")) ?? fallback }
+}
+
 /** What a conversation is about: a saved posting, or an application (its posting's once saved). */
 export type ChatTarget = { url: string } | { application: number }
 
@@ -534,6 +562,8 @@ export const api = {
     moveEvent: (id: number, event: number, at: string) =>
       request<Application>(`/api/applications/${id}/events/${event}`, { method: "PATCH", body: JSON.stringify({ at }) }),
     remove: (id: number) => del<{ ok: true }>(`/api/applications/${id}`),
+    /** The applications asked for as an Excel or CSV file, and the name the server gives it. */
+    export: (body: ExportRequest) => download("/api/applications/export", body, "export.xlsx"),
   },
   /** The conversation about a posting: a saved one by its link, or an application's. */
   chat: {
@@ -592,19 +622,7 @@ export const api = {
     settings: (url: string) => request<CvOverrides>(`/api/jobs/cv/settings?url=${encodeURIComponent(url)}`),
     saveSettings: (url: string, settings: CvOverrides) => put<CvOverrides>("/api/jobs/cv/settings", { url, settings }),
     /** The PDF file and the name the server gives it. */
-    pdf: async (body: CvPdfRequest): Promise<{ blob: Blob; filename: string }> => {
-      const res = await fetch("/api/jobs/cv/pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept-Language": getLocale() },
-        body: JSON.stringify(body),
-      })
-      if (!res.ok) {
-        const detail = (await res.json().catch(() => null))?.detail
-        throw new Error(typeof detail === "string" ? detail : msgs().common.invalidRequest)
-      }
-      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1]
-      return { blob: await res.blob(), filename: name ?? "CV.pdf" }
-    },
+    pdf: (body: CvPdfRequest) => download("/api/jobs/cv/pdf", body, "CV.pdf"),
   },
   profile: {
     get: () => request<ProfileState>("/api/profile"),

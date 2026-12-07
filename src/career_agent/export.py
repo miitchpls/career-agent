@@ -1,0 +1,297 @@
+"""The applications as a file: Excel or CSV, the columns and the order the user picks.
+
+Which applications: those sent within the dates (the day it was sent, in the user's time zone;
+one not sent yet counts from when it was added), whose current status is among those asked, and,
+with a search, whose position, company or place has every word of it. The page shows the same
+count and preview from the same rules (web/src/lib/application-export.ts).
+"""
+
+import csv
+import io
+import re
+import unicodedata
+from datetime import UTC, date, datetime
+from typing import Literal, get_args
+from urllib.parse import quote
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font
+from openpyxl.utils import get_column_letter
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from . import applications
+from .i18n import LOCALE, t
+
+Column = Literal[
+    "sent", "company", "title", "location", "site", "url", "status", "status_at", "score", "cv", "notes",
+    "posting",
+]  # fmt: skip
+COLUMNS: tuple[Column, ...] = get_args(Column)
+DATES: set[Column] = {"sent", "status_at"}
+
+# Applications not sent yet are left out unless asked for.
+SENT: list[applications.Status] = [
+    s for s in get_args(applications.Status) if s != "saved"
+]
+
+# Excel holds at most this many characters in a cell.
+_CELL_MAX = 32_767
+# The list separator Excel expects from a CSV where the decimal separator is a comma.
+_COMMA_DECIMALS = {"it", "de", "es", "fr", "pt", "nl", "ru", "tr", "id"}
+# How a date shows in Excel, per language (its own cells, not the system's).
+_DATE_FORMATS = {
+    "en": "dd/mm/yyyy",
+    "it": "dd/mm/yyyy",
+    "es": "dd/mm/yyyy",
+    "fr": "dd/mm/yyyy",
+    "pt": "dd/mm/yyyy",
+    "id": "dd/mm/yyyy",
+    "de": "dd.mm.yyyy",
+    "ru": "dd.mm.yyyy",
+    "tr": "dd.mm.yyyy",
+    "nl": "dd-mm-yyyy",
+}
+_WIDTH = {"notes": 50, "posting": 60, "url": 40}
+
+
+class ExportRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    columns: list[Column] = Field(min_length=1, max_length=len(COLUMNS))
+    format: Literal["xlsx", "csv"] = "xlsx"
+    since: date | None = Field(
+        None, alias="from"
+    )  # first day, included; none: since ever
+    until: date | None = Field(
+        None, alias="to"
+    )  # last day, included; none: up to today
+    tz: str = "UTC"  # the user's time zone (IANA), for which day a date falls on
+    statuses: list[applications.Status] = Field(default_factory=lambda: list(SENT))
+    q: str = Field("", max_length=300)
+    history: bool = False  # Excel only: a second sheet with every status, one row each
+
+    @field_validator("columns")
+    @classmethod
+    def _unique(cls, v: list[Column]) -> list[Column]:
+        if len(set(v)) != len(v):
+            raise ValueError("a column is repeated")
+        return v
+
+    @field_validator("tz")
+    @classmethod
+    def _zone(cls, v: str) -> str:
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as e:
+            raise ValueError("unknown time zone") from e
+        return v
+
+
+class EmptyExport(Exception):
+    """No application matches."""
+
+
+def _fold(s: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)
+    ).lower()
+
+
+def matches(app: dict, q: str) -> bool:
+    """Every word of the search in the title, company or place (any order, accents aside)."""
+    hay = _fold(f"{app['title']} {app['company']} {app['location']}")
+    return all(w in hay for w in _fold(q).split())
+
+
+def sent_at(app: dict) -> str:
+    """When it was sent; for one not sent yet, when it was added."""
+    events = app["events"]
+    return next((e["at"] for e in events if e["status"] == "applied"), events[0]["at"])
+
+
+def _local(iso: str, zone: ZoneInfo) -> datetime:
+    at = datetime.fromisoformat(iso)
+    return (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(zone)
+
+
+def select(req: ExportRequest) -> list[dict]:
+    """The applications asked for, oldest sent first."""
+    zone = ZoneInfo(req.tz)
+    wanted = set(req.statuses)
+    out = []
+    for a in applications.all_():
+        day = _local(sent_at(a), zone).date()
+        if req.since and day < req.since or req.until and day > req.until:
+            continue
+        if a["events"][-1]["status"] not in wanted or not matches(a, req.q):
+            continue
+        out.append(a)
+    return sorted(out, key=lambda a: (sent_at(a), a["id"]))
+
+
+def _site(app: dict) -> str:
+    return {"linkedin": "LinkedIn", "indeed": "Indeed"}.get(
+        app["site"], t("export_site_other")
+    )
+
+
+def _value(app: dict, col: Column, zone: ZoneInfo):
+    """A cell: a date for the dates, a number for the score, text otherwise."""
+    last = app["events"][-1]
+    match col:
+        case "sent":
+            return _local(sent_at(app), zone).date()
+        case "status_at":
+            return _local(last["at"], zone).date()
+        case "status":
+            return t(f"export_status_{last['status']}")
+        case "site":
+            return _site(app)
+        case "score":
+            return app["score"]["value"] if app["score"] else None
+        case "posting":
+            return app["posting"]["description"] if app["posting"] else ""
+        case "cv":
+            return app["cv"] or ""
+        case _:
+            return app[col] or ""
+
+
+def _text_cell(v: str) -> str:
+    """Text as the spreadsheet must show it, never as a formula it would run."""
+    if v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        v = "'" + v
+    return v[:_CELL_MAX]
+
+
+def _csv(req: ExportRequest, apps: list[dict]) -> bytes:
+    zone = ZoneInfo(req.tz)
+    buf = io.StringIO()
+    sep = ";" if LOCALE.get() in _COMMA_DECIMALS else ","
+    w = csv.writer(buf, delimiter=sep, lineterminator="\r\n")
+    w.writerow([t(f"export_col_{c}") for c in req.columns])
+    for a in apps:
+        row = []
+        for c in req.columns:
+            v = _value(a, c, zone)
+            if v is None:
+                row.append("")
+            elif isinstance(v, date):
+                row.append(v.isoformat())
+            elif isinstance(v, str):
+                row.append(_text_cell(v))
+            else:
+                row.append(v)
+        w.writerow(row)
+    # The byte order mark tells Excel the file is UTF-8, accents and all.
+    return ("﻿" + buf.getvalue()).encode("utf-8")
+
+
+def _sheet_title(text: str) -> str:
+    return re.sub(r"[\[\]:*?/\\]", " ", text)[:31] or "Sheet"
+
+
+def _write(
+    ws, header: list[str], rows: list[list], widths: list[int], fmt: str
+) -> None:
+    ws.append(header)
+    for cell in ws[1]:
+        cell.font = Font(bold=True)
+    for r in rows:
+        ws.append([None] * len(header))
+        for i, v in enumerate(r, start=1):
+            cell = ws.cell(row=ws.max_row, column=i)
+            if isinstance(v, str):
+                cell.value = v[:_CELL_MAX]
+                cell.data_type = "s"  # "=..." stays text, never a formula
+            else:
+                cell.value = v
+                if isinstance(v, date):
+                    cell.number_format = fmt
+    for i, width in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = width
+    ws.freeze_panes = "A2"
+    if rows:
+        ws.auto_filter.ref = ws.dimensions
+
+
+def _xlsx(req: ExportRequest, apps: list[dict]) -> bytes:
+    zone = ZoneInfo(req.tz)
+    fmt = _DATE_FORMATS.get(LOCALE.get(), "yyyy-mm-dd")
+    wb = Workbook()
+    ws = wb.active
+    ws.title = _sheet_title(t("export_sheet_applications"))
+    header = [t(f"export_col_{c}") for c in req.columns]
+    rows = [[_value(a, c, zone) for c in req.columns] for a in apps]
+
+    def width(i: int, c: Column) -> int:
+        if c in DATES:
+            return 12
+        longest = max([len(header[i])] + [len(str(r[i] or "")) for r in rows])
+        return min(max(longest + 2, 8), _WIDTH.get(c, 36))
+
+    _write(ws, header, rows, [width(i, c) for i, c in enumerate(req.columns)], fmt)
+    for r, a in enumerate(apps, start=2):
+        if "url" in req.columns and a["url"]:
+            ws.cell(row=r, column=req.columns.index("url") + 1).hyperlink = a["url"]
+        for c in ("notes", "posting"):
+            if c in req.columns:
+                cell = ws.cell(row=r, column=req.columns.index(c) + 1)
+                cell.alignment = Alignment(wrap_text=True, vertical="top")
+
+    if req.history:
+        hs = wb.create_sheet(_sheet_title(t("export_sheet_history")))
+        cols = [
+            t("export_col_date"),
+            t("export_col_company"),
+            t("export_col_title"),
+            t("export_col_status"),
+        ]
+        events = [
+            [_local(e["at"], zone).date(), a["company"], a["title"], t(f"export_status_{e['status']}")]
+            for a in apps
+            for e in a["events"]
+        ]  # fmt: skip
+        _write(hs, cols, events, [12, 28, 36, 20], fmt)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def filename(req: ExportRequest, today: date) -> str:
+    """ "candidature_2026-11-07_2026-12-07.xlsx": the dates asked, up to today when open."""
+    stem = t("export_filename")
+    until = req.until or today
+    days = (
+        f"{req.since.isoformat()}_{until.isoformat()}"
+        if req.since
+        else until.isoformat()
+    )
+    return f"{stem}_{days}.{req.format}"
+
+
+def content_disposition(name: str) -> str:
+    """The file's name for any browser: plain ASCII, and the exact one in UTF-8 (RFC 6266)."""
+    ascii_name = (
+        name.encode("ascii", "ignore").decode() or f"export.{name.rsplit('.', 1)[-1]}"
+    )
+    if ascii_name.startswith("_"):
+        ascii_name = "export" + ascii_name
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
+
+
+def build(req: ExportRequest) -> tuple[bytes, str, str]:
+    """The file, its name and its media type."""
+    apps = select(req)
+    if not apps:
+        raise EmptyExport
+    today = datetime.now(ZoneInfo(req.tz)).date()
+    if req.format == "csv":
+        return _csv(req, apps), filename(req, today), "text/csv; charset=utf-8"
+    return (
+        _xlsx(req, apps),
+        filename(req, today),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )

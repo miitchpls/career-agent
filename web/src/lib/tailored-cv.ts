@@ -10,6 +10,7 @@ import { resolveCv, useCvPrefs, type ResolvedCv } from "@/lib/cv-prefs"
 import { msgs } from "@/lib/i18n"
 import { hasProfile, useProfile } from "@/lib/profile"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
+import { saveFile } from "@/lib/utils"
 
 const key = (url: string) => ["job-cv", url]
 
@@ -64,16 +65,7 @@ export function useCanTailor(job: Pick<Job, "description">): boolean {
 export function useDownloadCv() {
   return useMutation({
     mutationFn: api.cv.pdf,
-    onSuccess: ({ blob, filename }) => {
-      const href = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = href
-      a.download = filename
-      document.body.append(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(href), 10_000)
-    },
+    onSuccess: ({ blob, filename }) => saveFile(blob, filename),
     onError: (e) => toast.error(msgs().cv.pdfFailed, { description: e.message }),
   })
 }

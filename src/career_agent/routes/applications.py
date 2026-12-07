@@ -1,8 +1,8 @@
 """Applications: the postings followed or applied to."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
-from .. import applications, db, job_link
+from .. import applications, db, export, job_link
 from ..i18n import t
 from ..workers import chatter
 
@@ -20,6 +20,20 @@ def applications_selection():
     """The selection before applying: the postings opened (when, first scored when, the latest
     decision) and the ones hidden (when). Joined with the applications by the page."""
     return db.selection()
+
+
+@router.post("/api/applications/export")
+def applications_export(body: export.ExportRequest):
+    """The applications asked for as an Excel or CSV file, with the columns in the order given."""
+    try:
+        data, name, media = export.build(body)
+    except export.EmptyExport as e:
+        raise HTTPException(404, t("export_empty")) from e
+    return Response(
+        data,
+        media_type=media,
+        headers={"Content-Disposition": export.content_disposition(name)},
+    )
 
 
 @router.post("/api/applications")
