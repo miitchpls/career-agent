@@ -52,7 +52,9 @@ or a bookmark return to it, on the same tab:
 A LinkedIn or Indeed posting has the same id on both pages: its board and the board's own id. An application
 with no such link uses its number (`/applications/app-12`). Opening a sheet adds a history entry and closing it
 steps back; changing tab or switching to another posting replaces the entry. A posting address that isn't among
-the saved postings offers to read it from the board or to paste its text. The old `?view=` addresses still work.
+the saved postings offers to read it from the board or to paste its text. A posting opened from a link takes its
+address at once, from the link's own id, so one that can't be read stays there. The old `?view=` addresses still
+work.
 
 A fit score, a CV or a chat answer goes on with its sheet closed or on another tab: the app keeps following it,
 and when it ends (ready or failed; not a stop or a cancel) a toast names the posting with an **Open** button back

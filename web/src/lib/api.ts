@@ -344,6 +344,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       "Accept-Language": getLocale(),
       ...init?.headers,
     },
+  }).catch((e: unknown) => {
+    // No answer at all ("Failed to fetch"): the server is off. A cancelled request stays one.
+    if (e instanceof DOMException && e.name === "AbortError") throw e
+    throw new Error(msgs().common.serverDown)
   })
   const body = await res.json().catch(() => null)
   if (!res.ok) {
@@ -372,6 +376,8 @@ async function download(path: string, body: unknown, fallback: string): Promise<
     method: "POST",
     headers: { "Content-Type": "application/json", "Accept-Language": getLocale() },
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw new Error(msgs().common.serverDown)
   })
   if (!res.ok) {
     const detail = (await res.json().catch(() => null))?.detail

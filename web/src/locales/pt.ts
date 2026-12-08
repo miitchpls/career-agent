@@ -17,6 +17,7 @@ export const pt: Messages = {
     or: "ou",
     previewOnly: "É uma prévia da interface.",
     invalidRequest: "Solicitação inválida",
+    serverDown: "O servidor da app não responde: está a correr?",
   },
 
   modes: { onsite: "Presencial", hybrid: "Híbrido", remote: "Remoto", unknown: "Não informado" },

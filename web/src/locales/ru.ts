@@ -26,6 +26,7 @@ export const ru: Messages = {
     or: "или",
     previewOnly: "Это предварительный вид интерфейса.",
     invalidRequest: "Неверный запрос",
+    serverDown: "Сервер приложения не отвечает: он запущен?",
   },
 
   modes: { onsite: "В офисе", hybrid: "Гибрид", remote: "Удалённо", unknown: "Не указано" },

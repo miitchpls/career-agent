@@ -17,6 +17,7 @@ export const ko: Messages = {
     or: "또는",
     previewOnly: "인터페이스 미리보기입니다.",
     invalidRequest: "잘못된 요청",
+    serverDown: "앱 서버가 응답하지 않습니다. 실행 중인가요?",
   },
 
   modes: { onsite: "사무실 근무", hybrid: "하이브리드", remote: "원격 근무", unknown: "명시되지 않음" },

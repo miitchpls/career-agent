@@ -15,6 +15,7 @@ export const zh: Messages = {
     or: "或",
     previewOnly: "这是界面预览。",
     invalidRequest: "无效请求",
+    serverDown: "应用的服务器没有响应：它在运行吗？",
   },
 
   modes: { onsite: "坐班", hybrid: "混合办公", remote: "远程", unknown: "未注明" },

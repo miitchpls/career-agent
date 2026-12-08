@@ -332,12 +332,19 @@ export default function App() {
     go({ page: "jobs", item, tab }, { replace: !!jobItem, keepBack: !!jobItem })
   /** A row of the list: one already opened shows at once; another is read first (that's what stores it). */
   const openRow = (job: Job) => (job.opened ? showJob(job) : void openLink(job.url, job.site))
-  const showJob = (job: Job) => {
-    const item = postingItem(job.url)
-    if (!item) return
+  /** Fills the sheet at the posting's address with it. */
+  const fillSheet = (job: Job, item: string) => {
+    // The address may have been set before the posting was read: drop the lookup it started,
+    // which found nothing yet and would land after this.
+    void client.cancelQueries({ queryKey: jobKey(item) })
     client.setQueryData(jobKey(item), { job })
     linkRun.current++
     setPending(null)
+  }
+  const showJob = (job: Job) => {
+    const item = postingItem(job.url)
+    if (!item) return
+    fillSheet(job, item)
     openJobItem(item, jobItem === item ? jobTab : "posting")
   }
   const closeSheet = () => {
@@ -349,11 +356,17 @@ export default function App() {
     const run = ++linkRun.current
     // Shown over the posting open now, which the new one then replaces in the history.
     setPending({ url, site, error: null })
+    // The posting's address at once, from the link's own id: a failed read stays there, to
+    // retry, paste the text or come back to.
+    const item = postingItem(url)
+    if (item && jobItem !== item) openJobItem(item)
     try {
       const { job, known } = await api.openLink(url, filters.cur)
       if (run !== linkRun.current) return
       if (!known) void client.invalidateQueries({ queryKey: ["jobs"] })
-      showJob(job)
+      // Already at its address: no second history entry.
+      if (item && postingItem(job.url) === item) fillSheet(job, item)
+      else showJob(job)
     } catch (e) {
       if (run === linkRun.current) setPending({ url, site, error: (e as Error).message })
     }
@@ -373,8 +386,10 @@ export default function App() {
   // An address with a posting id: loading, or not among the saved ones (then it can be read
   // from the board, or pasted, as from a link).
   const board = jobItem ? postingUrl(jobItem) : null
+  // A link being read, or that failed, shows at its own address only: back leaves it.
+  const shownPending = pending && postingItem(pending.url) === jobItem ? pending : null
   const sheetPending: PendingJob | null =
-    pending ??
+    shownPending ??
     (board && jobQuery.isPending
       ? { url: board.url, site: board.site, error: null }
       : board && !jobQuery.data
@@ -595,7 +610,7 @@ export default function App() {
       )}
 
       <JobSheet
-        job={(route.page === "jobs" && !pending) || viewedItem ? (jobQuery.data ?? null) : null}
+        job={(route.page === "jobs" && !shownPending) || viewedItem ? (jobQuery.data ?? null) : null}
         pending={route.page === "jobs" || viewedItem ? sheetPending : null}
         query={submitted && !view ? query : null}
         listed={!!jobQuery.data && !!listedFeed.data?.items.some((i) => i.url === jobQuery.data?.url && i.unmet?.length)}

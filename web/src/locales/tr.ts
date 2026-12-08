@@ -15,6 +15,7 @@ export const tr: Messages = {
     or: "veya",
     previewOnly: "Bu, arayüzün bir önizlemesi.",
     invalidRequest: "Geçersiz istek",
+    serverDown: "Uygulamanın sunucusu yanıt vermiyor: çalışıyor mu?",
   },
 
   modes: { onsite: "Ofiste", hybrid: "Hibrit", remote: "Uzaktan", unknown: "Belirtilmemiş" },

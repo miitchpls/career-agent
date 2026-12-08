@@ -15,6 +15,7 @@ export const id: Messages = {
     or: "atau",
     previewOnly: "Ini pratinjau antarmuka.",
     invalidRequest: "Permintaan tidak valid",
+    serverDown: "Server aplikasi tidak menjawab: apakah sedang berjalan?",
   },
 
   modes: { onsite: "Di kantor", hybrid: "Hibrida", remote: "Jarak jauh", unknown: "Tidak disebutkan" },

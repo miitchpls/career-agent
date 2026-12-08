@@ -17,6 +17,7 @@ export const nl: Messages = {
     or: "of",
     previewOnly: "Dit is een voorbeeld van de interface.",
     invalidRequest: "Ongeldig verzoek",
+    serverDown: "De server van de app antwoordt niet: draait hij?",
   },
 
   modes: { onsite: "Op locatie", hybrid: "Hybride", remote: "Op afstand", unknown: "Niet vermeld" },

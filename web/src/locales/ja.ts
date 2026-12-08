@@ -15,6 +15,7 @@ export const ja: Messages = {
     or: "または",
     previewOnly: "これは画面のプレビューです。",
     invalidRequest: "無効なリクエスト",
+    serverDown: "アプリのサーバーが応答しません。起動していますか？",
   },
 
   modes: { onsite: "出社", hybrid: "ハイブリッド", remote: "リモート", unknown: "記載なし" },

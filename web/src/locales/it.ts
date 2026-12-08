@@ -19,6 +19,7 @@ export const it = {
     or: "o",
     previewOnly: "È un'anteprima dell'interfaccia.",
     invalidRequest: "Richiesta non valida",
+    serverDown: "Il server dell'app non risponde: è acceso?",
   },
 
   modes: { onsite: "In sede", hybrid: "Ibrido", remote: "Remoto", unknown: "Non specificata" },
