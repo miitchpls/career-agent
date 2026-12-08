@@ -102,7 +102,7 @@ export function CvSettings({
           // Picking the default's value is the default: nothing left to override.
           onValueChange={(v) => set({ [key]: v === defaults[key] ? null : v })}
         >
-          <SelectTrigger size="sm" className="h-7 w-full text-xs" aria-label={label}>
+          <SelectTrigger size="sm" className={VALUE} aria-label={label}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
@@ -128,7 +128,7 @@ export function CvSettings({
       }}
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="end" className="w-[23rem] gap-0 p-0">
+      <PopoverContent align="end" className="w-[25rem] max-w-[calc(100vw-1rem)] gap-0 p-0">
         <div className="space-y-1 border-b px-4 py-3">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-medium">{t.title}</h3>
@@ -269,7 +269,7 @@ function FooterRow({
           const want = v === "on"
           onChange(want === byDefault ? null : want)
         }}>
-        <SelectTrigger size="sm" className="h-7 w-full text-xs" aria-label={label}>
+        <SelectTrigger size="sm" className={VALUE} aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">
@@ -284,6 +284,10 @@ function FooterRow({
     </SettingRow>
   )
 }
+
+// A value too long for its row ends in an ellipsis, so every row keeps the same width.
+const VALUE =
+  "h-7 w-full min-w-0 text-xs *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate"
 
 function SettingRow({
   label,
@@ -300,7 +304,7 @@ function SettingRow({
   children: React.ReactNode
 }) {
   return (
-    <div className="grid grid-cols-[7.5rem_1fr_1.5rem] items-center gap-2">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)_1.5rem] items-center gap-2">
       <span className={cn("flex items-center gap-1.5 truncate text-xs", changed ? "text-foreground" : "text-muted-foreground")}>
         {changed && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden />}
         {label}
