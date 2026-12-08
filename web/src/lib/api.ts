@@ -242,6 +242,9 @@ export const LOCKED_SECTIONS = ["headline", "summary", "experience", "projects",
 export type LockedSection = (typeof LOCKED_SECTIONS)[number]
 
 /** How tailored CVs are written: `/api/cv/preferences`. */
+export const CV_LENGTHS = ["focused", "compact", "full"] as const
+export type CvLength = (typeof CV_LENGTHS)[number]
+
 export interface CvPrefs {
   /** "job": the posting's language. */
   language: "job" | CvLanguage
@@ -252,6 +255,9 @@ export interface CvPrefs {
   /** "auto": only where CVs usually carry a photo. */
   photo: "auto" | "always" | "never"
   photoStyle: "circle" | "square"
+  /** How much of the profile a tailored CV prints: the bullets that serve the posting best,
+   * fewer of them, or everything. */
+  length: CvLength
   /** A line at the bottom of the CV (a data-processing consent, a permit); "" for none. */
   footer: string
   /** Only for postings in these countries (ISO codes, lowercase); empty: on every CV. */
@@ -270,18 +276,28 @@ export interface TailoredCvResult {
   competencies: string[]
   /** Texts rewritten or moved, highlighted in the preview. */
   marked: string[]
-  /** listed: a skill of the profile; supported: its text shows it; gap: no trace of it. */
-  keywords: { term: string; kind: "listed" | "supported" | "gap"; inCv: boolean }[]
+  /** listed: a skill of the profile; supported: its text shows it; gap: no trace of it.
+   * `evidence`: the profile's text that shows one it doesn't spell out. */
+  keywords: { term: string; kind: "listed" | "supported" | "gap"; inCv: boolean; evidence?: string | null }[]
   /** % of the keywords the CV contains. */
   coverage: number | null
   /** What the AI says it changed, in the UI's language. */
   changes: string[]
   /** What the server's checks undid: `terms` triggered it, `text` is the AI's version. */
   warnings: {
-    kind: "bullet_restored" | "project_restored" | "summary_trimmed" | "summary_kept" | "headline_kept" | "competency_dropped"
+    kind:
+      | "bullet_restored"
+      | "context_restored"
+      | "project_restored"
+      | "summary_trimmed"
+      | "summary_kept"
+      | "headline_kept"
+      | "competency_dropped"
     terms: string[]
     text: string
   }[]
+  /** What the profile holds and this CV doesn't print (absent on CVs from before). */
+  omitted?: { bullets: { role: string; company: string; text: string }[]; projects: string[]; skills: string[] }
 }
 
 export interface TailoredCv {
@@ -311,6 +327,7 @@ export interface CvOverrides {
   format: CvPrefs["format"] | null
   style: CvPrefs["style"] | null
   photo: CvPrefs["photo"] | null
+  length: CvLength | null
   /** Whether this posting's CV ends with the footer, wherever the posting is. */
   footer: boolean | null
   locked: LockedSection[] | null

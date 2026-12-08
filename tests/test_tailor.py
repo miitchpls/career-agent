@@ -83,6 +83,7 @@ def answer(**kw):
             "Python",
             "event-driven",
         ],
+        "evidence": [],
         "headline": "Backend Engineer · Go, Kafka",
         "summary": "Backend engineer with 5 years on event-driven Python services. Ships fast.",
         "competencies": ["Event-driven services", "REST APIs"],
@@ -102,6 +103,8 @@ def answer(**kw):
             {"category": "Backend", "names": ["Go", "Kafka"]},
             {"category": "Languages", "names": ["Python"]},
         ],
+        "skill_labels": [],
+        "languages": [],
         "changes": ["Moved the Kafka bullet first."],
     }
     return base | kw
@@ -599,3 +602,412 @@ def test_a_postings_footer_setting_overrides_the_countries():
     assert CvOverrides(footer=True).apply(prefs).footer_countries == []  # here too
     assert CvOverrides(footer=False).apply(prefs).footer == ""
     assert CvOverrides().apply(prefs) == prefs
+
+
+def test_a_postings_length_replaces_the_default_for_that_posting():
+    from career_agent.profile import CvOverrides
+
+    assert CvPrefs().length == "focused"
+    assert CvOverrides(length="full").apply(CvPrefs()).length == "full"
+    assert CvOverrides().apply(CvPrefs(length="compact")).length == "compact"
+
+
+# --- Length, evidence, labels ------------------------------------------------------------------
+
+LONG = {
+    **PROFILE,
+    "experiences": [
+        {
+            "id": "x1",
+            "role": "Senior Backend Engineer",
+            "company": "Lumen",
+            "context": "A payments scale-up.",
+            "bullets": [f"Did thing number {i}." for i in range(8)],
+        },
+        {
+            "id": "x2",
+            "role": "Developer",
+            "company": "Borgo",
+            "bullets": [f"Made piece {i}." for i in range(5)],
+        },
+        {
+            "id": "x3",
+            "role": "Intern",
+            "company": "Corte",
+            "bullets": [f"Helped with task {i}." for i in range(4)],
+        },
+    ],
+    "projects": [
+        {"id": f"q{i}", "name": f"proj{i}", "description": f"Project {i}."}
+        for i in range(5)
+    ],
+}
+
+
+def _ranked(**kw):
+    """The AI ranks the first role's bullets backwards and lists five projects."""
+    return answer(
+        experiences=[
+            {
+                "id": "e1",
+                "context": "A payments scale-up.",
+                "bullets": [
+                    {"index": i, "text": f"Did thing number {i}."}
+                    for i in reversed(range(8))
+                ],
+            }
+        ],
+        projects=[
+            {"id": f"p{i}", "description": f"Project {i - 1}."} for i in range(1, 6)
+        ],
+        **kw,
+    )
+
+
+def test_a_focused_cv_prints_the_best_bullets_of_each_role_and_lists_the_rest():
+    r = result(_ranked(), profile=LONG)
+    e1, e2, e3 = r.profile["experiences"]
+    # The AI's first six of the latest role, the profile's first four and three of the others.
+    assert e1["bullets"] == [f"Did thing number {i}." for i in (7, 6, 5, 4, 3, 2)]
+    assert e2["bullets"] == [f"Made piece {i}." for i in range(4)]
+    assert e3["bullets"] == [f"Helped with task {i}." for i in range(3)]
+    assert [(b.company, b.text) for b in r.omitted.bullets] == [
+        ("Lumen", "Did thing number 1."),
+        ("Lumen", "Did thing number 0."),
+        ("Borgo", "Made piece 4."),
+        ("Corte", "Helped with task 3."),
+    ]
+    # Three projects, the others named.
+    assert [x["name"] for x in r.profile["projects"]] == ["proj0", "proj1", "proj2"]
+    assert r.omitted.projects == ["proj3", "proj4"]
+    # A bullet that isn't printed isn't highlighted either.
+    assert "Did thing number 0." not in r.marked
+
+
+def test_compact_prints_fewer_and_full_prints_everything():
+    r = result(_ranked(), CvPrefs(length="compact"), profile=LONG)
+    assert [len(e["bullets"]) for e in r.profile["experiences"]] == [4, 3, 2]
+    assert len(r.profile["projects"]) == 2
+    r = result(_ranked(), CvPrefs(length="full"), profile=LONG)
+    assert [len(e["bullets"]) for e in r.profile["experiences"]] == [8, 5, 4]
+    assert len(r.profile["projects"]) == 4 and r.omitted.bullets == []
+    # A locked experience is copied whole, whatever the length.
+    r = result(_ranked(), CvPrefs(locked=["experience"]), profile=LONG)
+    assert [len(e["bullets"]) for e in r.profile["experiences"]] == [8, 5, 4]
+    assert r.omitted.bullets == []
+
+
+def test_the_ai_is_told_how_many_bullets_each_role_prints():
+    p = Profile.model_validate(LONG)
+    prompt = tailor.user_prompt(JOB, p, CvPrefs(), "en", None)
+    assert '"print": 6' in prompt and '"print": 4' in prompt and '"print": 3' in prompt
+    assert '"length": "focused"' in prompt
+    assert '"print"' not in tailor.user_prompt(
+        JOB, p, CvPrefs(length="full"), "en", None
+    )
+    # A role with no more bullets than it prints says nothing.
+    short = Profile.model_validate(PROFILE)
+    assert '"print"' not in tailor.user_prompt(JOB, short, CvPrefs(), "en", None)
+    assert "up to 3 projects" in tailor.system_prompt("en", "en", "focused")
+    assert "up to 4 projects" in tailor.system_prompt("en", "en", "full")
+    assert "every skill of the profile" in tailor.system_prompt("en", "en", "full")
+
+
+def test_a_long_project_description_loses_its_last_sentences_never_half_of_one():
+    long = "Built the booking flow. " + "It also does a lot of other things. " * 12
+    profile = {
+        **PROFILE,
+        "projects": [{"id": "q1", "name": "pgqueue", "description": long.strip()}],
+    }
+    r = result(
+        answer(projects=[{"id": "p1", "description": long.strip()}]), profile=profile
+    )
+    text = r.profile["projects"][0]["description"]
+    assert (
+        len(text) <= 300 and text.endswith(".") and text.startswith("Built the booking")
+    )
+    assert text in r.marked
+    # One sentence longer than the limit stays whole.
+    one = "Built " + "a very long thing and " * 20 + "more."
+    profile["projects"][0]["description"] = one
+    r = result(answer(projects=[{"id": "p1", "description": one}]), profile=profile)
+    assert r.profile["projects"][0]["description"] == one
+    # Full keeps the text as it is.
+    profile["projects"][0]["description"] = long.strip()
+    r = result(
+        answer(projects=[{"id": "p1", "description": long.strip()}]),
+        CvPrefs(length="full"),
+        profile=profile,
+    )
+    assert r.profile["projects"][0]["description"] == long.strip()
+
+
+SKILLED = {
+    **PROFILE,
+    "skills": [
+        {"name": n}
+        for n in [
+            "Python",
+            "Go",
+            "Kafka",
+            "PostgreSQL",
+            "Bash",
+            "Shell",
+            "Jira",
+            "Figma",
+            "REST APIs",
+        ]
+    ],
+}
+
+
+def test_skills_the_ai_leaves_out_are_left_out_unless_the_posting_wants_them():
+    raw = answer(
+        keywords=["Go", "Kafka", "Python", "REST APIs"],
+        skills=[
+            {
+                "category": "Backend",
+                "names": ["Go", "Kafka", "PostgreSQL", "Bash", "Jira", "Figma"],
+            }
+        ],
+    )
+    r = result(raw, profile=SKILLED)
+    names = [x["name"] for x in r.profile["skills"]]
+    # Python and REST APIs are in the posting: back in. Shell isn't: left out and listed.
+    assert set(names) == {
+        "Go",
+        "Kafka",
+        "PostgreSQL",
+        "Bash",
+        "Jira",
+        "Figma",
+        "Python",
+        "REST APIs",
+    }
+    assert r.omitted.skills == ["Shell"]
+    # Full: none is lost.
+    r = result(raw, CvPrefs(length="full"), profile=SKILLED)
+    assert len(r.profile["skills"]) == 9 and r.omitted.skills == []
+    # An answer that keeps almost nothing didn't go through them: all stay.
+    few = answer(skills=[{"category": "Backend", "names": ["Go", "Kafka"]}])
+    r = result(few, profile=SKILLED)
+    assert len(r.profile["skills"]) == 9 and r.omitted.skills == []
+
+
+EVIDENCE_JOB = {
+    **JOB,
+    "description": JOB["description"]
+    + "\nYou write unit tests and know relational databases. Kotlin is a plus.",
+}
+
+
+def _evidenced(evidence, **kw):
+    p = Profile.model_validate(
+        {
+            **PROFILE,
+            "skills": [*PROFILE["skills"], {"name": "Test-driven development (TDD)"}],
+        }
+    )
+    raw = answer(
+        keywords=["unit tests", "relational databases", "Kotlin", "Go"],
+        evidence=evidence,
+        **kw,
+    )
+    return to_result(raw, EVIDENCE_JOB, p, CvPrefs(), "en")
+
+
+def test_a_keyword_of_common_words_is_backed_by_a_quote_of_the_profile():
+    r = _evidenced(
+        [
+            {"keyword": "unit tests", "quote": "Test-driven development (TDD)"},
+            # Not what the profile says: no evidence.
+            {"keyword": "relational databases", "quote": "Ten years of Oracle and DB2"},
+            # A name is held or it isn't, whatever is quoted.
+            {"keyword": "Kotlin", "quote": "Wrote Go tools."},
+            # Already a skill: nothing to back.
+            {"keyword": "Go", "quote": "Wrote Go tools."},
+        ],
+        competencies=["Unit tests and TDD", "Relational databases", "Kotlin services"],
+    )
+    by = {k.term: k for k in r.keywords}
+    assert by["unit tests"].kind == "supported"
+    assert by["unit tests"].evidence == "Test-driven development (TDD)"
+    assert (
+        by["relational databases"].kind == "gap"
+        and by["relational databases"].evidence is None
+    )
+    assert (
+        by["Kotlin"].kind == "gap"
+        and by["Go"].kind == "listed"
+        and by["Go"].evidence is None
+    )
+    # The backed keyword may enter the CV; the others still can't.
+    assert r.competencies == ["Unit tests and TDD"]
+    assert by["unit tests"].in_cv
+
+
+def test_a_word_the_posting_never_writes_in_lowercase_is_a_name():
+    from career_agent.tailor import _common_words, _concept
+
+    common = _common_words(EVIDENCE_JOB)
+    assert _concept("unit tests", common) and _concept("relational databases", common)
+    assert not _concept("Kotlin", common) and not _concept("Kubernetes", common)
+    assert not _concept("REST APIs", common)  # an acronym is a name
+    # German capitalises nouns: nothing there counts as a common word.
+    german = {
+        "title": "Entwickler",
+        "description": "Sie schreiben Unit Tests und kennen Datenbanken.",
+    }
+    assert not _concept("Datenbanken", _common_words(german))
+
+
+def test_two_spellings_of_one_word_are_the_same_word():
+    job = {
+        **JOB,
+        "description": JOB["description"].replace("REST APIs", "RESTful APIs"),
+    }
+    p = Profile.model_validate(
+        {**PROFILE, "skills": [*PROFILE["skills"], {"name": "REST APIs"}]}
+    )
+    raw = answer(keywords=["RESTful APIs"], competencies=["RESTful APIs"])
+    r = to_result(raw, job, p, CvPrefs(), "en")
+    assert [(k.term, k.kind) for k in r.keywords] == [("RESTful APIs", "listed")]
+    assert r.competencies == ["RESTful APIs"] and r.warnings == []
+
+
+ITALIAN = {
+    **PROFILE,
+    "headline": "Sviluppatore backend",
+    "summary": "Sviluppatore con 5 anni di esperienza su servizi Python per il mercato.",
+    "experiences": [
+        {
+            "id": "x1",
+            "role": "Sviluppatore",
+            "company": "Lumen",
+            "context": "Una scale-up dei pagamenti con sede a Milano.",
+            "bullets": ["Ho costruito API in Python per clienti a Milano."],
+        }
+    ],
+    "skills": [
+        {"name": "Python"},
+        {"name": "Raccolta dei requisiti"},
+        {"name": "Kafka"},
+    ],
+    "languages": [
+        {"id": "l1", "name": "Italiano", "level": "native"},
+        {"id": "l2", "name": "Inglese", "level": "full"},
+    ],
+}
+
+
+def _translated(**kw):
+    raw = answer(
+        headline="Backend Developer",
+        experiences=[
+            {
+                "id": "e1",
+                "context": kw.pop("context", "A payments scale-up based in Milan."),
+                "bullets": [
+                    {"index": 0, "text": "Built Python APIs for clients in Milan."}
+                ],
+            }
+        ],
+        skills=[
+            {
+                "category": "Skills",
+                "names": ["Python", "Raccolta dei requisiti", "Kafka"],
+            }
+        ],
+        **kw,
+    )
+    return result(raw, profile=ITALIAN, language="en")
+
+
+def test_a_translated_cv_translates_the_context_the_skill_phrases_and_the_languages():
+    r = _translated(
+        skill_labels=[
+            {"name": "Raccolta dei requisiti", "label": "Requirements gathering"},
+            # A tool keeps its name; a label that names something new is not used.
+            {"name": "Kafka", "label": "Kafka and Kubernetes"},
+            {"name": "Not a skill", "label": "Whatever"},
+        ],
+        languages=[
+            {"name": "Italiano", "label": "Italian"},
+            {"name": "Inglese", "label": "English, C2 certified 2024"},
+        ],
+    )
+    assert (
+        r.profile["experiences"][0]["context"] == "A payments scale-up based in Milan."
+    )
+    assert [x["name"] for x in r.profile["skills"]] == [
+        "Python",
+        "Requirements gathering",
+        "Kafka",
+    ]
+    # A language's name is a word or a few: nothing more rides on it.
+    assert [x["name"] for x in r.profile["languages"]] == ["Italian", "Inglese"]
+
+
+def test_a_context_that_says_more_goes_back_and_the_same_language_changes_nothing():
+    r = _translated(
+        context="A payments scale-up with 300 people, running on Kubernetes."
+    )
+    assert (
+        r.profile["experiences"][0]["context"]
+        == "Una scale-up dei pagamenti con sede a Milano."
+    )
+    (undone,) = [w for w in r.warnings if w.kind == "context_restored"]
+    assert undone.terms == ["300", "Kubernetes"]
+    # The CV in the profile's language: skills and languages keep their names.
+    raw = answer(
+        skill_labels=[{"name": "Kafka", "label": "Apache Kafka streams"}],
+        languages=[{"name": "English", "label": "Anglais"}],
+    )
+    profile = {
+        **PROFILE,
+        "languages": [{"id": "l1", "name": "English", "level": "full"}],
+    }
+    r = result(raw, profile=profile, language="en")
+    assert "Kafka" in [x["name"] for x in r.profile["skills"]]
+    assert [x["name"] for x in r.profile["languages"]] == ["English"]
+
+
+def test_the_length_is_part_of_what_a_cv_depends_on():
+    assert tailor.fingerprint(JOB, CvPrefs(), "en") != tailor.fingerprint(
+        JOB, CvPrefs(length="full"), "en"
+    )
+
+
+def test_a_singular_of_the_profiles_plural_is_no_new_name():
+    """Italian writes "le API": the profile's "REST APIs", not a new tool."""
+    profile = {
+        **ITALIAN,
+        "experiences": [
+            {
+                "id": "x1",
+                "role": "Developer",
+                "company": "Lumen",
+                "bullets": ["Built Python services and REST APIs for banks."],
+            }
+        ],
+        "summary": "Developer with 5 years on Python services and REST APIs for banks.",
+        "headline": "Backend Developer",
+    }
+    raw = answer(
+        experiences=[
+            {
+                "id": "e1",
+                "bullets": [
+                    {
+                        "index": 0,
+                        "text": "Sviluppo di servizi Python e REST API per banche.",
+                    }
+                ],
+            }
+        ],
+    )
+    r = result(raw, profile=profile, language="it")
+    assert r.profile["experiences"][0]["bullets"] == [
+        "Sviluppo di servizi Python e REST API per banche."
+    ]
+    assert not [w for w in r.warnings if w.kind == "bullet_restored"]

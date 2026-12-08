@@ -1419,6 +1419,7 @@ function CvPrefsCard() {
           {t.compareStyles}
         </LinkButton>
         <Pref label={t.photo} value={prefs.photo} onChange={set("photo")} options={choices.photo} />
+        <Pref label={t.length} value={prefs.length} onChange={set("length")} options={choices.length} />
         <FooterPref prefs={prefs} onSave={(footer, footerCountries) => save.mutate({ footer, footerCountries })} />
         <LockedPref prefs={prefs} onChange={(locked) => save.mutate({ locked })} />
         <GuidancePref prefs={prefs} onSave={(guidance) => save.mutate({ guidance })} />

@@ -512,6 +512,8 @@ export const fr: Messages = {
     photoAuto: "Selon l'usage",
     photoAlways: "Toujours",
     photoNever: "Jamais",
+    length: "Longueur",
+    lengths: { focused: "Ciblé", compact: "Court", full: "Complet" },
     generation: "Génération",
     engine: "Moteur d'IA",
     engineNone: "aucun",
@@ -633,6 +635,14 @@ export const fr: Messages = {
     failed: "Échec de la génération",
     stale: "Votre profil, l'annonce ou les consignes du CV ont changé après cette version.",
     otherLanguage: (was, wanted) => `Ce CV est en ${was.toLowerCase()} ; vos préférences demandent maintenant ${wanted.toLowerCase()}.`,
+    languageNote: (posting, cv) =>
+      `L'annonce est en ${posting.toLowerCase()}, ce CV en ${cv.toLowerCase()}. Les filtres et les recruteurs cherchent les mots de l'annonce, et cette correspondance ne compte que ceux-là.`,
+    evidence: "Votre profil le montre avec d'autres mots :",
+    omitted: {
+      title: "Laissé hors de ce CV",
+      hint:
+        "Non imprimé, pour que le CV s'en tienne à ce qui sert cette annonce. Votre profil garde tout. Pour imprimer chaque point et chaque compétence, réglez la longueur sur Complet dans les réglages.",
+    },
     meta: (version, language, format, when) => `Version ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Régénérer",
     download: "Télécharger le PDF",
@@ -657,6 +667,7 @@ export const fr: Messages = {
       "Textes de l'IA écartés parce qu'ils citaient des chiffres ou des noms absents de votre profil, ou rehaussaient votre niveau : le texte de votre profil est utilisé à la place.",
     warnings: {
       bullet_restored: "Point remis au texte du profil : il citait",
+      context_restored: "Ligne sur l'entreprise remise au texte du profil : elle citait",
       project_restored: "Description du projet remise à celle du profil : elle citait",
       summary_trimmed: "Phrase retirée du résumé : elle citait",
       summary_kept: "Résumé laissé tel que dans le profil : aucune phrase n'a passé la vérification",

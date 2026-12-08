@@ -12,14 +12,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { CV_LANGUAGES, CV_TEMPLATES, LOCKED_SECTIONS, type CvOverrides, type Job } from "@/lib/api"
+import { CV_LANGUAGES, CV_LENGTHS, CV_TEMPLATES, LOCKED_SECTIONS, type CvOverrides, type Job } from "@/lib/api"
 import { footerApplies, jobCountry, resolveCv, useCvPrefs } from "@/lib/cv-prefs"
 import { intlTag, languageName, useT } from "@/lib/i18n"
 import { useProfile } from "@/lib/profile"
 import { NO_OVERRIDES, overrideCount, useCvSettings, useSaveCvSettings } from "@/lib/tailored-cv"
 import { cn } from "@/lib/utils"
 
-type Choice = "language" | "format" | "style" | "photo"
+type Choice = "language" | "format" | "style" | "photo" | "length"
 
 /**
  * The choices of each CV setting, labelled; "auto" ones say what they come to for `job` when
@@ -50,6 +50,7 @@ export function useCvChoices(job?: Pick<Job, "location" | "description">) {
       ["always", t.photoAlways],
       ["never", t.photoNever],
     ],
+    length: CV_LENGTHS.map((id) => [id, t.lengths[id]]),
   } satisfies Record<Choice, [string, string][]>
 }
 
@@ -145,6 +146,7 @@ export function CvSettings({
           {row("format", pv.format)}
           {row("style", pv.style)}
           {row("photo", pv.photo)}
+          {row("length", pv.length)}
           <FooterRow job={job} overrides={overrides} onChange={(footer) => set({ footer })} />
           <SettingRow
             label={pv.locked}

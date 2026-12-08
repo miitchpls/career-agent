@@ -509,6 +509,8 @@ export const zh: Messages = {
     photoAuto: "按当地习惯",
     photoAlways: "总是",
     photoNever: "从不",
+    length: "篇幅",
+    lengths: { focused: "精选", compact: "简短", full: "完整" },
     generation: "生成",
     engine: "AI 引擎",
     engineNone: "无",
@@ -630,6 +632,14 @@ export const zh: Messages = {
     failed: "生成失败",
     stale: "在此版本之后，个人资料、职位或简历指引发生了变化。",
     otherLanguage: (was, wanted) => `这份简历是${was}；你的偏好现在要求${wanted}。`,
+    languageNote: (posting, cv) =>
+      `职位是${posting}，这份简历是${cv}。筛选系统和招聘人员按职位原文的用词查找，这里的匹配度只统计这些词。`,
+    evidence: "你的个人资料用其他说法体现了这一点：",
+    omitted: {
+      title: "未写入这份简历",
+      hint:
+        "未打印，让简历只保留对这个职位有用的内容。你的个人资料里仍然保留全部内容。如需打印每一条要点和每一项技能，请在设置中把篇幅设为“完整”。",
+    },
     meta: (version, language, format, when) => `版本 ${version} · ${language} · ${format} · ${when}`,
     regenerate: "重新生成",
     download: "下载 PDF",
@@ -654,6 +664,7 @@ export const zh: Messages = {
       "AI 文本因提到个人资料中没有的数字或名称，或拔高了你的级别而被丢弃：改用你个人资料中的文本。",
     warnings: {
       bullet_restored: "要点已恢复为个人资料原文：提到了",
+      context_restored: "公司介绍已恢复为个人资料原文：提到了",
       project_restored: "项目描述已恢复为个人资料原文：提到了",
       summary_trimmed: "已从简介中删除句子：提到了",
       summary_kept: "简介保持个人资料原样：没有句子通过核查",

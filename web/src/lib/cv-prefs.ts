@@ -12,6 +12,7 @@ export const DEFAULT_CV_PREFS: CvPrefs = {
   style: "standard",
   photo: "auto",
   photoStyle: "circle",
+  length: "focused",
   footer: "",
   footerCountries: [],
   locked: [],

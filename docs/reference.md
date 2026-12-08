@@ -320,6 +320,7 @@ Set on the profile page and saved on the server. They decide how a tailored CV i
 | Format | automatic, A4, Letter | Letter for jobs in the US and Canada, A4 elsewhere |
 | Style | one of the career-ops templates below | — |
 | Photo | where usual, always, never | No photo for the US, Canada, the UK and Ireland, where CVs normally don't have one |
+| Length | focused, short, complete | — Focused prints each role's bullets that serve the posting best (up to 6 for the latest role, 4 for the one before, 3 for the others), 3 projects in two lines each, and the skills worth showing; short prints 4, 3 and 2 bullets and 2 projects; complete prints every bullet and skill |
 | Footer | free text, on every CV or only in the countries you pick | — (for example the data-processing consent Italian CVs end with, set to Italy, or a work-permit line) |
 | Fixed sections | headline, summary, experience, projects, skills | Copied from the profile as they are (career-ops' `cv.locked_sections`) |
 | Guidance | free text | The story to tell and house rules every CV follows (career-ops' `modes/_profile.md` and `_custom.md`) |
@@ -333,17 +334,32 @@ career-ops' `pdf` mode, with the AI CLI chosen in Preferences. Like career-ops' 
 returns structured content and the server builds and checks the CV:
 
 - The AI returns only what tailoring may change: 15-20 keywords copied from the posting, a headline, the summary,
-  6-8 competency tags, each role's bullets (reordered within the role, reworded in the posting's vocabulary, each
-  pointing at the bullet it rewrites), the 3-4 most relevant projects, the awards worth showing, and the skills in
+  6-8 competency tags, each role's bullets (ranked within the role, reworded in the posting's vocabulary, each
+  pointing at the bullet it rewrites), the most relevant projects, the awards worth showing, and the skills in
   lines. Names, employers, titles, dates, the roles' order, education and certifications come from the profile.
+- The **length** decides how much is printed. The AI ranks every bullet of a role, told how many will print, and
+  the server keeps that many from the top: a line that sets the scene (the product, a promotion) before the ones
+  it introduces, a list of tools last. Projects' descriptions are tightened to about two lines; one that's still
+  too long loses its last sentences, never half of one. Skills the AI leaves out as unrelated or repeated are
+  left out, except those the posting names or that back one of its keywords; when it keeps very few, all stay.
+  What isn't printed is listed under **Left out of this CV**, and stays in the profile. "Complete" prints all.
+- The summary and the bullets are written without pronouns and never in the third person, the way CVs are in the
+  CV's language.
+- A CV in another language than the profile's also translates each role's line about the company, the skills that
+  are phrases (tools keep their names) and the names of the languages spoken, checked like any other text. When
+  the CV's language isn't the posting's, the CV tab says so: the keywords are the posting's own words.
 - It reads the posting's fit score when one was finished for this profile (career-ops tailors from its evaluation
   report), and the CV guidance.
 - A rewritten text that brings in a number or a name the profile doesn't hold goes back to the profile's wording
   (a bullet, a project) or is dropped (a sentence of the summary, a competency); so does a keyword the profile has
   no trace of. A headline that claims a seniority the profile doesn't show keeps the profile's. Every undone change
-  is listed under **Fact check**. No bullet is lost; locked sections are copied as they are.
+  is listed under **Fact check**. Locked sections are copied as they are, whatever the length.
 - The keywords are classified without AI, as career-ops' `jd-skill-gap.mjs` does: a skill you list, one your
-  profile's text shows, or a gap. The coverage is how many of them the finished CV contains (`keyword-match.mjs`).
+  profile's text shows, or a gap. Two spellings of one word are one word ("RESTful" and "REST"). A keyword made
+  of common words ("unit tests", "relational databases") that the profile shows in other words isn't a gap when
+  the AI quotes the profile's text that shows it and that quote is there: the chip shows the quote. A name (a
+  tool, a product, an acronym, any word the posting never writes in lowercase) is never backed that way: the
+  profile holds it or it doesn't. The coverage is how many of them the finished CV contains (`keyword-match.mjs`).
   A phrase counts as present when all its words stand in one same sentence, so a gap can be in the CV in the CV's
   own words ("backend" and "engineer" in one sentence, never as one phrase in the profile). The chips' colour
   says whether the CV holds the keyword: green, yellow when only the profile's text (not the skills) backs it,
@@ -352,11 +368,11 @@ returns structured content and the server builds and checks the CV:
   (Chrome, Chromium, Edge, Brave, or Playwright's Chromium), headless, without network: the same engine career-ops
   prints with.
 
-**Settings** in the CV tab change the CV settings for that posting only (language, format, style, photo, footer,
-fixed sections, plus guidance added to the default one); the defaults stay as set on the profile page. Language,
-fixed sections and guidance apply from the next generation; the others change the preview and the PDF at once.
+**Settings** in the CV tab change the CV settings for that posting only (language, format, style, photo, length,
+footer, fixed sections, plus guidance added to the default one); the defaults stay as set on the profile page. Language,
+length, fixed sections and guidance apply from the next generation; the others change the preview and the PDF at once.
 
-Each generation is a new version; a CV goes stale when the profile, the posting or the guidance changes. A posting's own settings that steer the writing count too.
+Each generation is a new version; a CV goes stale when the profile, the posting, the length or the guidance changes. A posting's own settings that steer the writing count too.
 
 ### CV templates
 

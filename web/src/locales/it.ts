@@ -516,6 +516,8 @@ export const it = {
     photoAuto: "Dove si usa",
     photoAlways: "Sempre",
     photoNever: "Mai",
+    length: "Lunghezza",
+    lengths: { focused: "Mirato", compact: "Breve", full: "Completo" },
     generation: "Generazione",
     engine: "Motore AI",
     engineNone: "nessuno",
@@ -637,6 +639,14 @@ export const it = {
     failed: "Generazione non riuscita",
     stale: "Il profilo, l'annuncio o le indicazioni per il CV sono cambiati dopo questa versione.",
     otherLanguage: (was: string, wanted: string) => `Questo CV è in ${was.toLowerCase()}; le preferenze ora chiedono ${wanted.toLowerCase()}.`,
+    languageNote: (posting: string, cv: string) =>
+      `L'annuncio è in ${posting.toLowerCase()}, questo CV in ${cv.toLowerCase()}. Filtri e selezionatori cercano le parole dell'annuncio, e questa corrispondenza conta solo quelle.`,
+    evidence: "Il tuo profilo lo mostra con altre parole:",
+    omitted: {
+      title: "Lasciato fuori da questo CV",
+      hint:
+        "Non stampato, per tenere il CV su ciò che serve a questo annuncio. Nel profilo c'è ancora tutto. Per stampare ogni punto e ogni competenza, imposta la lunghezza su Completo nelle impostazioni.",
+    },
     meta: (version: number, language: string, format: string, when: string) =>
       `Versione ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Rigenera",
@@ -662,6 +672,7 @@ export const it = {
       "Testi dell'AI scartati perché citavano numeri o nomi che il profilo non contiene, o salivano di livello: al loro posto c'è il testo del profilo.",
     warnings: {
       bullet_restored: "Punto riportato al testo del profilo: citava",
+      context_restored: "Riga sull'azienda riportata al testo del profilo: citava",
       project_restored: "Descrizione del progetto riportata al profilo: citava",
       summary_trimmed: "Frase tolta dal riepilogo: citava",
       summary_kept: "Riepilogo lasciato com'è nel profilo: nessuna frase reggeva il controllo",

@@ -514,6 +514,8 @@ export const de: Messages = {
     photoAuto: "Wo üblich",
     photoAlways: "Immer",
     photoNever: "Nie",
+    length: "Länge",
+    lengths: { focused: "Fokussiert", compact: "Kurz", full: "Vollständig" },
     generation: "Erstellung",
     engine: "KI",
     engineNone: "keine",
@@ -635,6 +637,14 @@ export const de: Messages = {
     failed: "Erstellung fehlgeschlagen",
     stale: "Profil, Anzeige oder Hinweise für den Lebenslauf haben sich nach dieser Version geändert.",
     otherLanguage: (was, wanted) => `Dieser Lebenslauf ist auf ${was}; deine Einstellungen verlangen jetzt ${wanted}.`,
+    languageNote: (posting, cv) =>
+      `Die Anzeige ist auf ${posting}, dieser Lebenslauf auf ${cv}. Filter und Recruiter suchen die Wörter der Anzeige, und nur die zählt dieser Abgleich.`,
+    evidence: "Dein Profil zeigt es mit anderen Worten:",
+    omitted: {
+      title: "In diesem Lebenslauf weggelassen",
+      hint:
+        "Nicht gedruckt, damit der Lebenslauf bei dem bleibt, was für diese Anzeige zählt. In deinem Profil steht weiterhin alles. Um jeden Punkt und jede Kenntnis zu drucken, stelle in den Einstellungen die Länge auf Vollständig.",
+    },
     meta: (version, language, format, when) => `Version ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Neu erstellen",
     download: "PDF herunterladen",
@@ -659,6 +669,7 @@ export const de: Messages = {
       "KI-Texte verworfen, weil sie Zahlen oder Namen nannten, die dein Profil nicht enthält, oder dich höher einstuften: stattdessen steht der Text deines Profils.",
     warnings: {
       bullet_restored: "Punkt auf den Wortlaut des Profils zurückgesetzt: er nannte",
+      context_restored: "Zeile zum Unternehmen auf den Wortlaut des Profils zurückgesetzt: sie nannte",
       project_restored: "Projektbeschreibung auf die des Profils zurückgesetzt: sie nannte",
       summary_trimmed: "Satz aus der Zusammenfassung entfernt: er nannte",
       summary_kept: "Zusammenfassung wie im Profil belassen: kein Satz bestand die Prüfung",

@@ -512,6 +512,8 @@ export const nl: Messages = {
     photoAuto: "Waar gebruikelijk",
     photoAlways: "Altijd",
     photoNever: "Nooit",
+    length: "Lengte",
+    lengths: { focused: "Gericht", compact: "Kort", full: "Volledig" },
     generation: "Genereren",
     engine: "AI-engine",
     engineNone: "geen",
@@ -633,6 +635,14 @@ export const nl: Messages = {
     failed: "Maken mislukt",
     stale: "Je profiel, de vacature of de cv-richtlijnen zijn na deze versie gewijzigd.",
     otherLanguage: (was, wanted) => `Dit cv is in het ${was}; je voorkeuren vragen nu om ${wanted}.`,
+    languageNote: (posting, cv) =>
+      `De vacature is in het ${posting}, dit cv in het ${cv}. Filters en recruiters zoeken de woorden uit de vacature, en deze overeenkomst telt alleen die.`,
+    evidence: "Je profiel laat het in andere woorden zien:",
+    omitted: {
+      title: "Niet in dit cv",
+      hint:
+        "Niet afgedrukt, zodat het cv bij datgene blijft wat voor deze vacature telt. Je profiel bevat nog alles. Zet de lengte in de instellingen op Volledig om elk punt en elke vaardigheid af te drukken.",
+    },
     meta: (version, language, format, when) => `Versie ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Opnieuw maken",
     download: "Pdf downloaden",
@@ -657,6 +667,7 @@ export const nl: Messages = {
       "AI-teksten verworpen omdat ze cijfers of namen noemden die niet in je profiel staan, of je niveau verhoogden: in plaats daarvan staat de tekst van je profiel.",
     warnings: {
       bullet_restored: "Punt teruggezet naar de tekst van het profiel: het noemde",
+      context_restored: "Regel over het bedrijf teruggezet naar de tekst van het profiel: die noemde",
       project_restored: "Projectomschrijving teruggezet naar die van het profiel: ze noemde",
       summary_trimmed: "Zin uit de samenvatting gehaald: ze noemde",
       summary_kept: "Samenvatting gelaten zoals in het profiel: geen zin doorstond de controle",

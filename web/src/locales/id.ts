@@ -509,6 +509,8 @@ export const id: Messages = {
     photoAuto: "Jika lazim",
     photoAlways: "Selalu",
     photoNever: "Tidak pernah",
+    length: "Panjang",
+    lengths: { focused: "Terfokus", compact: "Singkat", full: "Lengkap" },
     generation: "Pembuatan",
     engine: "Mesin AI",
     engineNone: "tidak ada",
@@ -630,6 +632,14 @@ export const id: Messages = {
     failed: "Pembuatan gagal",
     stale: "Profil, lowongan, atau arahan CV berubah setelah versi ini.",
     otherLanguage: (was, wanted) => `CV ini dalam bahasa ${was}; preferensi Anda kini meminta bahasa ${wanted}.`,
+    languageNote: (posting, cv) =>
+      `Lowongan ini dalam bahasa ${posting}, CV ini dalam bahasa ${cv}. Filter dan perekrut mencari kata-kata dari lowongan, dan kecocokan ini hanya menghitung kata-kata itu.`,
+    evidence: "Profil Anda menunjukkannya dengan kata lain:",
+    omitted: {
+      title: "Tidak dimasukkan ke CV ini",
+      hint:
+        "Tidak dicetak, agar CV tetap pada hal yang berguna untuk lowongan ini. Profil Anda masih menyimpan semuanya. Untuk mencetak setiap poin dan keahlian, atur panjang ke Lengkap di pengaturan.",
+    },
     meta: (version, language, format, when) => `Versi ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Buat ulang",
     download: "Unduh PDF",
@@ -654,6 +664,7 @@ export const id: Messages = {
       "Teks AI dibuang karena menyebut angka atau nama yang tidak ada di profil Anda, atau menaikkan level Anda: teks profil Anda dipakai sebagai gantinya.",
     warnings: {
       bullet_restored: "Poin dikembalikan ke teks profil: menyebut",
+      context_restored: "Baris tentang perusahaan dikembalikan ke teks profil: menyebut",
       project_restored: "Deskripsi proyek dikembalikan ke teks profil: menyebut",
       summary_trimmed: "Kalimat dihapus dari ringkasan: menyebut",
       summary_kept: "Ringkasan dibiarkan seperti di profil: tidak ada kalimat yang lolos pemeriksaan",

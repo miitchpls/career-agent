@@ -512,6 +512,8 @@ export const pt: Messages = {
     photoAuto: "Onde é costume",
     photoAlways: "Sempre",
     photoNever: "Nunca",
+    length: "Tamanho",
+    lengths: { focused: "Focado", compact: "Curto", full: "Completo" },
     generation: "Geração",
     engine: "Motor de IA",
     engineNone: "nenhum",
@@ -633,6 +635,14 @@ export const pt: Messages = {
     failed: "Falha na geração",
     stale: "Seu perfil, o anúncio ou as orientações do currículo mudaram depois desta versão.",
     otherLanguage: (was, wanted) => `Este currículo está em ${was.toLowerCase()}; suas preferências agora pedem ${wanted.toLowerCase()}.`,
+    languageNote: (posting, cv) =>
+      `O anúncio está em ${posting.toLowerCase()} e este currículo em ${cv.toLowerCase()}. Filtros e recrutadores procuram as palavras do anúncio, e esta correspondência conta só essas.`,
+    evidence: "Seu perfil mostra isso com outras palavras:",
+    omitted: {
+      title: "Fora deste currículo",
+      hint:
+        "Não é impresso, para manter o currículo no que serve a este anúncio. Seu perfil continua com tudo. Para imprimir cada item e cada competência, defina o tamanho como Completo nos ajustes.",
+    },
     meta: (version, language, format, when) => `Versão ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Gerar de novo",
     download: "Baixar PDF",
@@ -657,6 +667,7 @@ export const pt: Messages = {
       "Textos da IA descartados porque citavam números ou nomes que seu perfil não tem, ou elevavam seu nível: usamos o texto do seu perfil no lugar.",
     warnings: {
       bullet_restored: "Item voltou ao texto do perfil: citava",
+      context_restored: "Linha sobre a empresa voltou ao texto do perfil: citava",
       project_restored: "Descrição do projeto voltou à do perfil: citava",
       summary_trimmed: "Frase retirada do resumo: citava",
       summary_kept: "Resumo mantido como no perfil: nenhuma frase passou na checagem",

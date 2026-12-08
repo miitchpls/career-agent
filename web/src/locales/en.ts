@@ -512,6 +512,8 @@ export const en: Messages = {
     photoAuto: "Where customary",
     photoAlways: "Always",
     photoNever: "Never",
+    length: "Length",
+    lengths: { focused: "Focused", compact: "Short", full: "Complete" },
     generation: "Generation",
     engine: "AI engine",
     engineNone: "none",
@@ -633,6 +635,14 @@ export const en: Messages = {
     failed: "Generation failed",
     stale: "Your profile, the posting or the CV guidance changed after this version.",
     otherLanguage: (was, wanted) => `This CV is in ${was}; your preferences now ask for ${wanted}.`,
+    languageNote: (posting, cv) =>
+      `The posting is in ${posting}, this CV in ${cv}. Filters and recruiters look for the posting's own words, and this match counts only those.`,
+    evidence: "Your profile shows it in other words:",
+    omitted: {
+      title: "Left out of this CV",
+      hint:
+        "Not printed, to keep the CV to what serves this posting. Your profile still holds all of it. To print every bullet and skill, set the length to Complete in the settings.",
+    },
     meta: (version, language, format, when) => `Version ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Regenerate",
     download: "Download PDF",
@@ -657,6 +667,7 @@ export const en: Messages = {
       "AI texts discarded because they named numbers or names your profile doesn't hold, or raised your level: your profile's text is used instead.",
     warnings: {
       bullet_restored: "Bullet put back to your profile's wording: it named",
+      context_restored: "Company line put back to your profile's wording: it named",
       project_restored: "Project description put back to your profile's: it named",
       summary_trimmed: "Sentence dropped from the summary: it named",
       summary_kept: "Summary kept as in your profile: no sentence passed the check",

@@ -511,6 +511,8 @@ export const ko: Messages = {
     photoAuto: "관례에 따라",
     photoAlways: "항상",
     photoNever: "사용 안 함",
+    length: "분량",
+    lengths: { focused: "핵심 위주", compact: "짧게", full: "전체" },
     generation: "생성",
     engine: "AI 엔진",
     engineNone: "없음",
@@ -632,6 +634,14 @@ export const ko: Messages = {
     failed: "생성 실패",
     stale: "이 버전 이후 프로필, 공고 또는 이력서 지침이 바뀌었습니다.",
     otherLanguage: (was, wanted) => `이 이력서는 ${was}로 작성되었습니다. 지금 환경설정은 ${wanted}입니다.`,
+    languageNote: (posting, cv) =>
+      `공고는 ${posting}로, 이 이력서는 ${cv}로 작성되었습니다. 필터와 채용 담당자는 공고에 쓰인 단어로 찾으며, 이 일치율은 그 단어만 셉니다.`,
+    evidence: "프로필에 다른 표현으로 나와 있습니다:",
+    omitted: {
+      title: "이 이력서에서 뺀 내용",
+      hint:
+        "이 공고에 도움이 되는 내용만 남기기 위해 인쇄하지 않았습니다. 프로필에는 모두 그대로 있습니다. 모든 항목과 기술을 인쇄하려면 설정에서 분량을 '전체'로 바꾸세요.",
+    },
     meta: (version, language, format, when) => `버전 ${version} · ${language} · ${format} · ${when}`,
     regenerate: "다시 생성",
     download: "PDF 다운로드",
@@ -656,6 +666,7 @@ export const ko: Messages = {
       "프로필에 없는 숫자나 이름을 언급하거나 직급을 올린 AI 문장은 버리고 프로필 원문을 사용했습니다.",
     warnings: {
       bullet_restored: "항목을 프로필 원문으로 되돌림: 언급한 내용",
+      context_restored: "회사 소개를 프로필 원문으로 되돌림: 언급한 내용",
       project_restored: "프로젝트 설명을 프로필 원문으로 되돌림: 언급한 내용",
       summary_trimmed: "자기소개에서 문장 삭제: 언급한 내용",
       summary_kept: "자기소개를 프로필 그대로 유지: 확인을 통과한 문장이 없음",

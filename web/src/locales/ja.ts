@@ -509,6 +509,8 @@ export const ja: Messages = {
     photoAuto: "慣習に従う",
     photoAlways: "常に",
     photoNever: "なし",
+    length: "長さ",
+    lengths: { focused: "要点重視", compact: "短め", full: "すべて掲載" },
     generation: "生成",
     engine: "AIエンジン",
     engineNone: "なし",
@@ -630,6 +632,14 @@ export const ja: Messages = {
     failed: "作成に失敗しました",
     stale: "このバージョンの後に、プロフィール、求人、または履歴書の指示が変わりました。",
     otherLanguage: (was, wanted) => `この履歴書は${was}です。現在の設定は${wanted}です。`,
+    languageNote: (posting, cv) =>
+      `求人は${posting}、この履歴書は${cv}です。選考システムや採用担当者は求人の言葉で探すため、この一致率はその言葉だけを数えています。`,
+    evidence: "プロフィールでは別の言葉で示されています：",
+    omitted: {
+      title: "この履歴書に載せなかったもの",
+      hint:
+        "この求人に役立つ内容に絞るため、印刷していません。プロフィールにはすべて残っています。すべての項目とスキルを載せるには、設定で長さを「すべて掲載」にしてください。",
+    },
     meta: (version, language, format, when) => `バージョン${version} · ${language} · ${format} · ${when}`,
     regenerate: "再作成",
     download: "PDFをダウンロード",
@@ -654,6 +664,7 @@ export const ja: Messages = {
       "プロフィールにない数値や名称を含む、またはレベルを誇張していたためAIの文章を破棄し、代わりにプロフィールの文章を使いました。",
     warnings: {
       bullet_restored: "項目をプロフィールの文章に戻しました。言及：",
+      context_restored: "会社の一行をプロフィールの文章に戻しました。言及：",
       project_restored: "プロジェクトの説明をプロフィールの文章に戻しました。言及：",
       summary_trimmed: "自己紹介から文を削除しました。言及：",
       summary_kept: "自己紹介はプロフィールのままです：確認を通過した文がありません",

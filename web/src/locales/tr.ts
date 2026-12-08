@@ -509,6 +509,8 @@ export const tr: Messages = {
     photoAuto: "Yaygın olduğu yerlerde",
     photoAlways: "Her zaman",
     photoNever: "Asla",
+    length: "Uzunluk",
+    lengths: { focused: "Odaklı", compact: "Kısa", full: "Tam" },
     generation: "Oluşturma",
     engine: "Yapay zekâ motoru",
     engineNone: "yok",
@@ -630,6 +632,14 @@ export const tr: Messages = {
     failed: "Oluşturma başarısız",
     stale: "Bu sürümden sonra profiliniz, ilan veya özgeçmiş yönergeleri değişti.",
     otherLanguage: (was, wanted) => `Bu özgeçmiş ${was} dilinde; tercihleriniz artık ${wanted} istiyor.`,
+    languageNote: (posting, cv) =>
+      `İlan ${posting} dilinde, bu özgeçmiş ${cv} dilinde. Filtreler ve işe alım uzmanları ilanın kendi kelimelerini arar; bu eşleşme yalnızca onları sayar.`,
+    evidence: "Profiliniz bunu başka sözcüklerle gösteriyor:",
+    omitted: {
+      title: "Bu özgeçmişe alınmayanlar",
+      hint:
+        "Özgeçmiş bu ilana yarayanlarla sınırlı kalsın diye basılmadı. Profilinizde hepsi duruyor. Her maddeyi ve her beceriyi basmak için ayarlardan uzunluğu Tam yapın.",
+    },
     meta: (version, language, format, when) => `Sürüm ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Yeniden oluştur",
     download: "PDF indir",
@@ -654,6 +664,7 @@ export const tr: Messages = {
       "Profilinizde olmayan sayı veya adlardan söz ettiği ya da seviyenizi yükselttiği için atılan yapay zekâ metinleri: yerine profilinizdeki metin kullanıldı.",
     warnings: {
       bullet_restored: "Madde profildeki metne döndürüldü: şunu içeriyordu",
+      context_restored: "Şirket satırı profildeki metne döndürüldü: şunu içeriyordu",
       project_restored: "Proje açıklaması profildekine döndürüldü: şunu içeriyordu",
       summary_trimmed: "Özetten bir cümle çıkarıldı: şunu içeriyordu",
       summary_kept: "Özet profildeki gibi bırakıldı: hiçbir cümle kontrolü geçemedi",

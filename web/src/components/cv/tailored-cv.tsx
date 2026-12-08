@@ -3,6 +3,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CircleDashedIcon,
+  ListMinusIcon,
   DownloadIcon,
   FilePenLineIcon,
   FileUserIcon,
@@ -25,7 +26,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { CV_TEMPLATES, type CvPrefs, type CvTemplate, type Job, type TailoredCv as Cv, type TailoredCvResult } from "@/lib/api"
 import { useCvPreview } from "@/lib/cv-preview"
-import { type ResolvedCv } from "@/lib/cv-prefs"
+import { postingLanguage, type ResolvedCv } from "@/lib/cv-prefs"
 import { CvSettings } from "@/components/cv/cv-settings"
 import { intlTag, languageName, useT } from "@/lib/i18n"
 import { shownScore, useScore } from "@/lib/job-score"
@@ -298,6 +299,8 @@ function Result({
   const gaps = r.keywords.filter((k) => k.kind === "gap" && !k.inCv)
   const inCv = r.keywords.filter((k) => k.inCv).length
   const otherLanguage = look.language !== cv.language
+  // Written in another language than the posting's: its keywords are in the posting's.
+  const jobLanguage = postingLanguage(job.description)
 
   return (
     <div>
@@ -362,7 +365,11 @@ function Result({
                     </span>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-64">
-                    {k.inCv && k.kind === "gap" ? t.byWording : `${t.kinds[k.kind]} · ${k.inCv ? t.inCv : t.notInCv}`}
+                    {k.evidence
+                      ? `${t.evidence} “${k.evidence}” · ${k.inCv ? t.inCv : t.notInCv}`
+                      : k.inCv && k.kind === "gap"
+                        ? t.byWording
+                        : `${t.kinds[k.kind]} · ${k.inCv ? t.inCv : t.notInCv}`}
                   </TooltipContent>
                 </Tooltip>
               )
@@ -378,6 +385,11 @@ function Result({
                 {t.openProfile}
               </Button>
             </div>
+          )}
+          {jobLanguage !== cv.language && (
+            <p className="mt-3 text-xs text-pretty text-muted-foreground">
+              {t.languageNote(languageName(jobLanguage), languageName(cv.language))}
+            </p>
           )}
         </Section>
       )}
@@ -396,6 +408,8 @@ function Result({
       )}
 
       <Checks warnings={r.warnings} />
+
+      <Omitted omitted={r.omitted} />
 
       <Section
         title={t.preview}
@@ -485,6 +499,68 @@ function Checks({ warnings }: { warnings: TailoredCvResult["warnings"] }) {
     </Collapsible>
   )
 }
+
+/** What the profile holds and this CV doesn't print, folded: the length's doing, and how to
+ * get it back. */
+function Omitted({ omitted }: { omitted: TailoredCvResult["omitted"] }) {
+  const all = useT()
+  const t = all.cv.omitted
+  const names = all.profileView.sections
+  const [open, setOpen] = useState(false)
+  const n = omitted ? omitted.bullets.length + omitted.projects.length + omitted.skills.length : 0
+  if (!omitted || !n) return null
+  // The bullets under their role, in the profile's order of roles.
+  const roles = new Map<string, string[]>()
+  for (const b of omitted.bullets) {
+    const key = [b.role, b.company].filter(Boolean).join(" · ")
+    roles.set(key, [...(roles.get(key) ?? []), b.text])
+  }
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} asChild>
+      <section className="border-t px-6 py-4">
+        <CollapsibleTrigger className="group flex w-full items-center gap-2 text-left">
+          <ListMinusIcon className="size-4 text-muted-foreground" />
+          <span className="text-[13px] font-semibold">{t.title}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">{n}</span>
+          <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <p className="mt-2 text-xs text-pretty text-muted-foreground">{t.hint}</p>
+          <div className="mt-3 space-y-4">
+            {[...roles].map(([role, bullets]) => (
+              <div key={role} className="space-y-1.5">
+                <p className="text-xs font-medium">{role}</p>
+                <ul className="space-y-1.5">
+                  {bullets.map((b) => (
+                    <li key={b} className="flex gap-2 text-sm text-pretty text-muted-foreground">
+                      <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
+                      {plain(b)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {omitted.projects.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium">{names.projects}</p>
+                <p className="text-sm text-pretty text-muted-foreground">{omitted.projects.join(" · ")}</p>
+              </div>
+            )}
+            {omitted.skills.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium">{names.skills}</p>
+                <p className="text-sm text-pretty text-muted-foreground">{omitted.skills.join(" · ")}</p>
+              </div>
+            )}
+          </div>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
+  )
+}
+
+/** A bullet's text without its **emphasis** marks. */
+const plain = (text: string) => text.replaceAll("**", "")
 
 /** The template the CV is shown and downloaded in, for this posting only. */
 function TemplatePicker({ url, value }: { url: string; value: CvTemplate }) {

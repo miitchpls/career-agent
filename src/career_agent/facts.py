@@ -21,10 +21,15 @@ _GERMAN = frozenset(
 _ACRONYMS = {"ue": "eu", "ia": "ai", "ki": "ai", "onu": "un", "usa": "us"}
 
 
+# Two spellings of one word, the second the one compared: a posting's "RESTful APIs" are the
+# profile's "REST APIs". Only spellings, never a word that means something near.
+_SPELLINGS = {"restful": "rest"}
+
+
 def norm(text: str) -> str:
     """Comparable text: case, Unicode forms and punctuation ignored."""
     text = unicodedata.normalize("NFKC", text).casefold()
-    return " ".join(re.findall(r"\w+", text))
+    return " ".join(_SPELLINGS.get(w, w) for w in re.findall(r"\w+", text))
 
 
 def has(known: str, needle: str) -> bool:
@@ -203,9 +208,10 @@ class Known:
         return list(dict.fromkeys(out))
 
     def holds_name(self, tok: str) -> bool:
-        """The name, an inflection of it ("APIs", "Kafka's"), or an acronym the profile
-        holds in another language ("UE" for "EU", "KI" for "AI")."""
-        forms = [tok, re.sub(r"['\u2019]s$", "", tok)]
+        """The name, an inflection of it ("APIs", "Kafka's"), the singular of one the profile
+        writes in the plural ("API" for its "APIs": a translation's word, in Italian), or an
+        acronym the profile holds in another language ("UE" for "EU", "KI" for "AI")."""
+        forms = [tok, re.sub(r"['\u2019]s$", "", tok), f"{tok}s"]
         if len(tok) > 2 and tok.endswith("s"):
             forms.append(tok[:-1])
         return any(has(self.words, f) for f in forms if f) or self._translated(tok)

@@ -512,6 +512,8 @@ export const es: Messages = {
     photoAuto: "Donde se usa",
     photoAlways: "Siempre",
     photoNever: "Nunca",
+    length: "Extensión",
+    lengths: { focused: "Enfocado", compact: "Breve", full: "Completo" },
     generation: "Generación",
     engine: "Motor de IA",
     engineNone: "ninguno",
@@ -633,6 +635,14 @@ export const es: Messages = {
     failed: "Generación fallida",
     stale: "El perfil, el anuncio o las indicaciones del CV cambiaron después de esta versión.",
     otherLanguage: (was, wanted) => `Este CV está en ${was.toLowerCase()}; tus preferencias ahora piden ${wanted.toLowerCase()}.`,
+    languageNote: (posting, cv) =>
+      `El anuncio está en ${posting.toLowerCase()} y este CV en ${cv.toLowerCase()}. Los filtros y los reclutadores buscan las palabras del anuncio, y esta coincidencia cuenta solo esas.`,
+    evidence: "Tu perfil lo muestra con otras palabras:",
+    omitted: {
+      title: "Fuera de este CV",
+      hint:
+        "No se imprime, para que el CV se centre en lo que sirve para este anuncio. Tu perfil lo conserva todo. Para imprimir cada punto y cada habilidad, pon la extensión en Completo en los ajustes.",
+    },
     meta: (version, language, format, when) => `Versión ${version} · ${language} · ${format} · ${when}`,
     regenerate: "Regenerar",
     download: "Descargar PDF",
@@ -657,6 +667,7 @@ export const es: Messages = {
       "Textos de la IA descartados porque citaban cifras o nombres que tu perfil no contiene, o subían tu nivel: se usa el texto de tu perfil.",
     warnings: {
       bullet_restored: "Punto devuelto al texto del perfil: citaba",
+      context_restored: "Línea sobre la empresa devuelta al texto del perfil: citaba",
       project_restored: "Descripción del proyecto devuelta a la del perfil: citaba",
       summary_trimmed: "Frase quitada del resumen: citaba",
       summary_kept: "Resumen dejado como en el perfil: ninguna frase pasó la verificación",

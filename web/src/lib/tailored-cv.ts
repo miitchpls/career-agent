@@ -80,6 +80,7 @@ export const NO_OVERRIDES: CvOverrides = {
   format: null,
   style: null,
   photo: null,
+  length: null,
   footer: null,
   locked: null,
   notes: "",
@@ -87,7 +88,7 @@ export const NO_OVERRIDES: CvOverrides = {
 
 /** The settings that replace a default for this posting (the footer and the notes work apart). */
 // The photo's shape isn't one: it's the photo's own, the same on every CV.
-const REPLACING = ["language", "format", "style", "photo", "locked"] as const
+const REPLACING = ["language", "format", "style", "photo", "length", "locked"] as const
 
 /** The defaults with the posting's own settings applied, as the server applies them: the
  * footer on (wherever the posting is) or off; the notes stay apart. */
