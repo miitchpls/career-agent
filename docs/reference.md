@@ -54,6 +54,10 @@ with no such link uses its number (`/applications/app-12`). Opening a sheet adds
 steps back; changing tab or switching to another posting replaces the entry. A posting address that isn't among
 the saved postings offers to read it from the board or to paste its text. The old `?view=` addresses still work.
 
+A fit score, a CV or a chat answer goes on with its sheet closed or on another tab: the app keeps following it,
+and when it ends (ready or failed; not a stop or a cancel) a toast names the posting with an **Open** button back
+to the sheet and tab it was started from. No toast when that tab is already on screen.
+
 ## Searching
 
 The page opens empty. In the search bar, what you type is turned into filters (title, place, work mode, salary,

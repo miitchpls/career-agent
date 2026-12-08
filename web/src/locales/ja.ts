@@ -824,6 +824,12 @@ export const ja: Messages = {
     compactedHint: "ここからは、AI はこれまでのメッセージの代わりにこの要約を覚えています。",
     cleared: "会話を削除しました",
   },
+  runs: {
+    score: { ready: "適合度の評価が完了", failed: "適合度の評価に失敗" },
+    cv: { ready: "履歴書が完成", failed: "履歴書を作成できませんでした" },
+    chat: { ready: "チャットの回答が届きました", failed: "チャットの回答が届きませんでした" },
+    open: "開く",
+  },
   applications: {
     title: "応募",
     stats: { scored: "評価済み", sent: "送信済み", answered: "返信", interviews: "面接", offers: "内定" },

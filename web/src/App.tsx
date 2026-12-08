@@ -45,6 +45,7 @@ import {
 import { CLEARED, activeCount, fromQuery, toQuery, useFilters, type FilterState } from "@/lib/filters"
 import { useFeed, useRunStatus } from "@/lib/queries"
 import { useDismiss, useDismissed } from "@/lib/dismissed"
+import { RunNotices } from "@/components/run-notices"
 import { ago } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -446,8 +447,11 @@ export default function App() {
     setSubmitted(false)
   }
 
+  const sheetOpen = route.page !== "profile" && !!route.item
+
   return (
     <div className="flex min-h-svh flex-col bg-background">
+      <RunNotices route={route} onOpen={(to) => go(to, { replace: sheetOpen, keepBack: sheetOpen })} />
       <header
         className={cn(
           "sticky top-0 z-20 border-b border-transparent bg-background/80 backdrop-blur transition-colors duration-500",

@@ -824,6 +824,12 @@ export const tr: Messages = {
     compactedHint: "Buradan itibaren yapay zekâ önceki mesajlar yerine bu özeti hatırlar.",
     cleared: "Sohbet silindi",
   },
+  runs: {
+    score: { ready: "Uygunluk puanı hazır", failed: "Uygunluk puanı alınamadı" },
+    cv: { ready: "Özgeçmiş hazır", failed: "Özgeçmiş oluşturulamadı" },
+    chat: { ready: "Sohbet yanıtı hazır", failed: "Sohbet yanıtı gelmedi" },
+    open: "Aç",
+  },
   applications: {
     title: "Başvurular",
     stats: { scored: "Puanlanan", sent: "Gönderilen", answered: "Yanıtlar", interviews: "Mülakatlar", offers: "Teklifler" },

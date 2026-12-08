@@ -826,6 +826,12 @@ export const ko: Messages = {
     compactedHint: "여기서부터 AI는 이전 메시지 대신 이 요약을 기억합니다.",
     cleared: "대화를 삭제했습니다",
   },
+  runs: {
+    score: { ready: "적합도 평가 완료", failed: "적합도 평가 실패" },
+    cv: { ready: "이력서 완성", failed: "이력서를 만들지 못함" },
+    chat: { ready: "채팅 답변 도착", failed: "채팅 답변이 오지 않음" },
+    open: "열기",
+  },
   applications: {
     title: "지원 현황",
     stats: { scored: "평가함", sent: "지원", answered: "응답", interviews: "면접", offers: "오퍼" },

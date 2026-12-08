@@ -824,6 +824,12 @@ export const id: Messages = {
     compactedHint: "Mulai dari sini AI mengingat ringkasan ini, bukan pesan-pesan sebelumnya.",
     cleared: "Percakapan dihapus",
   },
+  runs: {
+    score: { ready: "Penilaian kecocokan siap", failed: "Penilaian kecocokan gagal" },
+    cv: { ready: "CV siap", failed: "CV tidak dibuat" },
+    chat: { ready: "Jawaban chat siap", failed: "Jawaban chat tidak datang" },
+    open: "Buka",
+  },
   applications: {
     title: "Lamaran",
     stats: { scored: "Dinilai", sent: "Terkirim", answered: "Balasan", interviews: "Wawancara", offers: "Tawaran" },

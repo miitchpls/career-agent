@@ -830,6 +830,12 @@ export const de: Messages = {
     compactedHint: "Ab hier behält die KI diese Zusammenfassung statt der früheren Nachrichten.",
     cleared: "Unterhaltung gelöscht",
   },
+  runs: {
+    score: { ready: "Bewertung fertig", failed: "Bewertung fehlgeschlagen" },
+    cv: { ready: "Lebenslauf fertig", failed: "Lebenslauf nicht erstellt" },
+    chat: { ready: "Chat-Antwort fertig", failed: "Die Chat-Antwort kam nicht" },
+    open: "Öffnen",
+  },
   applications: {
     title: "Bewerbungen",
     stats: { scored: "Bewertet", sent: "Gesendet", answered: "Antworten", interviews: "Gespräche", offers: "Angebote" },

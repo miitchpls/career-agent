@@ -2,13 +2,14 @@
  * Tailored CVs, written by the server with the user's AI CLI (`career_agent.tailor`): one per
  * posting, polled while it's being written, downloaded as a PDF the server prints.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { api, type CvLanguage, type CvOverrides, type CvPdfRequest, type CvPrefs, type CvState, type Job, type TailoredCv } from "@/lib/api"
 import { resolveCv, useCvPrefs, type ResolvedCv } from "@/lib/cv-prefs"
 import { msgs } from "@/lib/i18n"
 import { hasProfile, useProfile } from "@/lib/profile"
+import { runEnded } from "@/lib/run-watch"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
 import { saveFile } from "@/lib/utils"
 
@@ -22,20 +23,22 @@ export const shownCv = (state: CvState | undefined): TailoredCv | null =>
 const AFFECTED = ["jobs", "cv-count", "applications"]
 
 /** A posting's CV; polled while one is being written. When a run ends, the lists refresh. */
+export const cvQuery = (client: QueryClient, url: string) => ({
+  queryKey: key(url),
+  queryFn: async () => {
+    const before = client.getQueryData<CvState>(key(url))
+    const now = await api.cv.get(url)
+    if (before?.cv?.status === "running" && now.cv?.status !== "running") {
+      for (const k of AFFECTED) void client.invalidateQueries({ queryKey: [k] })
+      runEnded({ kind: "cv", subject: url, ok: now.cv?.status === "ready" })
+    }
+    return now
+  },
+  refetchInterval: (q: { state: { data?: CvState } }) => (q.state.data?.cv?.status === "running" ? 1500 : false),
+})
+
 export function useTailoredCv(url: string, enabled = true) {
-  const client = useQueryClient()
-  return useQuery({
-    queryKey: key(url),
-    queryFn: async () => {
-      const before = client.getQueryData<CvState>(key(url))
-      const now = await api.cv.get(url)
-      if (before?.cv?.status === "running" && now.cv?.status !== "running")
-        for (const k of AFFECTED) void client.invalidateQueries({ queryKey: [k] })
-      return now
-    },
-    enabled,
-    refetchInterval: (q) => (q.state.data?.cv?.status === "running" ? 1500 : false),
-  })
+  return useQuery({ ...cvQuery(useQueryClient(), url), enabled })
 }
 
 function useCvMutation<V>(url: string, fn: (v: V) => Promise<CvState>) {

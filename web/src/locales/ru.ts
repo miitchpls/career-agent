@@ -836,6 +836,12 @@ export const ru: Messages = {
     compactedHint: "Дальше ИИ помнит это краткое содержание вместо прежних сообщений.",
     cleared: "Переписка удалена",
   },
+  runs: {
+    score: { ready: "Оценка готова", failed: "Оценка не удалась" },
+    cv: { ready: "Резюме готово", failed: "Резюме не создано" },
+    chat: { ready: "Ответ в чате готов", failed: "Ответ в чате не пришёл" },
+    open: "Открыть",
+  },
   applications: {
     title: "Отклики",
     stats: { scored: "Оценено", sent: "Отправлено", answered: "Ответы", interviews: "Собеседования", offers: "Офферы" },

@@ -827,6 +827,12 @@ export const pt: Messages = {
     compactedHint: "A partir daqui a IA guarda este resumo no lugar das mensagens anteriores.",
     cleared: "Conversa apagada",
   },
+  runs: {
+    score: { ready: "Avaliação pronta", failed: "A avaliação falhou" },
+    cv: { ready: "CV pronto", failed: "CV não criado" },
+    chat: { ready: "Resposta do chat pronta", failed: "A resposta do chat não chegou" },
+    open: "Abrir",
+  },
   applications: {
     title: "Candidaturas",
     stats: { scored: "Avaliadas", sent: "Enviadas", answered: "Respostas", interviews: "Entrevistas", offers: "Propostas" },

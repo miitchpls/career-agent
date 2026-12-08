@@ -834,6 +834,12 @@ export const it = {
     compactedHint: "Da qui l'AI ricorda questo riassunto al posto dei messaggi precedenti.",
     cleared: "Conversazione cancellata",
   },
+  runs: {
+    score: { ready: "Valutazione pronta", failed: "Valutazione non riuscita" },
+    cv: { ready: "CV pronto", failed: "CV non creato" },
+    chat: { ready: "Risposta della chat pronta", failed: "La risposta della chat non è arrivata" },
+    open: "Apri",
+  },
   applications: {
     title: "Candidature",
     stats: { scored: "Valutate", sent: "Inviate", answered: "Risposte", interviews: "Colloqui", offers: "Offerte" },

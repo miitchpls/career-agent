@@ -828,6 +828,12 @@ export const en: Messages = {
     compactedHint: "From here the AI keeps this summary instead of the earlier messages.",
     cleared: "Conversation deleted",
   },
+  runs: {
+    score: { ready: "Fit score ready", failed: "Fit score failed" },
+    cv: { ready: "CV ready", failed: "CV not written" },
+    chat: { ready: "Chat answer ready", failed: "The chat answer didn't come" },
+    open: "Open",
+  },
   applications: {
     title: "Applications",
     stats: { scored: "Scored", sent: "Sent", answered: "Replies", interviews: "Interviews", offers: "Offers" },

@@ -2,19 +2,33 @@
  * The conversation about a posting (career_agent.chat): ask, follow the answer as it comes
  * (polled while one runs), stop it, compact or clear the conversation.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { api, type ChatMessage, type ChatState, type ChatTarget } from "@/lib/api"
+import { runEnded } from "@/lib/run-watch"
 
 const key = (to: ChatTarget) => ["chat", "url" in to ? to.url : `application:${to.application}`]
 
+/** A conversation; polled while an answer is being written. */
+export const chatQuery = (client: QueryClient, to: ChatTarget) => ({
+  queryKey: key(to),
+  queryFn: async () => {
+    const before = client.getQueryData<ChatState>(key(to))
+    const now = await api.chat.get(to)
+    if (before?.running && !now.running) {
+      const last = now.messages.at(-1)
+      // A stopped answer or a compaction isn't news.
+      if (last?.role === "assistant" && last.status !== "cancelled")
+        runEnded({ kind: "chat", subject: now.subject, ok: last.status === "ready" })
+    }
+    return now
+  },
+  refetchInterval: (q: { state: { data?: ChatState } }) => (q.state.data?.running ? 1500 : false),
+})
+
 export function useChat(to: ChatTarget) {
-  return useQuery({
-    queryKey: key(to),
-    queryFn: () => api.chat.get(to),
-    refetchInterval: (q) => (q.state.data?.running ? 1500 : false),
-  })
+  return useQuery(chatQuery(useQueryClient(), to))
 }
 
 function useChatMutation<V>(to: ChatTarget, fn: (v: V) => Promise<ChatState>) {

@@ -827,6 +827,12 @@ export const nl: Messages = {
     compactedHint: "Vanaf hier onthoudt de AI deze samenvatting in plaats van de eerdere berichten.",
     cleared: "Gesprek gewist",
   },
+  runs: {
+    score: { ready: "Beoordeling klaar", failed: "Beoordeling mislukt" },
+    cv: { ready: "Cv klaar", failed: "Cv niet gemaakt" },
+    chat: { ready: "Chatantwoord klaar", failed: "Het chatantwoord kwam niet" },
+    open: "Openen",
+  },
   applications: {
     title: "Sollicitaties",
     stats: { scored: "Beoordeeld", sent: "Verstuurd", answered: "Reacties", interviews: "Gesprekken", offers: "Aanbiedingen" },

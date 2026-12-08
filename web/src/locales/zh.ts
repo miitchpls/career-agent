@@ -822,6 +822,12 @@ export const zh: Messages = {
     compactedHint: "从这里开始，AI 记住这份总结，而不是之前的消息。",
     cleared: "对话已删除",
   },
+  runs: {
+    score: { ready: "匹配评估已完成", failed: "匹配评估失败" },
+    cv: { ready: "简历已生成", failed: "简历未生成" },
+    chat: { ready: "聊天回答已就绪", failed: "聊天回答未返回" },
+    open: "打开",
+  },
   applications: {
     title: "求职申请",
     stats: { scored: "已评分", sent: "已投递", answered: "有回复", interviews: "面试", offers: "录用" },
