@@ -226,7 +226,6 @@ def move_event(app_id: int, event_id: int, at: datetime) -> dict | None:
     """Date a status of the history again: not in the future, and between the statuses before
     and after it, so the history keeps its order. None when the application or the status is gone.
     """
-    stamp = _stamp(at)
     with db.connect() as conn:
         rows = conn.execute(
             "SELECT id, at FROM application_events WHERE application_id = ? ORDER BY id",
@@ -234,7 +233,8 @@ def move_event(app_id: int, event_id: int, at: datetime) -> dict | None:
         ).fetchall()
         ids = [r["id"] for r in rows]
         if event_id not in ids:
-            return None
+            return None  # checked first: a missing status is no wrong date
+        stamp = _stamp(at)
         i = ids.index(event_id)
         before = rows[i - 1]["at"] if i > 0 else None
         after = rows[i + 1]["at"] if i + 1 < len(rows) else None

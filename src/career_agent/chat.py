@@ -51,17 +51,22 @@ def resolve(
     """The conversation for a saved posting, or for an application (its posting's, once
     saved). LookupError when there's no such posting or application. An application's own
     conversation moves to its posting's once that's saved, but not while an answer is on
-    its way under its own key (`running`): it moves at the next look after."""
+    its way under its own key (`running`): it moves at the next look after, and until then
+    the posting's sheet shows that one, so a second answer can't start beside it."""
     if url:
         job = db.get_job(url)
         if job is None:
             raise LookupError(t("score_no_job"))
         # Its applications' own conversations, from before it was saved, are its own now.
+        waiting = None
         for app_id in applications.ids_for(job["url"]):
             own = f"application:{app_id}"
-            if not running(own):
+            if running(own):
+                waiting = waiting or own
+            else:
                 db.move_chat(own, job["url"])
-        return _of_job(job)
+        s = _of_job(job)
+        return Subject(**{**s.__dict__, "key": waiting}) if waiting else s
     app = applications.get(application) if application is not None else None
     if app is None:
         raise LookupError(t("application_not_found"))

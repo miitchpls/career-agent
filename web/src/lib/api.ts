@@ -556,7 +556,9 @@ export const api = {
     request<{ places: PlaceOption[]; offline: boolean }>(`/api/places?q=${encodeURIComponent(q)}`),
   feed: (query: Query, order: Order) => post<Feed>("/api/feed", { query, order }),
   /** One posting from a pasted link: from the database when saved, else read from the board. */
-  openLink: (url: string, currency: string) => post<{ job: Job; known: boolean }>("/api/jobs/open", { url, currency }),
+  /** `forApplication`: read to add an application or for one's sheet, not opened before applying. */
+  openLink: (url: string, currency: string, forApplication = false) =>
+    post<{ job: Job; known: boolean }>("/api/jobs/open", { url, currency, for_application: forApplication }),
   applications: {
     list: () => request<Application[]>("/api/applications"),
     /** The selection before applying: the postings opened (and scored), and those hidden. */

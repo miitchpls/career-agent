@@ -93,7 +93,7 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
     setError(null)
     setJob(null)
     try {
-      const r = await api.openLink(link.trim(), DEFAULT_CURRENCY)
+      const r = await api.openLink(link.trim(), DEFAULT_CURRENCY, true)
       // A posting read for the first time is now among the saved ones: the jobs list refreshes.
       if (!r.known) for (const key of [["jobs"], SELECTION_KEY]) void client.invalidateQueries({ queryKey: key })
       setJob(r.job)

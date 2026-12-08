@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from career_agent import boards, db
 from career_agent.app import app
 from career_agent.applications import posting_key
+from career_agent.workers import chatter
 
 client = TestClient(app)
 
@@ -227,6 +228,21 @@ def test_a_status_can_be_dated_again_within_its_neighbours():
         ).status_code
         == 404
     )
+    # A status that isn't there is not found, whatever the date.
+    r = client.patch(
+        f"/api/applications/{a['id']}/events/999", json={"at": "2999-01-01T00:00:00Z"}
+    )
+    assert r.status_code == 404
+
+
+def test_an_application_that_isn_t_there_can_t_be_deleted(monkeypatch):
+    stopped = []
+    monkeypatch.setattr(chatter, "stop", stopped.append)
+    assert client.delete("/api/applications/999").status_code == 404
+    assert stopped == []
+    a = add().json()["application"]
+    assert client.delete(f"/api/applications/{a['id']}").status_code == 200
+    assert stopped == [f"application:{a['id']}"]
 
 
 def test_the_selection_lists_the_postings_opened_scored_and_hidden():

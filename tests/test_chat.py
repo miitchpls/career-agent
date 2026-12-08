@@ -234,6 +234,26 @@ def test_a_conversation_moves_to_its_posting_only_once_its_answer_is_in(monkeypa
     )
 
 
+def test_a_posting_saved_while_its_application_s_answer_runs_takes_no_second_one(
+    monkeypatch,
+):
+    _engine(monkeypatch, delay=0.3)
+    a = client.post(
+        "/api/applications", json={"url": URL, "title": "Frontend Developer"}
+    ).json()["application"]
+    client.post("/api/chat", json={"application": a["id"], "text": "Q?"})
+    db.save_job(JOB)
+    # The posting's sheet shows the conversation the answer is on its way to.
+    s = client.get("/api/chat", params={"url": URL}).json()
+    assert s["subject"] == f"application:{a['id']}" and s["running"]
+    assert [m["text"] for m in s["messages"]][:1] == ["Q?"]
+    r = client.post("/api/chat", json={"url": URL, "text": "Another?"})
+    assert r.status_code == 409
+    s = _settled(url=URL)
+    assert s["subject"] == URL
+    assert [m["role"] for m in s["messages"]] == ["user", "assistant"]
+
+
 def test_starting_over_stops_the_answers_on_their_way(monkeypatch):
     _engine(monkeypatch, delay=0.3)
     db.save_job(JOB)

@@ -20,7 +20,7 @@ export const chatQuery = (client: QueryClient, to: ChatTarget) => ({
       const last = now.messages.at(-1)
       // A stopped answer or a compaction isn't news.
       if (last?.role === "assistant" && last.status !== "cancelled")
-        runEnded({ kind: "chat", subject: now.subject, ok: last.status === "ready" })
+        runEnded({ kind: "chat", subject: key(to)[1], run: last.id, ok: last.status === "ready" })
     }
     return now
   },

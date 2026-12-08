@@ -192,9 +192,9 @@ The flow starts with the **selection**: the postings opened in the app, those sc
 wasn't sent (to send, undecided: scored and left, dismissed: hidden from the results or withdrawn before sending,
 not scored). Applications added without opening their posting in the app join at "sent", from "added by hand":
 one added with pasted text saves its posting then, which stays out of the selection until the posting is opened
-for real (from a link or pasted on the postings' page); reading a LinkedIn or Indeed link in **Add** opens it, as
-from the results. A posting opened only after its application was sent (its sheet read the board) leaves that
-application added by hand, and a score from after it was sent doesn't count as scored in the selection.
+for real (from a link or pasted on the postings' page). Reading a LinkedIn or Indeed link in **Add**, or from an
+application's sheet, doesn't open it: a posting that read saves counts as added by hand, and one opened before
+stays opened. A posting opened only after its application was sent leaves that application added by hand, and a score from after it was sent doesn't count as scored in the selection.
 Then the applications: sent → first contact → interview, and every ending in one column. Each posting follows one
 path and the chart counts paths, so a band is as thick at both ends. An application counts as sent once it went
 through a step past "to send", or ended rejected or without a reply (one tracked after the fact may hold only
@@ -529,7 +529,7 @@ tests/
 | `GET /api/status` · `POST /api/cancel` | Progress of the running search · stop it |
 | `GET/POST /api/saved` · `DELETE /api/saved/{id}` · `POST /api/saved/{id}/run` | Saved searches |
 | `GET /api/places?q=` | City suggestions |
-| `POST /api/jobs/open` | Open a posting (from the list or a link) and store it: from the database or the cached Indeed list when possible, else read from its board |
+| `POST /api/jobs/open` | Open a posting (from the list or a link) and store it: from the database or the cached Indeed list when possible, else read from its board. `for_application`: read for an application (to add it, or on its sheet), so not opened before applying |
 | `POST /api/jobs/paste` | A posting the board wouldn't show, saved under its link from the text the user copied |
 | `GET/POST/DELETE /api/dismissed` | Postings hidden from the results (`url`; the list holds only links) · hide one · show it again (`?url=`) |
 | `GET/PUT /api/ai` | AI engines found, saved choice |

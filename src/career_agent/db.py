@@ -465,6 +465,12 @@ def find_job(site: str, key: str, currency: str) -> dict | None:
     return items[0] if items else None
 
 
+def mark_by_hand(url: str) -> None:
+    """A posting saved for an application, not opened before applying: left out of the selection."""
+    with connect() as conn:
+        conn.execute("UPDATE jobs SET by_hand = 1 WHERE url = ?", (url,))
+
+
 def mark_opened(url: str) -> None:
     """A posting saved by adding its application, opened for real since: the selection's."""
     with connect() as conn:

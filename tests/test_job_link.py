@@ -160,6 +160,37 @@ def test_a_new_link_is_read_saved_and_counted(monkeypatch):
     )
 
 
+def test_a_link_read_for_an_application_is_no_posting_opened_before_it(monkeypatch):
+    fake_linkedin(monkeypatch, FakeResponse(PAGE.format(ld=json.dumps(LD))))
+
+    def read_for_application():
+        r = client.post(
+            "/api/jobs/open", json={"url": CANONICAL, "for_application": True}
+        )
+        assert r.status_code == 200
+        return r.json()
+
+    def selection():
+        postings = client.get("/api/applications/selection").json()["postings"]
+        return [p["url"] for p in postings]
+
+    # Read in the add dialog, then added: the application is one added by hand.
+    assert read_for_application()["known"] is False
+    assert selection() == []
+    client.post(
+        "/api/applications", json={"url": CANONICAL, "title": "Backend Engineer"}
+    )
+    assert selection() == []
+    # Read again for it (its sheet, a second add): still not opened.
+    assert read_for_application()["known"] is True
+    assert selection() == []
+    # Opened on the postings' page: now it is, and a read for an application keeps it.
+    open_(CANONICAL)
+    assert selection() == [CANONICAL]
+    read_for_application()
+    assert selection() == [CANONICAL]
+
+
 def test_a_job_found_by_a_search_opens_without_a_request(monkeypatch):
     db.save_job(
         {
@@ -501,14 +532,25 @@ def test_a_hidden_posting_is_listed_until_restored():
     second = "https://www.linkedin.com/jobs/view/1002"
     assert client.get("/api/dismissed").json() == {"urls": []}
     for url in (first, second):
-        body = {"url": url, "site": "linkedin", "title": "Data Engineer", "company": "Acme Analytics"}
+        body = {
+            "url": url,
+            "site": "linkedin",
+            "title": "Data Engineer",
+            "company": "Acme Analytics",
+        }
         assert client.post("/api/dismissed", json=body).json() == {"ok": True}
     # Hiding it again changes nothing (the undo of a double click stays one restore).
     client.post("/api/dismissed", json={"url": first})
     assert set(client.get("/api/dismissed").json()["urls"]) == {first, second}
 
-    assert client.delete("/api/dismissed", params={"url": first}).json()["restored"] is True
-    assert client.delete("/api/dismissed", params={"url": first}).json()["restored"] is False
+    assert (
+        client.delete("/api/dismissed", params={"url": first}).json()["restored"]
+        is True
+    )
+    assert (
+        client.delete("/api/dismissed", params={"url": first}).json()["restored"]
+        is False
+    )
     assert client.get("/api/dismissed").json() == {"urls": [second]}
 
 
@@ -518,6 +560,11 @@ def test_hiding_needs_a_link():
 
 def test_a_posting_with_a_long_title_can_still_be_hidden():
     url = "https://www.indeed.com/viewjob?jk=abc123"
-    body = {"url": url, "site": "indeed", "title": "Engineer " * 100, "company": "Initech " * 60}
+    body = {
+        "url": url,
+        "site": "indeed",
+        "title": "Engineer " * 100,
+        "company": "Initech " * 60,
+    }
     assert client.post("/api/dismissed", json=body).status_code == 200
     assert client.get("/api/dismissed").json() == {"urls": [url]}

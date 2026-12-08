@@ -36,7 +36,7 @@ export const scoreQuery = (client: QueryClient, url: string) => ({
     const now = await api.score.get(url)
     if (before?.score?.status === "running" && now.score?.status !== "running") {
       for (const key of ["jobs", "applications"]) void client.invalidateQueries({ queryKey: [key] })
-      runEnded({ kind: "score", subject: url, ok: now.score?.status === "ready" })
+      if (now.score) runEnded({ kind: "score", subject: url, run: now.score.id, ok: now.score.status === "ready" })
     }
     return now
   },

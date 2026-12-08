@@ -266,7 +266,7 @@ function useSavedJob(app: Application) {
     setReading(true)
     setError(null)
     try {
-      const r = await api.openLink(app.url, DEFAULT_CURRENCY)
+      const r = await api.openLink(app.url, DEFAULT_CURRENCY, true)
       // Now saved: every view of it refreshes.
       client.setQueryData(["job-saved", app.url], { job: r.job })
       if (!r.known) for (const key of [["jobs"], ["job-match"], SELECTION_KEY]) void client.invalidateQueries({ queryKey: key })

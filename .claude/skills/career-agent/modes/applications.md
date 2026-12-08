@@ -42,7 +42,8 @@ uv run career-agent api POST /api/applications @/tmp/application.json
 
 - With a LinkedIn or Indeed link, the posting is read as when it's opened (from the database when stored, else
   one request to the board) and its text is copied into the application. Take `title`, `company` and
-  `location` from the stored posting.
+  `location` from the stored posting; to read it first, `POST /api/jobs/open` with `"for_application": true`,
+  so the application counts as added by hand, not as a posting opened before applying.
 - Without a board link, `url` may be any link or empty, and `description` is the posting's text the user
   pastes: that copy is what survives the ad being taken down.
 - `cv`: the template of the CV sent, when one was written for it.

@@ -12,14 +12,24 @@ export type RunKind = "score" | "cv" | "chat"
 
 export interface RunEnd {
   kind: RunKind
-  /** The posting's link, or "application:<id>" for a chat about an application without one. */
+  /** The posting's link, or "application:<id>": the query's, as `useRunningRuns` names it. */
   subject: string
+  /** The score's, the CV's or the answer's id. */
+  run: number
   ok: boolean
 }
 
 const listeners = new Set<(e: RunEnd) => void>()
+// One conversation can be cached under two keys (the application's and its posting's), both
+// polled: its answer is announced once.
+const announced = new Set<string>()
 
-export const runEnded = (e: RunEnd) => listeners.forEach((f) => f(e))
+export function runEnded(e: RunEnd) {
+  const id = `${e.kind} ${e.run}`
+  if (announced.has(id)) return
+  announced.add(id)
+  listeners.forEach((f) => f(e))
+}
 
 export function onRunEnded(f: (e: RunEnd) => void): () => void {
   listeners.add(f)

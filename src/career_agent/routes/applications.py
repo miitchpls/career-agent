@@ -70,6 +70,8 @@ def applications_move_event(app_id: int, event_id: int, body: applications.Event
 
 @router.delete("/api/applications/{app_id}")
 def applications_delete(app_id: int):
+    if applications.get(app_id) is None:
+        raise HTTPException(404, t("application_not_found"))
     chatter.stop(f"application:{app_id}")  # its own conversation goes with it
     if not applications.delete(app_id):
         raise HTTPException(404, t("application_not_found"))

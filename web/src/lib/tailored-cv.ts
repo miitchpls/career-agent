@@ -30,7 +30,7 @@ export const cvQuery = (client: QueryClient, url: string) => ({
     const now = await api.cv.get(url)
     if (before?.cv?.status === "running" && now.cv?.status !== "running") {
       for (const k of AFFECTED) void client.invalidateQueries({ queryKey: [k] })
-      runEnded({ kind: "cv", subject: url, ok: now.cv?.status === "ready" })
+      if (now.cv) runEnded({ kind: "cv", subject: url, run: now.cv.id, ok: now.cv.status === "ready" })
     }
     return now
   },
