@@ -45,7 +45,8 @@ A few minutes. The final state is `{"cv": ..., "earlier": ...}`; with `cv.status
   say. When the user confirms such a fact is true, offer to add it to the profile ([profile.md](profile.md)) and
   write the CV again.
 - `keywords` (`term`, `kind`: listed in the skills, shown by the profile's text, or a gap; `in_cv`) and
-  `coverage`, the share of keywords the CV contains. Name the gaps: they're for the interview, not the CV.
+  `coverage`, the share of keywords the CV contains. Name the gaps the CV lacks (`in_cv` false): they're for the
+  interview, not the CV.
 - `profile`: the CV's content. Don't print it whole; quote the headline and summary if the user asks.
 
 `failed`: `cv.error` says why. `stale: true`: the profile, the posting or the settings changed since.

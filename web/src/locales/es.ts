@@ -645,6 +645,7 @@ export const es: Messages = {
     },
     inCv: "en el CV",
     notInCv: "no está en el CV",
+    byWording: "En el CV con sus propias palabras: tu perfil no lo dice así",
     gapsNote:
       " no están en tu perfil, así que el CV no las menciona. Si las tienes, añádelas y regenera; si no, prepárate para hablar de ellas en la entrevista.",
     openProfile: "Abrir perfil",

@@ -260,11 +260,16 @@ function Running({
   )
 }
 
-const KIND = {
-  listed: { icon: CheckIcon, cls: "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" },
-  supported: { icon: CircleDashedIcon, cls: "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300" },
-  gap: { icon: XIcon, cls: "border-dashed text-muted-foreground" },
+// The colour says whether the CV holds the keyword: green, or yellow when only the profile's
+// text backs it; grey when the CV lacks it, whatever the profile has.
+const CHIP = {
+  inCv: { icon: CheckIcon, cls: "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" },
+  fromText: { icon: CircleDashedIcon, cls: "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300" },
+  missing: { icon: XIcon, cls: "border-dashed text-muted-foreground" },
 } as const
+
+const chipOf = (k: { kind: "listed" | "supported" | "gap"; inCv: boolean }) =>
+  !k.inCv ? CHIP.missing : k.kind === "supported" ? CHIP.fromText : CHIP.inCv
 
 function Result({
   cv,
@@ -290,7 +295,7 @@ function Result({
   const download = useDownloadCv()
   const [marks, setMarks] = useState(true)
   const when = new Date(cv.created_at).toLocaleString(intlTag(), { dateStyle: "medium", timeStyle: "short" })
-  const gaps = r.keywords.filter((k) => k.kind === "gap")
+  const gaps = r.keywords.filter((k) => k.kind === "gap" && !k.inCv)
   const inCv = r.keywords.filter((k) => k.inCv).length
   const otherLanguage = look.language !== cv.language
 
@@ -342,23 +347,22 @@ function Result({
           )}
           <div className="flex flex-wrap gap-1.5">
             {r.keywords.map((k) => {
-              const kind = KIND[k.kind]
+              const chip = chipOf(k)
               return (
                 <Tooltip key={k.term}>
                   <TooltipTrigger asChild>
                     <span
                       className={cn(
                         "inline-flex h-6 cursor-default items-center gap-1 rounded-full border px-2 text-xs",
-                        kind.cls,
-                        !k.inCv && k.kind !== "gap" && "opacity-60",
+                        chip.cls,
                       )}
                     >
-                      <kind.icon className="size-3" />
+                      <chip.icon className="size-3" />
                       {k.term}
                     </span>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-64">
-                    {t.kinds[k.kind]} · {k.inCv ? t.inCv : t.notInCv}
+                    {k.inCv && k.kind === "gap" ? t.byWording : `${t.kinds[k.kind]} · ${k.inCv ? t.inCv : t.notInCv}`}
                   </TooltipContent>
                 </Tooltip>
               )

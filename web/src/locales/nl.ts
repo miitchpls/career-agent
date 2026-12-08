@@ -645,6 +645,7 @@ export const nl: Messages = {
     },
     inCv: "in het cv",
     notInCv: "niet in het cv",
+    byWording: "In het cv in eigen woorden: je profiel zegt het niet zo",
     gapsNote:
       " staan niet in je profiel, dus het cv noemt ze niet. Als je ze hebt, voeg ze toe en maak het opnieuw; zo niet, bereid je dan voor om erover te praten in het gesprek.",
     openProfile: "Profiel openen",

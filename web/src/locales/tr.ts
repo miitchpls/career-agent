@@ -642,6 +642,7 @@ export const tr: Messages = {
     },
     inCv: "özgeçmişte",
     notInCv: "özgeçmişte yok",
+    byWording: "Özgeçmişte kendi ifadesiyle var: profilin bunu böyle söylemiyor",
     gapsNote:
       " profilinizde yok, bu yüzden özgeçmiş bunlardan bahsetmiyor. Varsa ekleyip yeniden oluşturun; yoksa mülakatta konuşmaya hazırlanın.",
     openProfile: "Profili aç",

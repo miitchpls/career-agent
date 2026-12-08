@@ -645,6 +645,7 @@ export const pt: Messages = {
     },
     inCv: "no currículo",
     notInCv: "fora do currículo",
+    byWording: "No CV com as próprias palavras: o teu perfil não o diz assim",
     gapsNote:
       " não estão no seu perfil, então o currículo não os menciona. Se você os tem, adicione e gere de novo; se não, prepare-se para falar deles na entrevista.",
     openProfile: "Abrir perfil",

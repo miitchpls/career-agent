@@ -642,6 +642,7 @@ export const zh: Messages = {
     },
     inCv: "在简历中",
     notInCv: "不在简历中",
+    byWording: "简历中以自己的措辞出现：个人资料里不是这样表述的",
     gapsNote:
       " 不在你的个人资料中，因此简历没有提及。如果你具备，请添加后重新生成；如果没有，准备好在面试中谈及。",
     openProfile: "打开个人资料",

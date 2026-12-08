@@ -642,6 +642,7 @@ export const id: Messages = {
     },
     inCv: "ada di CV",
     notInCv: "tidak ada di CV",
+    byWording: "Ada di CV dengan kata-katanya sendiri: profilmu tidak menyebutnya begini",
     gapsNote:
       " tidak ada di profil Anda, jadi CV tidak menyebutnya. Jika Anda memilikinya, tambahkan lalu buat ulang; jika tidak, bersiaplah membahasnya saat wawancara.",
     openProfile: "Buka profil",

@@ -650,6 +650,7 @@ export const it = {
     },
     inCv: "nel CV",
     notInCv: "non nel CV",
+    byWording: "Nel CV con parole sue: il tuo profilo non lo dice così",
     gapsNote:
       " non sono nel tuo profilo, quindi il CV non li cita. Se li hai, aggiungili e rigenera; altrimenti preparati a parlarne al colloquio.",
     openProfile: "Apri profilo",

@@ -647,6 +647,7 @@ export const de: Messages = {
     },
     inCv: "im Lebenslauf",
     notInCv: "nicht im Lebenslauf",
+    byWording: "Im Lebenslauf mit eigenen Worten: dein Profil sagt es nicht so",
     gapsNote:
       " stehen nicht in deinem Profil, deshalb nennt der Lebenslauf sie nicht. Wenn du sie hast, füge sie hinzu und erstelle ihn neu; sonst bereite dich darauf vor, im Gespräch darüber zu reden.",
     openProfile: "Profil öffnen",

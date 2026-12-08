@@ -338,6 +338,10 @@ returns structured content and the server builds and checks the CV:
   is listed under **Fact check**. No bullet is lost; locked sections are copied as they are.
 - The keywords are classified without AI, as career-ops' `jd-skill-gap.mjs` does: a skill you list, one your
   profile's text shows, or a gap. The coverage is how many of them the finished CV contains (`keyword-match.mjs`).
+  A phrase counts as present when all its words stand in one same sentence, so a gap can be in the CV in the CV's
+  own words ("backend" and "engineer" in one sentence, never as one phrase in the profile). The chips' colour
+  says whether the CV holds the keyword: green, yellow when only the profile's text (not the skills) backs it,
+  grey when the CV lacks it; the note under them names only the gaps the CV lacks.
 - **Download PDF** prints the CV in the chosen template with a Chromium-family browser found on the computer
   (Chrome, Chromium, Edge, Brave, or Playwright's Chromium), headless, without network: the same engine career-ops
   prints with.
