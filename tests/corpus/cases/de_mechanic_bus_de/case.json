@@ -1,0 +1,6 @@
+{
+  "profile": "de_mechanic",
+  "language": "de",
+  "length": "focused",
+  "known": "The competency 'Elektrobusse' is dropped as a gap, but the profile says 'Elektrobussen': the keyword classification doesn't know German inflections (false positive)."
+}

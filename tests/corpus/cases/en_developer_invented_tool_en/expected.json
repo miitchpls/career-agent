@@ -1,0 +1,22 @@
+{
+  "warnings": [
+    ["bullet_restored", ["Kafka"]]
+  ],
+  "keywords": {
+    "Python": "listed",
+    "Django": "listed",
+    "SQL": "gap",
+    "Kafka": "gap",
+    "Airflow": "gap",
+    "CI/CD": "gap",
+    "automated testing": "supported",
+    "data pipelines": "gap",
+    "Docker": "gap",
+    "back office": "gap"
+  },
+  "omitted": {
+    "bullets": 1,
+    "projects": ["tinyq"],
+    "skills": ["Go", "Kubernetes", "Code review"]
+  }
+}

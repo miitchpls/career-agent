@@ -1,0 +1,23 @@
+{
+  "warnings": [],
+  "keywords": {
+    "Go": "listed",
+    "Python": "listed",
+    "Kubernetes": "listed",
+    "REST APIs": "listed",
+    "PostgreSQL": "listed",
+    "message queues": "supported",
+    "automated tests": "supported",
+    "Prometheus": "gap",
+    "Terraform": "gap",
+    "event-driven architecture": "gap",
+    "mentoring": "supported",
+    "observability": "gap",
+    "backend": "supported"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": ["Django"]
+  }
+}

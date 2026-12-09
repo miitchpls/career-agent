@@ -1,0 +1,159 @@
+{
+  "keywords": [
+    "intensive care",
+    "critically ill patients",
+    "mechanical ventilation",
+    "central venous access",
+    "multidisciplinary team",
+    "critical care",
+    "BLS",
+    "nursing degree",
+    "electronic patient records",
+    "fluent English"
+  ],
+  "evidence": [
+    {
+      "keyword": "intensive care",
+      "quote": "Infermiera di terapia intensiva"
+    },
+    {
+      "keyword": "critically ill patients",
+      "quote": "Assistenza a pazienti critici in un reparto di 14 posti letto, con turni sulle 24 ore."
+    },
+    {
+      "keyword": "mechanical ventilation",
+      "quote": "Gestione della ventilazione meccanica e degli accessi venosi centrali secondo i protocolli del reparto."
+    },
+    {
+      "keyword": "central venous access",
+      "quote": "Gestione della ventilazione meccanica e degli accessi venosi centrali secondo i protocolli del reparto."
+    },
+    {
+      "keyword": "multidisciplinary team",
+      "quote": "Abituata al triage, alla gestione degli accessi venosi e al lavoro in équipe multidisciplinare."
+    },
+    {
+      "keyword": "critical care",
+      "quote": "Infermiera di area critica"
+    },
+    {
+      "keyword": "nursing degree",
+      "quote": "Laurea in Infermieristica"
+    },
+    {
+      "keyword": "electronic patient records",
+      "quote": "Registrazione dei parametri clinici nella cartella elettronica Medora."
+    }
+  ],
+  "headline": "Critical Care Nurse · ICU",
+  "summary": "Critical care nurse with 8 years of experience in intensive care and emergency departments. Experienced with mechanical ventilation, central venous access and triage, and used to working in a multidisciplinary team.",
+  "competencies": [
+    "Intensive care",
+    "Mechanical ventilation",
+    "Central venous access",
+    "Triage",
+    "BLSD"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Public hospital with 600 beds",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Care of critically ill patients in a 14-bed intensive care unit, on shifts covering 24 hours."
+        },
+        {
+          "index": 1,
+          "text": "Managed **mechanical ventilation** and central venous access following the unit's protocols."
+        },
+        {
+          "index": 3,
+          "text": "Recorded clinical parameters in the Medora electronic patient record."
+        },
+        {
+          "index": 2,
+          "text": "Trained 6 newly hired nurses during their induction period."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Worked with doctors and healthcare assistants to manage emergencies."
+        },
+        {
+          "index": 0,
+          "text": "Colour-coded triage for about 40 arrivals per shift."
+        },
+        {
+          "index": 2,
+          "text": "Prepared and administered drug therapy."
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Cared for 30 elderly residents in a nursing home."
+        },
+        {
+          "index": 1,
+          "text": "Prevented pressure ulcers with mobilisation plans."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Critical care",
+      "names": [
+        "Ventilazione meccanica",
+        "Accessi venosi centrali",
+        "Triage",
+        "BLSD"
+      ]
+    },
+    {
+      "category": "Tools",
+      "names": [
+        "Medora"
+      ]
+    }
+  ],
+  "skill_labels": [
+    {
+      "name": "Ventilazione meccanica",
+      "label": "Mechanical ventilation"
+    },
+    {
+      "name": "Accessi venosi centrali",
+      "label": "Central venous access"
+    },
+    {
+      "name": "Gestione del dolore",
+      "label": "Pain management"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Italiano",
+      "label": "Italian"
+    },
+    {
+      "name": "Inglese",
+      "label": "English"
+    }
+  ],
+  "changes": [
+    "Translated the CV into English and led with mechanical ventilation."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "warnings": [
+    ["headline_kept", ["Accountant", "Month-end", "VAT"]],
+    ["summary_trimmed", ["VAT", "VAT returns"]],
+    ["bullet_restored", ["VAT", "VAT returns"]]
+  ],
+  "keywords": {
+    "general ledger": "gap",
+    "month-end close": "supported",
+    "VAT returns": "gap",
+    "bank reconciliations": "supported",
+    "general accounting": "supported",
+    "external accountants": "supported",
+    "SAP": "listed",
+    "Excel": "listed",
+    "French": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

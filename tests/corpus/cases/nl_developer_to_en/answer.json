@@ -1,0 +1,134 @@
+{
+  "keywords": [
+    "TypeScript",
+    "React",
+    "C#",
+    ".NET",
+    "REST APIs",
+    "PostgreSQL",
+    "end-to-end test",
+    "automated testing",
+    "Scrum",
+    "home care",
+    "healthcare",
+    "scheduling software",
+    "full-stack"
+  ],
+  "evidence": [
+    {
+      "keyword": "automated testing",
+      "quote": "Invoering van end-to-end tests met Playwright, waardoor het aantal regressies halveerde."
+    },
+    {
+      "keyword": "home care",
+      "quote": "Ontwikkeling van een planningsapplicatie voor de thuiszorg in TypeScript en React."
+    },
+    {
+      "keyword": "scheduling software",
+      "quote": "Ontwikkeling van een planningsapplicatie voor de thuiszorg in TypeScript en React."
+    }
+  ],
+  "headline": "Full-Stack Developer · TypeScript, React, .NET",
+  "summary": "Full-stack developer with 5 years of experience building web applications for healthcare and education. Enjoys working in small teams that deliver quickly and carefully.",
+  "competencies": [
+    "TypeScript",
+    "React",
+    "C#",
+    ".NET",
+    "REST APIs",
+    "End-to-end testing",
+    "Scrum"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Software agency for care institutions, 40 employees",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Built a **home care** scheduling application in TypeScript and React."
+        },
+        {
+          "index": 1,
+          "text": "Built a REST API in C# and .NET connecting 12 care institutions."
+        },
+        {
+          "index": 2,
+          "text": "Introduced end-to-end tests with Playwright, halving the number of regressions."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Migrated the database from MySQL to PostgreSQL."
+        },
+        {
+          "index": 0,
+          "text": "Maintained a learning platform for 60 primary schools."
+        },
+        {
+          "index": 2,
+          "text": "Wrote technical documentation for customer support."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Languages",
+      "names": [
+        "TypeScript",
+        "C#"
+      ]
+    },
+    {
+      "category": "Frameworks",
+      "names": [
+        "React",
+        ".NET"
+      ]
+    },
+    {
+      "category": "Data",
+      "names": [
+        "PostgreSQL"
+      ]
+    },
+    {
+      "category": "Testing",
+      "names": [
+        "Playwright"
+      ]
+    },
+    {
+      "category": "Ways of working",
+      "names": [
+        "Scrum"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [
+    {
+      "name": "Nederlands",
+      "label": "Dutch"
+    },
+    {
+      "name": "Engels",
+      "label": "English"
+    },
+    {
+      "name": "Duits",
+      "label": "German"
+    }
+  ],
+  "changes": [
+    "Translated into English; the home care application comes first."
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "name": "Lucía Garrigós Ferrán",
+  "headline": "Ejecutiva de ventas B2B",
+  "location": "Zaragoza",
+  "summary": "Ejecutiva de ventas con 6 años de experiencia en venta consultiva de suministro industrial. Gestión de una cartera de 80 clientes con un crecimiento sostenido de la facturación.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Key Account Manager",
+      "company": "Suministros Torrevalle S.L.",
+      "start": {
+        "year": 2020,
+        "month": 1
+      },
+      "current": true,
+      "context": "Distribuidor de herramientas y equipos de protección, 150 empleados",
+      "bullets": [
+        "Gestión de una cartera de 80 clientes industriales en Aragón y Navarra.",
+        "Crecimiento de la facturación de la cartera un 22% en 2023.",
+        "Seguimiento de oportunidades y previsiones de venta en el CRM Ventalis.",
+        "Negociación de acuerdos marco anuales con departamentos de compras."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Comercial de zona",
+      "company": "Ferretería Industrial Olmedal",
+      "start": {
+        "year": 2017,
+        "month": 4
+      },
+      "end": {
+        "year": 2019,
+        "month": 11
+      },
+      "bullets": [
+        "Captación de 35 nuevos clientes en la provincia de Zaragoza.",
+        "Visitas comerciales y demostraciones de producto con el equipo técnico.",
+        "Elaboración de ofertas y presupuestos con Excel."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "Universidad de Montelar",
+      "degree": "Grado",
+      "field": "Administración y Dirección de Empresas",
+      "end": {
+        "year": 2016,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Venta consultiva"
+    },
+    {
+      "name": "Negociación"
+    },
+    {
+      "name": "Gestión de cuentas clave"
+    },
+    {
+      "name": "Prospección"
+    },
+    {
+      "name": "Ventalis"
+    },
+    {
+      "name": "Excel"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "Español",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Inglés",
+      "level": "B2"
+    },
+    {
+      "id": "l3",
+      "name": "Francés",
+      "level": "A2"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "warnings": [
+    ["bullet_restored", ["45.000", "60"]]
+  ],
+  "keywords": {
+    "pronto soccorso": "supported",
+    "triage": "listed",
+    "gestione delle urgenze": "supported",
+    "operatori sociosanitari": "supported",
+    "terapia farmacologica": "supported",
+    "triage avanzato": "supported",
+    "turni": "supported"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

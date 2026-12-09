@@ -1,0 +1,92 @@
+{
+  "name": "Rafael Quintela Sobral",
+  "headline": "Coordenador de logística e armazém",
+  "location": "Porto",
+  "summary": "Coordenador de logística com 7 anos de experiência em armazéns de distribuição. Foco em gestão de stocks, planeamento de transportes e melhoria contínua dos processos.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Coordenador de armazém",
+      "company": "Transportes Varzelim Norte, Lda.",
+      "start": {
+        "year": 2020,
+        "month": 5
+      },
+      "current": true,
+      "context": "Operador logístico com 3 armazéns e 90 colaboradores",
+      "bullets": [
+        "Coordenação de uma equipa de 18 operadores em dois turnos.",
+        "Implementação do sistema de gestão de armazém Stokkar, com redução de 30% dos erros de expedição.",
+        "Planeamento diário das rotas de entrega para 25 viaturas.",
+        "Inventários cíclicos mensais com uma precisão de stock de 99,2%."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Técnico de logística",
+      "company": "Distribuidora Alvarelhe",
+      "start": {
+        "year": 2017,
+        "month": 2
+      },
+      "end": {
+        "year": 2020,
+        "month": 4
+      },
+      "bullets": [
+        "Receção e conferência de mercadorias com leitores de código de barras.",
+        "Gestão das encomendas de clientes no SAP.",
+        "Reorganização do armazém para reduzir as distâncias de picking."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "Instituto Politécnico de Serramar",
+      "degree": "Licenciatura",
+      "field": "Gestão Logística",
+      "end": {
+        "year": 2016,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Gestão de stocks"
+    },
+    {
+      "name": "Planeamento de transportes"
+    },
+    {
+      "name": "Stokkar"
+    },
+    {
+      "name": "SAP"
+    },
+    {
+      "name": "Lean"
+    },
+    {
+      "name": "Empilhador"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "Português",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Inglês",
+      "level": "B2"
+    },
+    {
+      "id": "l3",
+      "name": "Espanhol",
+      "level": "B1"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "keywords": [
+    "cartera de clientes",
+    "prospección",
+    "negociación",
+    "departamentos de compras",
+    "CRM",
+    "venta consultiva",
+    "licitaciones públicas",
+    "Excel",
+    "carnet de conducir",
+    "suministro industrial"
+  ],
+  "evidence": [],
+  "headline": "Ejecutiva de ventas B2B · venta consultiva",
+  "summary": "Ejecutiva de ventas B2B con 6 años de experiencia en venta consultiva de suministro industrial. Gestión de una cartera de 80 clientes, prospección de nuevas cuentas y negociación con departamentos de compras.",
+  "competencies": [
+    "Venta consultiva",
+    "Cartera de clientes",
+    "Prospección",
+    "Negociación",
+    "CRM"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Distribuidor de herramientas y equipos de protección, 150 empleados",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Gestión de una **cartera de 80 clientes** industriales en Aragón y Navarra."
+        },
+        {
+          "index": 3,
+          "text": "Negociación de acuerdos marco anuales con departamentos de compras y en licitaciones públicas."
+        },
+        {
+          "index": 2,
+          "text": "Seguimiento de oportunidades y previsiones de venta en el CRM Ventalis."
+        },
+        {
+          "index": 1,
+          "text": "Crecimiento de la facturación de la cartera un 22% en 2023."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Prospección y captación de 35 nuevos clientes en la provincia de Zaragoza."
+        },
+        {
+          "index": 1,
+          "text": "Visitas comerciales y demostraciones de producto con el equipo técnico."
+        },
+        {
+          "index": 2,
+          "text": "Elaboración de ofertas y presupuestos con Excel."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Ventas",
+      "names": [
+        "Venta consultiva",
+        "Prospección",
+        "Negociación"
+      ]
+    },
+    {
+      "category": "Herramientas",
+      "names": [
+        "Ventalis",
+        "Excel"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "He puesto delante la gestión de la cartera y la negociación."
+  ]
+}

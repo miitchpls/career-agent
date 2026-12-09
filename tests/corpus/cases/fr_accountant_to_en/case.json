@@ -1,0 +1,6 @@
+{
+  "profile": "fr_accountant",
+  "language": "en",
+  "length": "focused",
+  "known": "The profile's language isn't recognised (French: guess_language says None), so the English CV is checked as if it were in the profile's language: the headline is kept for 'Accountant' and 'Month-end' (capitalised translated words), and 'VAT' (the profile's 'TVA', an acronym translation the check doesn't know) undoes a summary sentence and a bullet (false positives). For the same reason the skill labels and the languages stay in French."
+}

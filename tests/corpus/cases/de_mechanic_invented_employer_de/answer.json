@@ -1,0 +1,88 @@
+{
+  "keywords": [
+    "Wartung",
+    "Nutzfahrzeugen",
+    "Inspektionen",
+    "Bremsenprüfung",
+    "Achsvermessung",
+    "Fehlerdiagnose",
+    "Ersatzteilen",
+    "Kfz-Mechatroniker",
+    "Lkw"
+  ],
+  "evidence": [],
+  "headline": "Kfz-Mechatroniker für Nutzfahrzeuge und Lkw",
+  "summary": "Kfz-Mechatroniker mit 10 Jahren Erfahrung in Wartung und Diagnose von Lkw und Bussen. Sicher bei Achsvermessung, Bremssystemen und der Bestellung von Ersatzteilen.",
+  "competencies": [
+    "Wartung",
+    "Fahrzeugdiagnose",
+    "Achsvermessung",
+    "Bremssysteme",
+    "Lkw"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Vertragswerkstatt für Lkw und Busse mit 45 Mitarbeitern",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Diagnose und Reparatur von Motor-, Brems- und Getriebesystemen an Lkw und Bussen."
+        },
+        {
+          "index": 2,
+          "text": "Durchführung von rund 300 Sicherheitsprüfungen pro Jahr."
+        },
+        {
+          "index": 1,
+          "text": "Fehlersuche an Hochvolt-Systemen von Elektrobussen mit der Diagnosesoftware Drevix."
+        },
+        {
+          "index": 3,
+          "text": "Einarbeitung von 4 Auszubildenden in die Abläufe der Werkstatt."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Wartung und Inspektionen von Transportern und Pkw nach Herstellervorgaben."
+        },
+        {
+          "index": 1,
+          "text": "Achsvermessung, Reifenwechsel und Klimaservice für die Firmenflotten der Kunden."
+        },
+        {
+          "index": 2,
+          "text": "Bestellung von Ersatzteilen über das Warenwirtschaftssystem, auch für die Partnerwerkstatt Ostring Fahrzeugbau."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Werkstatt",
+      "names": [
+        "Achsvermessung",
+        "Bremssysteme",
+        "Klimaservice"
+      ]
+    },
+    {
+      "category": "Diagnose",
+      "names": [
+        "Fahrzeugdiagnose"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Wartung und Ersatzteile nach vorn gestellt."
+  ]
+}

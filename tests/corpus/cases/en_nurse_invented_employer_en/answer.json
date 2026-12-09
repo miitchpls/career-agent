@@ -1,0 +1,88 @@
+{
+  "keywords": [
+    "staff nurse",
+    "day surgery",
+    "post-operative recovery",
+    "discharge advice",
+    "IV therapy",
+    "medication administration",
+    "patients and families"
+  ],
+  "evidence": [
+    {
+      "keyword": "discharge advice",
+      "quote": "Taught patients and families how to manage their medications at home."
+    }
+  ],
+  "headline": "Registered Nurse · Surgical care",
+  "summary": "Registered nurse with 6 years on busy medical-surgical wards, including day cases at Halloway Day Hospital. Experienced with IV therapy, post-operative patients and careful medication administration. Good at explaining care plans to patients and families.",
+  "competencies": [
+    "IV therapy",
+    "Medication administration",
+    "Patient education",
+    "Wound care",
+    "Care planning"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Regional teaching hospital, 450 beds",
+      "bullets": [
+        {
+          "index": 2,
+          "text": "Reduced medication errors on the ward by auditing double checks for high-risk drugs."
+        },
+        {
+          "index": 0,
+          "text": "Coordinate a team of 9 nurses and healthcare assistants on a 32-bed surgical ward."
+        },
+        {
+          "index": 1,
+          "text": "Lead the morning safety huddle and the handover between shifts."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Cared for up to 8 **post-operative patients** per shift."
+        },
+        {
+          "index": 1,
+          "text": "Managed IV therapy, wound care and drains."
+        },
+        {
+          "index": 2,
+          "text": "Taught patients and families how to manage their medications at home."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Clinical",
+      "names": [
+        "IV therapy",
+        "Medication administration",
+        "Wound care"
+      ]
+    },
+    {
+      "category": "Patients",
+      "names": [
+        "Patient education",
+        "Care planning"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Put post-operative care and IV therapy first."
+  ]
+}

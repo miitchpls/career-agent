@@ -1,0 +1,129 @@
+{
+  "keywords": [
+    "Python",
+    "Django",
+    "SQL",
+    "Kafka",
+    "Airflow",
+    "CI/CD",
+    "automated testing",
+    "data pipelines",
+    "Docker",
+    "back office"
+  ],
+  "evidence": [],
+  "headline": "Backend Developer · Python, Django",
+  "summary": "Backend developer with 7 years building Python services, including REST APIs in Django for shipment tracking. Brings automated testing and a Jenkins pipeline that runs 1,800 tests on every merge request.",
+  "competencies": [
+    "Python",
+    "Django",
+    "Automated testing",
+    "REST APIs",
+    "PostgreSQL"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Series B payments startup, 120 employees",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Cut p95 latency of the merchant API from 900 ms to 180 ms by moving reports to PostgreSQL read replicas."
+        },
+        {
+          "index": 0,
+          "text": "Designed the settlement service in Go that reconciles 2M card transactions a day."
+        },
+        {
+          "index": 2,
+          "text": "Led the migration from a monolith to 6 services deployed on Kubernetes."
+        },
+        {
+          "index": 3,
+          "text": "Mentored 3 junior developers through code review and pairing."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Built REST APIs in **Python and Django** for shipment tracking, used by 400 carriers."
+        },
+        {
+          "index": 2,
+          "text": "Replaced nightly CSV imports with a RabbitMQ queue feeding Kafka."
+        },
+        {
+          "index": 1,
+          "text": "Set up the Jenkins pipeline that runs 1,800 tests on every merge request."
+        },
+        {
+          "index": 3,
+          "text": "Wrote the runbooks the support team uses during carrier outages."
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Wrote the first automated tests for the booking module."
+        },
+        {
+          "index": 0,
+          "text": "Maintained PHP websites for 25 local clients."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "description": "A linter for double-entry ledger files, written in Python."
+    }
+  ],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Languages",
+      "names": [
+        "Python"
+      ]
+    },
+    {
+      "category": "Frameworks",
+      "names": [
+        "Django"
+      ]
+    },
+    {
+      "category": "Data",
+      "names": [
+        "PostgreSQL",
+        "RabbitMQ"
+      ]
+    },
+    {
+      "category": "Infrastructure",
+      "names": [
+        "Jenkins"
+      ]
+    },
+    {
+      "category": "Practices",
+      "names": [
+        "REST APIs"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Put the Python and Django work first."
+  ]
+}

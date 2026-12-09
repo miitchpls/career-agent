@@ -1,0 +1,147 @@
+{
+  "keywords": [
+    "coordinamento",
+    "personale infermieristico",
+    "OSS",
+    "passaggio di consegne",
+    "terapia farmacologica",
+    "medicazioni avanzate",
+    "laurea in infermieristica",
+    "OPI",
+    "reparti chirurgici",
+    "inglese"
+  ],
+  "evidence": [
+    {
+      "keyword": "passaggio di consegne",
+      "quote": "Lead the morning safety huddle and the handover between shifts."
+    },
+    {
+      "keyword": "terapia farmacologica",
+      "quote": "Medication administration"
+    },
+    {
+      "keyword": "personale infermieristico",
+      "quote": "Coordinate a team of 9 nurses and healthcare assistants on a 32-bed surgical ward."
+    },
+    {
+      "keyword": "reparti chirurgici",
+      "quote": "Coordinate a team of 9 nurses and healthcare assistants on a 32-bed surgical ward."
+    },
+    {
+      "keyword": "laurea in infermieristica",
+      "quote": "Adult Nursing"
+    }
+  ],
+  "headline": "Infermiera coordinatrice di turno · chirurgia",
+  "summary": "Infermiera con 6 anni di esperienza in reparti di medicina e chirurgia. Calma sotto pressione, attenta nella gestione dei farmaci e capace di spiegare i piani di cura a pazienti e familiari.",
+  "competencies": [
+    "Passaggio di consegne",
+    "Terapia farmacologica",
+    "Medicazioni",
+    "Educazione del paziente",
+    "Piani di cura"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Ospedale universitario regionale, 450 posti letto",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Coordinamento di un'équipe di 9 infermieri e OSS in un reparto di chirurgia da 32 posti letto."
+        },
+        {
+          "index": 1,
+          "text": "Conduzione del briefing di sicurezza del mattino e del **passaggio di consegne** tra i turni."
+        },
+        {
+          "index": 2,
+          "text": "Riduzione degli errori di terapia in reparto con audit sui doppi controlli dei farmaci ad alto rischio."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Assistenza fino a 8 pazienti post-operatori per turno."
+        },
+        {
+          "index": 1,
+          "text": "Gestione di medicazioni, drenaggi e terapia endovenosa."
+        },
+        {
+          "index": 2,
+          "text": "Educazione di pazienti e familiari alla gestione dei farmaci a casa."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Clinica",
+      "names": [
+        "Wound care",
+        "IV therapy",
+        "Medication administration"
+      ]
+    },
+    {
+      "category": "Paziente",
+      "names": [
+        "Patient education",
+        "Care planning"
+      ]
+    },
+    {
+      "category": "Sistemi",
+      "names": [
+        "Electronic health records"
+      ]
+    }
+  ],
+  "skill_labels": [
+    {
+      "name": "Wound care",
+      "label": "Medicazioni"
+    },
+    {
+      "name": "IV therapy",
+      "label": "Terapia endovenosa"
+    },
+    {
+      "name": "Medication administration",
+      "label": "Somministrazione della terapia"
+    },
+    {
+      "name": "Patient education",
+      "label": "Educazione del paziente"
+    },
+    {
+      "name": "Care planning",
+      "label": "Pianificazione dell'assistenza"
+    },
+    {
+      "name": "Electronic health records",
+      "label": "Cartella clinica elettronica"
+    }
+  ],
+  "languages": [
+    {
+      "name": "English",
+      "label": "Inglese"
+    },
+    {
+      "name": "French",
+      "label": "Francese"
+    }
+  ],
+  "changes": [
+    "CV tradotto in italiano; il coordinamento del turno va in testa."
+  ]
+}

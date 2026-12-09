@@ -1,0 +1,20 @@
+{
+  "warnings": [],
+  "keywords": {
+    "heavy vehicle technician": "gap",
+    "electric buses": "supported",
+    "safety inspections": "supported",
+    "brake tests": "gap",
+    "preventive maintenance": "gap",
+    "high-voltage systems": "supported",
+    "diagnostic software": "supported",
+    "high-voltage certificate": "supported",
+    "vehicle mechatronics": "supported",
+    "driving licence": "gap"
+  },
+  "omitted": {
+    "bullets": 1,
+    "projects": [],
+    "skills": []
+  }
+}

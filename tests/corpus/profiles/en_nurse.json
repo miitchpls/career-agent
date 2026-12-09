@@ -1,0 +1,93 @@
+{
+  "name": "Abigail Thornwood",
+  "headline": "Registered Nurse, Medical-Surgical",
+  "location": "Bristol, United Kingdom",
+  "summary": "Registered nurse with 6 years on busy medical-surgical wards. Calm under pressure, careful with medications and good at explaining care plans to patients and families.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Charge Nurse",
+      "company": "Linwood Vale Hospital",
+      "start": {
+        "year": 2021,
+        "month": 4
+      },
+      "current": true,
+      "context": "Regional teaching hospital, 450 beds",
+      "bullets": [
+        "Coordinate a team of 9 nurses and healthcare assistants on a 32-bed surgical ward.",
+        "Lead the morning safety huddle and the handover between shifts.",
+        "Reduced medication errors on the ward by auditing double checks for high-risk drugs."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Staff Nurse",
+      "company": "Linwood Vale Hospital",
+      "start": {
+        "year": 2018,
+        "month": 8
+      },
+      "end": {
+        "year": 2021,
+        "month": 3
+      },
+      "bullets": [
+        "Cared for up to 8 post-operative patients per shift.",
+        "Managed wound care, drains and IV therapy.",
+        "Taught patients and families how to manage their medications at home."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "Kingsmere University",
+      "degree": "BSc",
+      "field": "Adult Nursing",
+      "end": {
+        "year": 2018,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Wound care"
+    },
+    {
+      "name": "IV therapy"
+    },
+    {
+      "name": "Medication administration"
+    },
+    {
+      "name": "Patient education"
+    },
+    {
+      "name": "Care planning"
+    },
+    {
+      "name": "Electronic health records"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "English",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "French",
+      "level": "A2"
+    }
+  ],
+  "certifications": [
+    {
+      "id": "c1",
+      "name": "Advanced Life Support",
+      "issuer": ""
+    }
+  ]
+}

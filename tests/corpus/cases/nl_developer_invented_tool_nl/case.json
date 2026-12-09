@@ -1,0 +1,6 @@
+{
+  "profile": "nl_developer",
+  "language": "nl",
+  "length": "focused",
+  "known": "The invented tool 'Redis' stays: the profile's language is guessed as 'de' (Dutch 'die'), so a Dutch CV runs in the translated mode, where a plain capitalised word isn't a name (false negative)."
+}

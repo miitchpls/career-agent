@@ -1,0 +1,6 @@
+{
+  "profile": "en_developer",
+  "language": "de",
+  "length": "full",
+  "known": "Three honest German texts are undone: 'Backend-Entwickler' (headline and the summary's first sentence), 'p95-Latenz' and 'Händler-API' (a bullet). A German compound with a capital after the hyphen looks like a product name to the translated mode (false positives)."
+}

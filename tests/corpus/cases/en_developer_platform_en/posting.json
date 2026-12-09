@@ -1,0 +1,6 @@
+{
+  "title": "Senior Backend Engineer",
+  "company": "Quarrybank Logistics",
+  "location": "Manchester, United Kingdom",
+  "description": "Quarrybank Logistics is looking for a Senior Backend Engineer to scale our routing platform.\nWhat you'll do: design and run Go and Python services on Kubernetes, build REST APIs used by our partners, and improve observability with Prometheus.\nYou have: 5+ years of backend experience, strong PostgreSQL skills, experience with message queues, and a habit of writing automated tests.\nNice to have: Terraform, event-driven architecture, mentoring."
+}

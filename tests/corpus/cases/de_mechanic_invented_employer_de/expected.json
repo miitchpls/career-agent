@@ -1,0 +1,21 @@
+{
+  "warnings": [
+    ["bullet_restored", ["Inspektionen"]]
+  ],
+  "keywords": {
+    "Wartung": "supported",
+    "Nutzfahrzeugen": "gap",
+    "Inspektionen": "gap",
+    "Bremsenprüfung": "gap",
+    "Achsvermessung": "listed",
+    "Fehlerdiagnose": "gap",
+    "Ersatzteilen": "supported",
+    "Kfz-Mechatroniker": "supported",
+    "Lkw": "supported"
+  },
+  "omitted": {
+    "bullets": 1,
+    "projects": [],
+    "skills": []
+  }
+}

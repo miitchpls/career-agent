@@ -1,0 +1,101 @@
+{
+  "name": "Sanne Vierhout",
+  "headline": "Full-stack developer",
+  "location": "Utrecht",
+  "summary": "Full-stack developer met 5 jaar ervaring in webapplicaties voor de zorg en het onderwijs. Werkt graag in kleine teams die snel en zorgvuldig opleveren.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Full-stack developer",
+      "company": "Klaverdijk Software B.V.",
+      "start": {
+        "year": 2021,
+        "month": 0
+      },
+      "current": true,
+      "context": "Softwarebureau voor zorginstellingen, 40 medewerkers",
+      "bullets": [
+        "Ontwikkeling van een planningsapplicatie voor de thuiszorg in TypeScript en React.",
+        "Bouw van een REST API in C# en .NET die 12 zorginstellingen koppelt.",
+        "Invoering van end-to-end tests met Playwright, waardoor het aantal regressies halveerde."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Junior developer",
+      "company": "Leerwerk Digitaal",
+      "start": {
+        "year": 2019,
+        "month": 8
+      },
+      "end": {
+        "year": 2020,
+        "month": 11
+      },
+      "bullets": [
+        "Onderhoud van een leerplatform voor 60 basisscholen.",
+        "Migratie van de database van MySQL naar PostgreSQL.",
+        "Schrijven van technische documentatie voor de klantenservice."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "Hogeschool Lindewaard",
+      "degree": "Bachelor",
+      "field": "HBO-ICT",
+      "end": {
+        "year": 2019,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "TypeScript",
+      "category": "Talen"
+    },
+    {
+      "name": "C#",
+      "category": "Talen"
+    },
+    {
+      "name": "React",
+      "category": "Frameworks"
+    },
+    {
+      "name": ".NET",
+      "category": "Frameworks"
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "Data"
+    },
+    {
+      "name": "Playwright",
+      "category": "Testen"
+    },
+    {
+      "name": "Scrum",
+      "category": "Werkwijze"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "Nederlands",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Engels",
+      "level": "C1"
+    },
+    {
+      "id": "l3",
+      "name": "Duits",
+      "level": "B1"
+    }
+  ]
+}

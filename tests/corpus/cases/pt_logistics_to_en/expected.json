@@ -1,0 +1,25 @@
+{
+  "warnings": [
+    ["bullet_restored", ["shifts"]],
+    ["bullet_restored", ["inventory"]]
+  ],
+  "keywords": {
+    "warehouse team leader": "gap",
+    "inbound and outbound": "gap",
+    "inventory": "gap",
+    "daily deliveries": "supported",
+    "warehouse management systems": "supported",
+    "WMS": "gap",
+    "SAP": "listed",
+    "Excel": "gap",
+    "forklift licence": "gap",
+    "Lean": "listed",
+    "continuous improvement": "supported",
+    "shifts": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

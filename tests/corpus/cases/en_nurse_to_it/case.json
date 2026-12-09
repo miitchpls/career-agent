@@ -1,0 +1,6 @@
+{
+  "profile": "en_nurse",
+  "language": "it",
+  "length": "focused",
+  "known": "The bullet 'Coordinamento ... e OSS' is undone: 'coordinamento' is a one-word gap keyword that translates the profile's 'Coordinate', and a one-word keyword can't be backed by evidence; 'OSS' is the Italian for the profile's 'healthcare assistants' (false positive)."
+}

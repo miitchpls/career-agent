@@ -1,0 +1,21 @@
+{
+  "warnings": [],
+  "keywords": {
+    "coordenador de armazém": "supported",
+    "centro de distribuição": "gap",
+    "receção e expedição": "gap",
+    "gestão de stocks": "listed",
+    "inventários": "supported",
+    "planeamento de transportes": "listed",
+    "Lean": "listed",
+    "WMS": "gap",
+    "SAP": "listed",
+    "Excel": "gap",
+    "carta de empilhador": "supported"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "warnings": [
+    ["bullet_restored", ["OSS", "coordinamento"]]
+  ],
+  "keywords": {
+    "coordinamento": "gap",
+    "personale infermieristico": "supported",
+    "OSS": "gap",
+    "passaggio di consegne": "supported",
+    "terapia farmacologica": "supported",
+    "medicazioni avanzate": "gap",
+    "laurea in infermieristica": "supported",
+    "OPI": "gap",
+    "reparti chirurgici": "supported",
+    "inglese": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "keywords": [
+    "charge nurse",
+    "acute surgical ward",
+    "safety huddles",
+    "handovers",
+    "audits",
+    "registered nurse",
+    "medication safety",
+    "wound care",
+    "sepsis screening",
+    "electronic health records",
+    "NMC registration"
+  ],
+  "evidence": [
+    {
+      "keyword": "medication safety",
+      "quote": "Reduced medication errors on the ward by auditing double checks for high-risk drugs."
+    }
+  ],
+  "headline": "Charge Nurse · Surgical Ward",
+  "summary": "Charge nurse with 6 years on busy medical-surgical wards, now coordinating a team of 9 on a 32-bed surgical ward. Strong on medication safety, wound care and explaining care plans to patients and families.",
+  "competencies": [
+    "Wound care",
+    "Medication safety",
+    "Safety huddles",
+    "Handovers",
+    "IV therapy",
+    "Electronic health records"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Regional teaching hospital, 450 beds",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Lead the morning **safety huddle** and the handover between shifts."
+        },
+        {
+          "index": 0,
+          "text": "Coordinate a team of 9 nurses and healthcare assistants on a 32-bed surgical ward."
+        },
+        {
+          "index": 2,
+          "text": "Reduced medication errors on the ward by auditing double checks for high-risk drugs."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Managed wound care, drains, IV therapy and sepsis screening."
+        },
+        {
+          "index": 0,
+          "text": "Cared for up to 8 post-operative patients per shift."
+        },
+        {
+          "index": 2,
+          "text": "Taught patients and families how to manage their medications at home."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Clinical",
+      "names": [
+        "Wound care",
+        "IV therapy",
+        "Medication administration"
+      ]
+    },
+    {
+      "category": "Patients",
+      "names": [
+        "Patient education",
+        "Care planning"
+      ]
+    },
+    {
+      "category": "Systems",
+      "names": [
+        "Electronic health records"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Led with the safety huddle and handovers, which the posting asks for."
+  ]
+}

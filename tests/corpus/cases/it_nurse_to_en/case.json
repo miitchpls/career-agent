@@ -1,0 +1,6 @@
+{
+  "profile": "it_nurse",
+  "language": "en",
+  "length": "focused",
+  "known": "Two honest translations are undone: 'ICU' (the profile's 'terapia intensiva', an acronym translation the check doesn't know) in the headline, and '14-bed' in a bullet: the 14 is the profile's, but a token with a digit is a name, and 'posti letto' isn't 'bed' (false positives)."
+}

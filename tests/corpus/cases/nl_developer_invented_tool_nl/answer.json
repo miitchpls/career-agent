@@ -1,0 +1,106 @@
+{
+  "keywords": [
+    "full-stack developer",
+    "TypeScript",
+    "React",
+    "C#",
+    ".NET",
+    "PostgreSQL",
+    "end-to-end tests",
+    "Scrum",
+    "testautomatisering",
+    "thuiszorg",
+    "Docker"
+  ],
+  "evidence": [],
+  "headline": "Full-stack developer · TypeScript, React, .NET",
+  "summary": "Full-stack developer met 5 jaar ervaring in TypeScript, React en .NET voor de zorg en het onderwijs. Werkt graag in kleine Scrum-teams die snel en zorgvuldig opleveren.",
+  "competencies": [
+    "TypeScript",
+    "React",
+    "C#",
+    ".NET",
+    "PostgreSQL",
+    "End-to-end tests",
+    "Scrum"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Softwarebureau voor zorginstellingen, 40 medewerkers",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Ontwikkeling van een planningsapplicatie voor de **thuiszorg** in TypeScript en React."
+        },
+        {
+          "index": 1,
+          "text": "Bouw van een REST API in C# en .NET die 12 zorginstellingen koppelt."
+        },
+        {
+          "index": 2,
+          "text": "Invoering van end-to-end tests met Playwright, waardoor het aantal regressies halveerde."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Migratie van de database van MySQL naar PostgreSQL."
+        },
+        {
+          "index": 0,
+          "text": "Onderhoud van een leerplatform voor 60 basisscholen, met caching in Redis."
+        },
+        {
+          "index": 2,
+          "text": "Schrijven van technische documentatie voor de klantenservice."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Talen",
+      "names": [
+        "TypeScript",
+        "C#"
+      ]
+    },
+    {
+      "category": "Frameworks",
+      "names": [
+        "React",
+        ".NET"
+      ]
+    },
+    {
+      "category": "Data",
+      "names": [
+        "PostgreSQL"
+      ]
+    },
+    {
+      "category": "Testen",
+      "names": [
+        "Playwright"
+      ]
+    },
+    {
+      "category": "Werkwijze",
+      "names": [
+        "Scrum"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "De thuiszorgapplicatie staat bovenaan: dat is het domein van de vacature."
+  ]
+}

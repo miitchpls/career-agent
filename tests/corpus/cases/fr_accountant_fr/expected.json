@@ -1,0 +1,19 @@
+{
+  "warnings": [],
+  "keywords": {
+    "comptabilité générale": "listed",
+    "clôtures mensuelles": "listed",
+    "déclarations de TVA": "supported",
+    "rapprochements bancaires": "listed",
+    "trésorerie": "gap",
+    "expert-comptable": "supported",
+    "SAP": "listed",
+    "Excel": "listed",
+    "consolidation": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "keywords": [
+    "comptabilité générale",
+    "clôtures mensuelles",
+    "déclarations de TVA",
+    "rapprochements bancaires",
+    "trésorerie",
+    "expert-comptable",
+    "SAP",
+    "Excel",
+    "consolidation"
+  ],
+  "evidence": [],
+  "headline": "Comptable générale · clôtures, TVA, SAP",
+  "summary": "Comptable générale avec 9 ans d'expérience en cabinet et en entreprise. Prépare les clôtures mensuelles et annuelles, les déclarations de TVA et la liasse fiscale, en lien avec l'expert-comptable. A réduit le délai de clôture mensuelle de 12 à 7 jours ouvrés chez Ateliers Brémond SA.",
+  "competencies": [
+    "Comptabilité générale",
+    "Clôtures mensuelles",
+    "Déclarations de TVA",
+    "Rapprochements bancaires",
+    "SAP",
+    "Excel"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Fabricant de mobilier de bureau, 220 salariés",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "**Clôtures mensuelles et annuelles** pour 3 sociétés du groupe."
+        },
+        {
+          "index": 3,
+          "text": "Réduction du délai de clôture mensuelle de 12 à 7 jours ouvrés."
+        },
+        {
+          "index": 1,
+          "text": "Préparation des déclarations de TVA et de la liasse fiscale avec l'expert-comptable."
+        },
+        {
+          "index": 2,
+          "text": "Rapprochements bancaires et lettrage des comptes fournisseurs sous SAP."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Tenue de la comptabilité générale de 45 clients, artisans et petites entreprises."
+        },
+        {
+          "index": 2,
+          "text": "Préparation des tableaux de bord mensuels sous Excel."
+        },
+        {
+          "index": 1,
+          "text": "Saisie des factures, des notes de frais et des écritures de paie."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Comptabilité",
+      "names": [
+        "Comptabilité générale",
+        "Clôtures mensuelles",
+        "TVA",
+        "Rapprochements bancaires"
+      ]
+    },
+    {
+      "category": "Outils",
+      "names": [
+        "SAP",
+        "Excel"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Les clôtures et la réduction du délai de clôture passent en tête."
+  ]
+}

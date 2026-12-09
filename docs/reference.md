@@ -549,6 +549,14 @@ git never commits: your name, email, employers, one per line.
 The backend tests never call the boards, the geocoding API, the ECB or the AI CLIs, and each test gets its own
 database.
 
+The fact checks of the tailored CV have a regression corpus (`tests/corpus/`, `tests/test_corpus.py`): invented
+profiles in eight languages and six professions, and cases with a posting, an answer of the AI written by hand
+and a snapshot of what the checks made of it. Besides the snapshots, a profile's own texts must raise nothing,
+and a number, a tool or an employer put into each bullet must bring the profile's bullet back; the combinations
+that let it through today are `xfail`, each with its cause, and a case's `known` says where its result is wrong.
+A change to the heuristics adds its case first; `uv run pytest tests/test_corpus.py --update-corpus` writes the
+snapshots again, and each changed line is explained in the commit.
+
 ### Invariants
 
 What a change must keep true; a review checks a change against this list.
