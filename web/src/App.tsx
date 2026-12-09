@@ -27,12 +27,25 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { api, type Job, type Order, type PastedPosting, type Query, type SavedSearch } from "@/lib/api"
-import type { Application } from "@/lib/applications"
+import { useApplications, useSelection, type Application } from "@/lib/applications"
 import type { LinkSite } from "@/lib/job-link"
-import { applicationItem, legacyPath, parseRoute, postingItem, postingUrl, routePath, type AppTab, type JobTab, type Route } from "@/lib/routes"
+import {
+  applicationItem,
+  findApplication,
+  JOB_TABS,
+  legacyPath,
+  parseRoute,
+  postingItem,
+  postingUrl,
+  routePath,
+  type AppTab,
+  type JobTab,
+  type Route,
+} from "@/lib/routes"
 import { CLEARED, activeCount, fromQuery, toQuery, useFilters, type FilterState } from "@/lib/filters"
 import { useFeed, useRunStatus } from "@/lib/queries"
 import { useDismiss, useDismissed } from "@/lib/dismissed"
+import { RunNotices } from "@/components/run-notices"
 import { ago } from "@/lib/format"
 import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
@@ -272,8 +285,24 @@ export default function App() {
 
   // --- Postings ---------------------------------------------------------------------------
 
-  const jobItem = route.page === "jobs" ? route.item : null
-  const jobTab: JobTab = route.page === "jobs" ? route.tab : "posting"
+  // On the applications page, a posting opened in the app but never tracked shows its own sheet
+  // there, at the address its application will have: tracking it turns the sheet into the
+  // application's. Only one known to be saved: any other address there is an application's.
+  const appList = useApplications().data
+  const selection = useSelection().data
+  const viewedItem =
+    route.page === "applications" &&
+    route.item &&
+    appList &&
+    !findApplication(appList, route.item) &&
+    selection?.postings.some((p) => postingItem(p.url) === route.item)
+      ? route.item
+      : null
+  const jobItem = route.page === "jobs" ? route.item : viewedItem
+  // The application's tabs that a posting has too; the others (progress, notes) show the posting.
+  const appTab: string | null = route.page === "applications" ? route.tab : null
+  const jobTab: JobTab =
+    route.page === "jobs" ? route.tab : appTab && (JOB_TABS as readonly string[]).includes(appTab) ? (appTab as JobTab) : "posting"
   // The open posting, from the database by its id (no request to the board). Opening one from
   // the list or a link seeds it, so the sheet fills at once.
   // The same query as an application's sheet (by link, never asking the board): saving the
@@ -303,12 +332,19 @@ export default function App() {
     go({ page: "jobs", item, tab }, { replace: !!jobItem, keepBack: !!jobItem })
   /** A row of the list: one already opened shows at once; another is read first (that's what stores it). */
   const openRow = (job: Job) => (job.opened ? showJob(job) : void openLink(job.url, job.site))
-  const showJob = (job: Job) => {
-    const item = postingItem(job.url)
-    if (!item) return
+  /** Fills the sheet at the posting's address with it. */
+  const fillSheet = (job: Job, item: string) => {
+    // The address may have been set before the posting was read: drop the lookup it started,
+    // which found nothing yet and would land after this.
+    void client.cancelQueries({ queryKey: jobKey(item) })
     client.setQueryData(jobKey(item), { job })
     linkRun.current++
     setPending(null)
+  }
+  const showJob = (job: Job) => {
+    const item = postingItem(job.url)
+    if (!item) return
+    fillSheet(job, item)
     openJobItem(item, jobItem === item ? jobTab : "posting")
   }
   const closeSheet = () => {
@@ -320,11 +356,17 @@ export default function App() {
     const run = ++linkRun.current
     // Shown over the posting open now, which the new one then replaces in the history.
     setPending({ url, site, error: null })
+    // The posting's address at once, from the link's own id: a failed read stays there, to
+    // retry, paste the text or come back to.
+    const item = postingItem(url)
+    if (item && jobItem !== item) openJobItem(item)
     try {
       const { job, known } = await api.openLink(url, filters.cur)
       if (run !== linkRun.current) return
       if (!known) void client.invalidateQueries({ queryKey: ["jobs"] })
-      showJob(job)
+      // Already at its address: no second history entry.
+      if (item && postingItem(job.url) === item) fillSheet(job, item)
+      else showJob(job)
     } catch (e) {
       if (run === linkRun.current) setPending({ url, site, error: (e as Error).message })
     }
@@ -338,14 +380,18 @@ export default function App() {
       void client.invalidateQueries({ queryKey: ["jobs"] })
       // The pasted text may fill the work mode or the place the checks read.
       void client.invalidateQueries({ queryKey: ["job-match", url] })
+      // And it is the text the server reads the posting's language from (the CV tab).
+      void client.invalidateQueries({ queryKey: ["job-cv", job.url] })
     }
     showJob(job)
   }
   // An address with a posting id: loading, or not among the saved ones (then it can be read
   // from the board, or pasted, as from a link).
   const board = jobItem ? postingUrl(jobItem) : null
+  // A link being read, or that failed, shows at its own address only: back leaves it.
+  const shownPending = pending && postingItem(pending.url) === jobItem ? pending : null
   const sheetPending: PendingJob | null =
-    pending ??
+    shownPending ??
     (board && jobQuery.isPending
       ? { url: board.url, site: board.site, error: null }
       : board && !jobQuery.data
@@ -358,7 +404,10 @@ export default function App() {
     linkRun.current++
     setPending(null)
     const app = client.getQueryData<Application[]>(["applications"])?.find((a) => a.id === id)
-    go({ page: "applications", item: app ? applicationItem(app) : `app-${id}`, tab: "progress" })
+    const item = app ? applicationItem(app) : `app-${id}`
+    // Tracked from its sheet on the applications page: the same address, now the application's.
+    if (route.page === "applications" && route.item === item) return go({ page: "applications", item, tab: "progress" }, { replace: true, keepBack: true })
+    go({ page: "applications", item, tab: "progress" })
     window.scrollTo({ top: 0 })
   }
   const openPage = (page: "jobs" | "applications" | "profile") => {
@@ -415,8 +464,11 @@ export default function App() {
     setSubmitted(false)
   }
 
+  const sheetOpen = route.page !== "profile" && !!route.item
+
   return (
     <div className="flex min-h-svh flex-col bg-background">
+      <RunNotices route={route} onOpen={(to) => go(to, { replace: sheetOpen, keepBack: sheetOpen })} />
       <header
         className={cn(
           "sticky top-0 z-20 border-b border-transparent bg-background/80 backdrop-blur transition-colors duration-500",
@@ -468,6 +520,9 @@ export default function App() {
                 { replace: replace || !!route.item, keepBack: replace || !!route.item },
               )
             }}
+            onOpenPosting={(item) =>
+              go({ page: "applications", item, tab: "progress" }, { replace: !!route.item, keepBack: !!route.item })
+            }
             onTab={(tab: AppTab) => go({ ...route, tab }, { replace: true, keepBack: true })}
             onOpenProfile={openProfile}
           />
@@ -557,15 +612,15 @@ export default function App() {
       )}
 
       <JobSheet
-        job={route.page === "jobs" && !pending ? (jobQuery.data ?? null) : null}
-        pending={route.page === "jobs" ? sheetPending : null}
+        job={(route.page === "jobs" && !shownPending) || viewedItem ? (jobQuery.data ?? null) : null}
+        pending={route.page === "jobs" || viewedItem ? sheetPending : null}
         query={submitted && !view ? query : null}
         listed={!!jobQuery.data && !!listedFeed.data?.items.some((i) => i.url === jobQuery.data?.url && i.unmet?.length)}
         dismissed={!!jobQuery.data && dismissed.urls.has(jobQuery.data.url)}
         onDismiss={hideFromSheet}
         onRestore={(job) => restore(job.url)}
         tab={jobTab}
-        onTab={(tab) => jobItem && go({ page: "jobs", item: jobItem, tab }, { replace: true, keepBack: true })}
+        onTab={(tab) => jobItem && go({ page: route.page === "applications" ? "applications" : "jobs", item: jobItem, tab } as Route, { replace: true, keepBack: true })}
         onClose={closeSheet}
         onPaste={pasteJob}
         onOpenProfile={openProfile}

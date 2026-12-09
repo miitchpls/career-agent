@@ -1,0 +1,16 @@
+{
+  "warnings": [
+    ["summary_trimmed", ["スタッフ25名のシフト管理と"]],
+    ["summary_kept", []],
+    ["bullet_restored", ["月次棚卸しで在庫差異を0.5"]]
+  ],
+  "keywords": {
+    "入出荷管理": "listed",
+    "在庫管理": "listed"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

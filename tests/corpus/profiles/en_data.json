@@ -1,0 +1,79 @@
+{
+  "name": "Alex Turner",
+  "headline": "Data Engineer",
+  "location": "London",
+  "email": "alex.turner@example.com",
+  "links": [
+    {
+      "id": "k1",
+      "label": "LinkedIn",
+      "url": "https://www.linkedin.com/in/alexturner"
+    },
+    {
+      "id": "k2",
+      "label": "GitHub",
+      "url": "https://github.com/alexturner"
+    }
+  ],
+  "summary": "Data engineer, 7 years building batch and streaming pipelines on AWS.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Senior Data Engineer",
+      "company": "Northwind Retail",
+      "start": {
+        "year": 2021,
+        "month": 3
+      },
+      "current": true,
+      "bullets": [
+        "Built Spark ETL pipelines processing 2 TB per day.",
+        "Cut warehouse costs by 30% from query tuning in Snowflake.",
+        "Migrated cron jobs to Airflow."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Data Engineer",
+      "company": "Brightline Media",
+      "start": {
+        "year": 2018,
+        "month": 9
+      },
+      "end": {
+        "year": 2021,
+        "month": 2
+      },
+      "bullets": [
+        "Designed Kafka topics for clickstream events.",
+        "Wrote dbt models for marketing reports."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "name": "tidyqueue",
+      "description": "Open-source job queue in Python.",
+      "url": "https://tidyqueue.example.com"
+    }
+  ],
+  "skills": [
+    {
+      "name": "Python"
+    },
+    {
+      "name": "Spark"
+    },
+    {
+      "name": "Airflow"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "English",
+      "level": "native"
+    }
+  ]
+}

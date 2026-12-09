@@ -1,4 +1,6 @@
+import type { ExportPreview, ExportRequest } from "@/lib/application-export"
 import type { Application, AppStatus, NewApplication } from "@/lib/applications"
+import type { Posting } from "@/lib/sankey"
 import { getLocale, msgs } from "@/lib/i18n"
 
 export type WorkMode = "onsite" | "hybrid" | "remote" | "unknown"
@@ -62,7 +64,7 @@ export interface Job {
   max_amount: number | null
   currency: string | null
   description: string | null
-  /** When it was opened (stored); null for a posting only listed by a search. */
+  /** When it was saved; null for a posting only listed by a search. */
   first_seen: string | null
   /** Opened: its page was read and it's stored, with its text. */
   opened: boolean
@@ -240,6 +242,9 @@ export const LOCKED_SECTIONS = ["headline", "summary", "experience", "projects",
 export type LockedSection = (typeof LOCKED_SECTIONS)[number]
 
 /** How tailored CVs are written: `/api/cv/preferences`. */
+export const CV_LENGTHS = ["focused", "compact", "full"] as const
+export type CvLength = (typeof CV_LENGTHS)[number]
+
 export interface CvPrefs {
   /** "job": the posting's language. */
   language: "job" | CvLanguage
@@ -250,6 +255,9 @@ export interface CvPrefs {
   /** "auto": only where CVs usually carry a photo. */
   photo: "auto" | "always" | "never"
   photoStyle: "circle" | "square"
+  /** How much of the profile a tailored CV prints: the bullets that serve the posting best,
+   * fewer of them, or everything. */
+  length: CvLength
   /** A line at the bottom of the CV (a data-processing consent, a permit); "" for none. */
   footer: string
   /** Only for postings in these countries (ISO codes, lowercase); empty: on every CV. */
@@ -268,18 +276,28 @@ export interface TailoredCvResult {
   competencies: string[]
   /** Texts rewritten or moved, highlighted in the preview. */
   marked: string[]
-  /** listed: a skill of the profile; supported: its text shows it; gap: no trace of it. */
-  keywords: { term: string; kind: "listed" | "supported" | "gap"; inCv: boolean }[]
+  /** listed: a skill of the profile; supported: its text shows it; gap: no trace of it.
+   * `evidence`: the profile's text that shows one it doesn't spell out. */
+  keywords: { term: string; kind: "listed" | "supported" | "gap"; inCv: boolean; evidence?: string | null }[]
   /** % of the keywords the CV contains. */
   coverage: number | null
   /** What the AI says it changed, in the UI's language. */
   changes: string[]
   /** What the server's checks undid: `terms` triggered it, `text` is the AI's version. */
   warnings: {
-    kind: "bullet_restored" | "project_restored" | "summary_trimmed" | "summary_kept" | "headline_kept" | "competency_dropped"
+    kind:
+      | "bullet_restored"
+      | "context_restored"
+      | "project_restored"
+      | "summary_trimmed"
+      | "summary_kept"
+      | "headline_kept"
+      | "competency_dropped"
     terms: string[]
     text: string
   }[]
+  /** What the profile holds and this CV doesn't print (absent on CVs from before). */
+  omitted?: { bullets: { role: string; company: string; text: string }[]; projects: string[]; skills: string[] }
 }
 
 export interface TailoredCv {
@@ -301,6 +319,9 @@ export interface TailoredCv {
 export interface CvState {
   cv: TailoredCv | null
   earlier: TailoredCv | null
+  /** The posting's language (career_agent.lang): null when it can't be told; `sure` when the
+   * text is plainly in it. A CV "in the posting's language" is in English when it's null. */
+  postingLanguage: { language: CvLanguage | null; sure: boolean }
 }
 
 /** One posting's own CV settings: each one set (not null) replaces the default for it only. */
@@ -309,6 +330,7 @@ export interface CvOverrides {
   format: CvPrefs["format"] | null
   style: CvPrefs["style"] | null
   photo: CvPrefs["photo"] | null
+  length: CvLength | null
   /** Whether this posting's CV ends with the footer, wherever the posting is. */
   footer: boolean | null
   locked: LockedSection[] | null
@@ -324,11 +346,42 @@ export interface CvPdfRequest {
   footer: string
 }
 
+/** The PDF's pages: `images: false` asks for the count only. */
+export type CvPagesRequest = CvPdfRequest & { images?: boolean }
+
+export interface CvPages {
+  /** How many pages the PDF has: more than `pages` holds past the server's limit. */
+  count: number
+  /** The first image's size in pixels; 0 without images. */
+  width: number
+  height: number
+  /** PNG data URLs, in order. */
+  pages: string[]
+}
+
 export interface UploadedFile {
   id: string
   url: string
   name: string
   mime: string
+}
+
+/** The server's refusal: its message, in the UI's language, and the HTTP status (409: busy or
+ * paused, 404: not found, 400 and 422: a request it won't take). */
+export class ApiError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+  }
+}
+
+/** A refused answer's error: the server's message, or a generic one when it has none (a 422's
+ * `detail` is a list of fields). */
+function refusal(res: Response, body: unknown): ApiError {
+  const detail = (body as { detail?: unknown } | null)?.detail
+  return new ApiError(typeof detail === "string" ? detail : msgs().common.invalidRequest, res.status)
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -342,14 +395,65 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       "Accept-Language": getLocale(),
       ...init?.headers,
     },
+  }).catch((e: unknown) => {
+    // No answer at all ("Failed to fetch"): the server is off. A cancelled request stays one.
+    if (e instanceof DOMException && e.name === "AbortError") throw e
+    throw new Error(msgs().common.serverDown)
   })
   const body = await res.json().catch(() => null)
-  if (!res.ok) {
-    const detail = body?.detail
-    throw new Error(typeof detail === "string" ? detail : msgs().common.invalidRequest)
-  }
+  if (!res.ok) throw refusal(res, body)
   return body as T
 }
+
+/** The name in a Content-Disposition header: the exact UTF-8 one when given, else the plain one. */
+export function attachmentName(header: string | null): string | null {
+  const exact = /filename\*=UTF-8''([^;]+)/i.exec(header ?? "")?.[1]
+  if (exact) {
+    try {
+      return decodeURIComponent(exact)
+    } catch {
+      // a malformed name: fall back to the plain one
+    }
+  }
+  return /filename="([^"]+)"/.exec(header ?? "")?.[1] ?? null
+}
+
+/** A file the server makes from a JSON body, and the name it gives it. */
+async function download(path: string, body: unknown, fallback: string): Promise<{ blob: Blob; filename: string }> {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept-Language": getLocale() },
+    body: JSON.stringify(body),
+  }).catch(() => {
+    throw new Error(msgs().common.serverDown)
+  })
+  if (!res.ok) throw refusal(res, await res.json().catch(() => null))
+  return { blob: await res.blob(), filename: attachmentName(res.headers.get("content-disposition")) ?? fallback }
+}
+
+/** What a conversation is about: a saved posting, or an application (its posting's once saved). */
+export type ChatTarget = { url: string } | { application: number }
+
+export interface ChatMessage {
+  id: number
+  /** "summary": what the AI keeps of the messages before it, after /compact. */
+  role: "user" | "assistant" | "summary"
+  /** An answer's or a summary's: empty until it's ready. */
+  text: string
+  status: "running" | "ready" | "failed" | "cancelled"
+  error: string | null
+  created_at: string
+}
+
+export interface ChatState {
+  /** The conversation's key: "posting:<posting key>", or "application:<id>" for one without a link. */
+  subject: string
+  messages: ChatMessage[]
+  running: boolean
+}
+
+const chatQuery = (to: ChatTarget) =>
+  "url" in to ? `url=${encodeURIComponent(to.url)}` : `application=${to.application}`
 
 const post = <T>(path: string, data: unknown) =>
   request<T>(path, { method: "POST", body: JSON.stringify(data) })
@@ -497,13 +601,34 @@ export const api = {
     request<{ places: PlaceOption[]; offline: boolean }>(`/api/places?q=${encodeURIComponent(q)}`),
   feed: (query: Query, order: Order) => post<Feed>("/api/feed", { query, order }),
   /** One posting from a pasted link: from the database when saved, else read from the board. */
-  openLink: (url: string, currency: string) => post<{ job: Job; known: boolean }>("/api/jobs/open", { url, currency }),
+  /** `forApplication`: read to add an application or for one's sheet, not opened before applying. */
+  openLink: (url: string, currency: string, forApplication = false) =>
+    post<{ job: Job; known: boolean }>("/api/jobs/open", { url, currency, for_application: forApplication }),
   applications: {
     list: () => request<Application[]>("/api/applications"),
+    /** The postings opened in the app and never tracked, each with where it stopped. */
+    selection: () => request<{ postings: Posting[] }>("/api/applications/selection"),
     add: (a: NewApplication) => post<{ application: Application; created: boolean }>("/api/applications", a),
     update: (id: number, patch: { status?: AppStatus; notes?: string; posting?: string; cv?: string }) =>
       request<Application>(`/api/applications/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    /** A status of the history dated again. */
+    moveEvent: (id: number, event: number, at: string) =>
+      request<Application>(`/api/applications/${id}/events/${event}`, { method: "PATCH", body: JSON.stringify({ at }) }),
+    /** A status taken out of the history (never the only one). */
+    removeEvent: (id: number, event: number) => del<Application>(`/api/applications/${id}/events/${event}`),
     remove: (id: number) => del<{ ok: true }>(`/api/applications/${id}`),
+    /** The applications asked for as an Excel or CSV file, and the name the server gives it. */
+    export: (body: ExportRequest) => download("/api/applications/export", body, "export.xlsx"),
+    /** What the same request's file would hold: its count, each status's and its first rows. */
+    exportPreview: (body: ExportRequest) => post<ExportPreview>("/api/applications/export/preview", body),
+  },
+  /** The conversation about a posting: a saved one by its link, or an application's. */
+  chat: {
+    get: (to: ChatTarget) => request<ChatState>(`/api/chat?${chatQuery(to)}`),
+    ask: (to: ChatTarget, text: string) => post<ChatState>("/api/chat", { ...to, text }),
+    stop: (to: ChatTarget) => del<ChatState>(`/api/chat/answer?${chatQuery(to)}`),
+    compact: (to: ChatTarget) => post<ChatState>("/api/chat/compact", to),
+    clear: (to: ChatTarget) => del<ChatState>(`/api/chat?${chatQuery(to)}`),
   },
   /** A saved posting by its link, or null: never asks the board. */
   savedJob: (url: string, currency: string) =>
@@ -548,25 +673,16 @@ export const api = {
     savePrefs: (prefs: CvPrefs) => put<CvPrefs>("/api/cv/preferences", prefs),
     preview: (body: CvPreviewRequest) => post<{ pages: Partial<Record<CvTemplate, string>>; sample: boolean }>("/api/cv/preview", body),
     get: (url: string) => request<CvState>(`/api/jobs/cv?url=${encodeURIComponent(url)}`),
-    start: (url: string, language: CvLanguage) => post<CvState>("/api/jobs/cv", { url, language }),
+    /** `language` "job": the posting's, as the server reads it. */
+    start: (url: string, language: CvLanguage | "job") => post<CvState>("/api/jobs/cv", { url, language }),
     cancel: (url: string) => del<CvState>(`/api/jobs/cv?url=${encodeURIComponent(url)}`),
     count: () => request<{ postings: number }>("/api/jobs/cv/count"),
     settings: (url: string) => request<CvOverrides>(`/api/jobs/cv/settings?url=${encodeURIComponent(url)}`),
     saveSettings: (url: string, settings: CvOverrides) => put<CvOverrides>("/api/jobs/cv/settings", { url, settings }),
     /** The PDF file and the name the server gives it. */
-    pdf: async (body: CvPdfRequest): Promise<{ blob: Blob; filename: string }> => {
-      const res = await fetch("/api/jobs/cv/pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept-Language": getLocale() },
-        body: JSON.stringify(body),
-      })
-      if (!res.ok) {
-        const detail = (await res.json().catch(() => null))?.detail
-        throw new Error(typeof detail === "string" ? detail : msgs().common.invalidRequest)
-      }
-      const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1]
-      return { blob: await res.blob(), filename: name ?? "CV.pdf" }
-    },
+    pdf: (body: CvPdfRequest) => download("/api/jobs/cv/pdf", body, "CV.pdf"),
+    /** The PDF's pages as images, and how many there are. */
+    pages: (body: CvPagesRequest) => post<CvPages>("/api/jobs/cv/pages", body),
   },
   profile: {
     get: () => request<ProfileState>("/api/profile"),

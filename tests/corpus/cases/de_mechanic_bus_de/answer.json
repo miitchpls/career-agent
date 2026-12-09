@@ -1,0 +1,99 @@
+{
+  "keywords": [
+    "Kfz-Mechatroniker",
+    "Elektrobusse",
+    "Hochvolt-Systemen",
+    "Hochvolt-Qualifikation",
+    "Sicherheitsprüfungen",
+    "Diagnose",
+    "Reparatur",
+    "Wartung",
+    "Führerschein Klasse D",
+    "Diagnosesystemen"
+  ],
+  "evidence": [],
+  "headline": "Kfz-Mechatroniker für Nutzfahrzeuge · Hochvolt · Diagnose",
+  "summary": "Kfz-Mechatroniker mit 10 Jahren Erfahrung in Wartung, Diagnose und Reparatur von Lkw und Bussen. Sicher im Umgang mit Hochvolt-Systemen von Elektrobussen und der Diagnosesoftware Drevix, mit Hochvolt-Qualifikation Stufe 2.",
+  "competencies": [
+    "Fahrzeugdiagnose",
+    "Hochvolt-Systeme",
+    "Bremssysteme",
+    "Elektrobusse",
+    "Achsvermessung"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Vertragswerkstatt für Lkw und Busse mit 45 Mitarbeitern",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Fehlersuche an **Hochvolt-Systemen** von Elektrobussen mit der Diagnosesoftware Drevix."
+        },
+        {
+          "index": 0,
+          "text": "Diagnose und Reparatur von Motor-, Brems- und Getriebesystemen an Lkw und Bussen."
+        },
+        {
+          "index": 2,
+          "text": "Rund 300 Sicherheitsprüfungen pro Jahr."
+        },
+        {
+          "index": 3,
+          "text": "Einarbeitung von 4 Auszubildenden in die Abläufe der Werkstatt."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Wartung und Inspektion von Transportern und Pkw nach Herstellervorgaben."
+        },
+        {
+          "index": 1,
+          "text": "Reifenwechsel, Achsvermessung und Klimaservice für die Firmenflotten der Kunden."
+        },
+        {
+          "index": 2,
+          "text": "Bestellung von Ersatzteilen über das Warenwirtschaftssystem."
+        },
+        {
+          "index": 3,
+          "text": "Dokumentation der Arbeiten für die Rechnungsstellung."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Diagnose",
+      "names": [
+        "Fahrzeugdiagnose",
+        "Drevix"
+      ]
+    },
+    {
+      "category": "Hochvolt",
+      "names": [
+        "Hochvolt-Systeme"
+      ]
+    },
+    {
+      "category": "Fahrwerk",
+      "names": [
+        "Bremssysteme",
+        "Achsvermessung"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Die Arbeit an Hochvolt-Systemen von Elektrobussen nach vorn gestellt."
+  ]
+}

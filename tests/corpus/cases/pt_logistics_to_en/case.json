@@ -1,0 +1,6 @@
+{
+  "profile": "pt_logistics",
+  "language": "en",
+  "length": "compact",
+  "known": "Two honest translations are undone, for 'shifts' (the profile's 'turnos') and 'inventory' (the profile's 'Inventários'): one-word gap keywords, which evidence can't back (false positives)."
+}

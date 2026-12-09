@@ -29,7 +29,8 @@ export function useSaved() {
   return useQuery({ queryKey: ["saved"], queryFn: api.saved.list })
 }
 
-function useDebounced<T>(value: T, ms: number): T {
+/** `value` once it has stayed the same for `ms`. */
+export function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value)
   useEffect(() => {
     const t = setTimeout(() => setV(value), ms)

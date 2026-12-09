@@ -1,0 +1,17 @@
+{
+  "warnings": [
+    ["bullet_restored", ["60", "スタッフ60名のシフト管理と作業指示を担当"]]
+  ],
+  "keywords": {
+    "入出荷管理": "listed",
+    "在庫管理": "listed",
+    "スタッフ教育": "gap",
+    "安全管理": "gap",
+    "Excel": "listed"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

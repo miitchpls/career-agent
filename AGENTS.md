@@ -45,9 +45,8 @@ These hold in every mode of the skill.
 ```bash
 uv run career-agent                       # API + built UI on :8000 (cd web && npm run build first)
 cd web && npm run dev                     # UI with hot reload on :5173, proxies /api
-uv run pytest                             # backend tests
-uvx ruff check src tests && uvx ruff format src tests
-cd web && npm test && npx tsc -b && npm run lint
+scripts/check.sh                          # every check, as CI runs them; must pass before a commit
+uv run ruff format src tests              # format the backend
 ```
 
 - The tests never reach the boards, the geocoder, the ECB or an AI CLI, and each gets its own database
@@ -61,3 +60,6 @@ cd web && npm test && npx tsc -b && npm run lint
 - A change to behaviour or to the API updates [docs/reference.md](docs/reference.md), and the skill under
   `.claude/skills/career-agent/` when it changes how a mode works.
 - UI components come from shadcn/ui.
+- One commit is one change, with its test, and a title that says that one thing. Translations go in a commit of
+  their own. The checklist in `.github/pull_request_template.md` holds for every change, and the
+  [Invariants](docs/reference.md#invariants) say which code owns each fact and each rule.

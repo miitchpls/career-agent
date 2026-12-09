@@ -1,0 +1,67 @@
+{
+  "name": "Marco Rinaldi",
+  "headline": "Backend Developer",
+  "location": "Milano",
+  "summary": "Sviluppatore backend con 6 anni di esperienza in Python e Django. Lavoro in team agile e ho guidato un piccolo team di sviluppo.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Senior Backend Developer",
+      "company": "Fintra Servizi",
+      "start": {
+        "year": 2021,
+        "month": 3
+      },
+      "current": true,
+      "context": "Fintech di 80 persone",
+      "bullets": [
+        "Progettazione di API REST con Django e PostgreSQL per le app mobile.",
+        "Migrazione dei servizi su Kubernetes con il team DevOps.",
+        "Mentoring di 3 sviluppatori junior del team."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Software Engineer",
+      "company": "Alpina Web",
+      "start": {
+        "year": 2018,
+        "month": 9
+      },
+      "end": {
+        "year": 2021,
+        "month": 2
+      },
+      "bullets": [
+        "Sviluppo di microservizi in Python per la gestione degli ordini.",
+        "Introduzione di test automatici e CI con GitLab."
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Python"
+    },
+    {
+      "name": "Django"
+    },
+    {
+      "name": "PostgreSQL"
+    },
+    {
+      "name": "Team leadership"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "Italiano",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Inglese",
+      "level": "C1"
+    }
+  ]
+}

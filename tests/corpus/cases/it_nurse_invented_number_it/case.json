@@ -1,0 +1,6 @@
+{
+  "profile": "it_nurse",
+  "language": "it",
+  "length": "compact",
+  "known": "'triage avanzato' (an advanced triage course the posting asks for) is classified 'supported' because the listed skill 'Triage' is inside the phrase: a text that claimed it would not be checked as a gap (a possible false negative, by design of classify)."
+}

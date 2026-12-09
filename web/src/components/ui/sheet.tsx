@@ -48,6 +48,7 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  onInteractOutside,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
@@ -57,6 +58,11 @@ function SheetContent({
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        // A toast's button (open a finished CV, say) is no click outside the sheet.
+        onInteractOutside={(e) => {
+          if (e.target instanceof Element && e.target.closest("[data-sonner-toaster]")) e.preventDefault()
+          onInteractOutside?.(e)
+        }}
         data-slot="sheet-content"
         data-side={side}
         className={cn(

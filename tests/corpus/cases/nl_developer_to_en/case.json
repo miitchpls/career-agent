@@ -1,0 +1,6 @@
+{
+  "profile": "nl_developer",
+  "language": "en",
+  "length": "compact",
+  "known": "The summary's first sentence is dropped for 'healthcare', the translation of the profile's 'zorg': a one-word gap keyword, which evidence can't back (false positive)."
+}

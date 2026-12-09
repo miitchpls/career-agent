@@ -1,0 +1,6 @@
+{
+  "profile": "ja_logistics",
+  "language": "ja",
+  "length": "focused",
+  "known": "Japanese has no spaces, so a run of kana and kanji between punctuation is one token: a known number glued into a reworded run ('スタッフ25名のシフト管理と', '月次棚卸しで在庫差異を0.5') makes the whole run a 'name' the profile doesn't hold, which undoes the summary sentence and a bullet (false positives). The summary is one sentence for the check ('。' isn't a sentence end), so the whole of it goes back to the profile's. Only 2 of the 9 keywords survive: a keyword must be whole words of the posting, and most are glued to particles ('シフト管理' in 'スタッフのシフト管理')."
+}

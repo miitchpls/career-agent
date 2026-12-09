@@ -1,0 +1,95 @@
+{
+  "name": "Jonas Wehrbach",
+  "headline": "Kfz-Mechatroniker für Nutzfahrzeuge",
+  "location": "Kassel",
+  "summary": "Kfz-Mechatroniker mit 10 Jahren Erfahrung in der Wartung und Diagnose von Lkw und Bussen. Sicher im Umgang mit Hochvolt-Systemen und der Diagnosesoftware Drevix.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Kfz-Mechatroniker",
+      "company": "Nutzfahrzeuge Kellerhaus GmbH",
+      "start": {
+        "year": 2018,
+        "month": 3
+      },
+      "current": true,
+      "context": "Vertragswerkstatt für Lkw und Busse mit 45 Mitarbeitern",
+      "bullets": [
+        "Diagnose und Reparatur von Motor-, Brems- und Getriebesystemen an Lkw und Bussen.",
+        "Fehlersuche an Hochvolt-Systemen von Elektrobussen mit der Diagnosesoftware Drevix.",
+        "Durchführung von rund 300 Sicherheitsprüfungen pro Jahr.",
+        "Einarbeitung von 4 Auszubildenden in die Abläufe der Werkstatt."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Kfz-Mechaniker",
+      "company": "Werkstatt Lindholm & Söhne",
+      "start": {
+        "year": 2014,
+        "month": 8
+      },
+      "end": {
+        "year": 2018,
+        "month": 2
+      },
+      "bullets": [
+        "Wartung und Inspektion von Transportern und Pkw nach Herstellervorgaben.",
+        "Reifenwechsel, Achsvermessung und Klimaservice für die Firmenflotten der Kunden.",
+        "Bestellung von Ersatzteilen über das Warenwirtschaftssystem.",
+        "Dokumentation der Arbeiten für die Rechnungsstellung."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "Berufsschule Talhausen",
+      "degree": "Ausbildung",
+      "field": "Kfz-Mechatronik",
+      "end": {
+        "year": 2014,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Fahrzeugdiagnose"
+    },
+    {
+      "name": "Hochvolt-Systeme"
+    },
+    {
+      "name": "Drevix"
+    },
+    {
+      "name": "Bremssysteme"
+    },
+    {
+      "name": "Achsvermessung"
+    },
+    {
+      "name": "Klimaservice"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "Deutsch",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Englisch",
+      "level": "B1"
+    }
+  ],
+  "certifications": [
+    {
+      "id": "c1",
+      "name": "Hochvolt-Qualifikation Stufe 2",
+      "issuer": "Handwerkskammer Talhausen"
+    }
+  ]
+}

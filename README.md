@@ -76,7 +76,7 @@ How each part works, with its limits and the full API: [docs/reference.md](docs/
 ```bash
 uv run career-agent      # API + built UI on :8000
 cd web && npm run dev    # hot reload on :5173, proxies /api
-uv run pytest && (cd web && npm test && npx tsc -b && npm run lint)
+scripts/check.sh         # every check, as CI runs them
 ```
 
 The tests never reach the boards, the geocoder, the ECB or an AI CLI. Each test gets its own database.

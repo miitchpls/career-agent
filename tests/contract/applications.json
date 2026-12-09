@@ -1,0 +1,91 @@
+[
+  {
+    "id": 3,
+    "key": null,
+    "url": "",
+    "site": "other",
+    "title": "Python Developer",
+    "company": "Wingtip",
+    "location": "",
+    "score": null,
+    "cv": null,
+    "posting": null,
+    "notes": "",
+    "events": [
+      {
+        "id": 4,
+        "status": "saved",
+        "at": "2026-11-20T09:00:00+00:00"
+      }
+    ],
+    "sentAt": "2026-11-20T09:00:00+00:00",
+    "origin": {
+      "opened": false,
+      "scored": false
+    }
+  },
+  {
+    "id": 2,
+    "key": "careers.example.org/jobs/77",
+    "url": "https://careers.example.org/jobs/77",
+    "site": "other",
+    "title": "Site Reliability Engineer",
+    "company": "Contoso Systems",
+    "location": "Bern",
+    "score": null,
+    "cv": null,
+    "posting": {
+      "description": "On-call rotations.",
+      "savedAt": "2026-11-20T09:00:00+00:00"
+    },
+    "notes": "",
+    "events": [
+      {
+        "id": 3,
+        "status": "applied",
+        "at": "2026-11-10T08:00:00+00:00"
+      }
+    ],
+    "sentAt": "2026-11-10T08:00:00+00:00",
+    "origin": {
+      "opened": false,
+      "scored": false
+    }
+  },
+  {
+    "id": 1,
+    "key": "linkedin:4300000001",
+    "url": "https://www.linkedin.com/jobs/view/4300000001",
+    "site": "linkedin",
+    "title": "Backend Engineer",
+    "company": "Northwind Labs",
+    "location": "Zurich, Switzerland",
+    "score": {
+      "value": 4.2,
+      "decision": "apply"
+    },
+    "cv": null,
+    "posting": {
+      "description": "Python services.",
+      "savedAt": "2026-11-20T09:00:00+00:00"
+    },
+    "notes": "",
+    "events": [
+      {
+        "id": 1,
+        "status": "applied",
+        "at": "2026-11-20T09:00:00+00:00"
+      },
+      {
+        "id": 2,
+        "status": "interview",
+        "at": "2026-11-20T09:00:00+00:00"
+      }
+    ],
+    "sentAt": "2026-11-20T09:00:00+00:00",
+    "origin": {
+      "opened": true,
+      "scored": true
+    }
+  }
+]

@@ -33,6 +33,8 @@ export const GROUP_OF: Record<AppStatus, Exclude<AppGroup, "all">> = {
 }
 
 export interface AppEvent {
+  /** 0 while a new status is on its way to the server. */
+  id: number
   status: AppStatus
   at: string // ISO
 }
@@ -55,6 +57,10 @@ export interface Application {
   notes: string
   /** Oldest first; the last one is the current status. */
   events: AppEvent[]
+  /** When it was sent; for one not sent yet, when it was added. */
+  sentAt: string
+  /** Its posting opened in the app before it was sent, and scored before too; else added by hand. */
+  origin: { opened: boolean; scored: boolean }
 }
 
 export interface NewApplication {
@@ -66,6 +72,8 @@ export interface NewApplication {
   status: AppStatus
   /** The CV template sent, when one was generated for the posting. */
   cv?: string | null
+  /** When the status was reached, for one tracked afterwards; now if missing. */
+  at?: string
 }
 
 export const statusOf = (a: Application): AppStatus => a.events[a.events.length - 1].status
@@ -79,8 +87,13 @@ export function visited(a: Application): number[] {
   return [...seen].sort((x, y) => x - y)
 }
 
-/** Whether it was sent: it went through at least one step (the status can jump past "applied"). */
-export const wasSent = (a: Application) => visited(a).length > 0
+/**
+ * Whether it was sent: it went through at least one step (the status can jump past "applied"),
+ * or it ended in a rejection or without a reply, which only a sent one can (an application
+ * tracked after the fact may hold just that). Withdrawn alone says nothing: it can be before.
+ */
+export const wasSent = (a: Application) =>
+  visited(a).length > 0 || a.events.some((e) => e.status === "rejected" || e.status === "ghosted")
 
 export function summary(list: Application[]) {
   const sent = list.filter(wasSent)
@@ -101,6 +114,17 @@ const KEY = ["applications"]
 
 export function useApplications() {
   return useQuery({ queryKey: KEY, queryFn: api.applications.list })
+}
+
+/**
+ * The selection before applying, for the chart: what was opened, scored and hidden. Under the
+ * applications' key, so what refreshes them (a score ending) refreshes it; opening or hiding a
+ * posting refreshes it too, and it's read again whenever the page shows.
+ */
+export const SELECTION_KEY = ["applications", "selection"]
+
+export function useSelection() {
+  return useQuery({ queryKey: SELECTION_KEY, queryFn: api.applications.selection })
 }
 
 // One index per list, however many rows ask: built once, dropped with the list.
@@ -158,6 +182,8 @@ export function useAddApplication() {
       if (created) client.setQueryData<Application[]>(KEY, (list) => [application, ...(list ?? [])])
       // Pasted text for a board posting saves it (or fills its missing text) among the postings.
       for (const key of ["jobs", "job-match", "job-saved"]) void client.invalidateQueries({ queryKey: [key] })
+      // Its posting may have been saved with it: the selection counts it.
+      void client.invalidateQueries({ queryKey: SELECTION_KEY })
     },
   })
 }
@@ -174,11 +200,11 @@ export function useSetStatus() {
       api.applications.update(id, cv ? { status, cv } : { status }),
     onMutate: async ({ id, status }) => {
       // A refetch landing now would put the old status back.
-      await client.cancelQueries({ queryKey: KEY })
+      await client.cancelQueries({ queryKey: KEY, exact: true })
       const before = client.getQueryData<Application[]>(KEY)
       client.setQueryData<Application[]>(KEY, (list) =>
         list?.map((a) =>
-          a.id === id && statusOf(a) !== status ? { ...a, events: [...a.events, { status, at: new Date().toISOString() }] } : a,
+          a.id === id && statusOf(a) !== status ? { ...a, events: [...a.events, { id: 0, status, at: new Date().toISOString() }] } : a,
         ),
       )
       return { before }
@@ -201,11 +227,46 @@ export function useUpdateApplication() {
   })
 }
 
+/** A status taken out of the history (one set by mistake); the server's answer replaces it. */
+export function useRemoveEvent() {
+  const replace = useReplace()
+  return useMutation({
+    mutationFn: ({ id, event }: { id: number; event: number }) => api.applications.removeEvent(id, event),
+    onSuccess: replace,
+    onError: (e) => toast.error(msgs().applications.saveFailed, { description: e.message }),
+  })
+}
+
+/** A status of the history dated again, shown at once; put back if the server refuses. */
+export function useMoveEvent() {
+  const client = useQueryClient()
+  const replace = useReplace()
+  return useMutation({
+    mutationFn: ({ id, event, at }: { id: number; event: number; at: string }) => api.applications.moveEvent(id, event, at),
+    onMutate: async ({ id, event, at }) => {
+      await client.cancelQueries({ queryKey: KEY, exact: true })
+      const before = client.getQueryData<Application[]>(KEY)
+      client.setQueryData<Application[]>(KEY, (list) =>
+        list?.map((a) => (a.id === id ? { ...a, events: a.events.map((e) => (e.id === event ? { ...e, at } : e)) } : a)),
+      )
+      return { before }
+    },
+    onError: (e, _v, ctx) => {
+      client.setQueryData(KEY, ctx?.before)
+      toast.error(msgs().applications.saveFailed, { description: e.message })
+    },
+    onSuccess: replace,
+  })
+}
+
 export function useDeleteApplication() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => api.applications.remove(id).then(() => id),
-    onSuccess: (id) => client.setQueryData<Application[]>(KEY, (list) => list?.filter((a) => a.id !== id)),
+    onSuccess: (id) => {
+      client.setQueryData<Application[]>(KEY, (list) => list?.filter((a) => a.id !== id))
+      void client.invalidateQueries({ queryKey: SELECTION_KEY }) // its path leaves the chart
+    },
     onError: (e) => toast.error(e.message),
   })
 }

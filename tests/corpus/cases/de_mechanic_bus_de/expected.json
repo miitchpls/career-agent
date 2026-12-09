@@ -1,0 +1,22 @@
+{
+  "warnings": [
+    ["competency_dropped", ["Elektrobusse"]]
+  ],
+  "keywords": {
+    "Kfz-Mechatroniker": "supported",
+    "Elektrobusse": "gap",
+    "Hochvolt-Systemen": "supported",
+    "Hochvolt-Qualifikation": "supported",
+    "Sicherheitsprüfungen": "supported",
+    "Diagnose": "supported",
+    "Reparatur": "supported",
+    "Wartung": "supported",
+    "Führerschein Klasse D": "gap",
+    "Diagnosesystemen": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

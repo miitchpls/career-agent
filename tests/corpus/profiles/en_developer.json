@@ -1,0 +1,135 @@
+{
+  "name": "Marcus Pellow",
+  "headline": "Backend Developer",
+  "location": "Leeds, United Kingdom",
+  "summary": "Backend developer with 7 years building Python and Go services for freight and payments. I care about clear APIs, tests that catch real bugs, and an on-call rotation that stays quiet.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Senior Backend Developer",
+      "company": "Tidewell Payments",
+      "start": {
+        "year": 2021,
+        "month": 3
+      },
+      "current": true,
+      "context": "Series B payments startup, 120 employees",
+      "bullets": [
+        "Designed the settlement service in Go that reconciles 2M card transactions a day.",
+        "Cut p95 latency of the merchant API from 900 ms to 180 ms by moving reports to PostgreSQL read replicas.",
+        "Led the migration from a monolith to 6 services deployed on Kubernetes.",
+        "Mentored 3 junior developers through code review and pairing."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Software Developer",
+      "company": "Harrowgate Freight",
+      "start": {
+        "year": 2018,
+        "month": 1
+      },
+      "end": {
+        "year": 2021,
+        "month": 2
+      },
+      "bullets": [
+        "Built REST APIs in Python and Django for shipment tracking, used by 400 carriers.",
+        "Set up the Jenkins pipeline that runs 1,800 tests on every merge request.",
+        "Replaced nightly CSV imports with a RabbitMQ queue.",
+        "Wrote the runbooks the support team uses during carrier outages."
+      ]
+    },
+    {
+      "id": "x3",
+      "role": "Junior Developer",
+      "company": "Pellcroft Studio",
+      "start": {
+        "year": 2016,
+        "month": 6
+      },
+      "end": {
+        "year": 2017,
+        "month": 11
+      },
+      "bullets": [
+        "Maintained PHP websites for 25 local clients.",
+        "Wrote the first automated tests for the booking module."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "q1",
+      "name": "ledgerlint",
+      "description": "A linter for double-entry ledger files, written in Python."
+    },
+    {
+      "id": "q2",
+      "name": "tinyq",
+      "description": "A small job queue on PostgreSQL, written in Go."
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "University of Ashcombe",
+      "degree": "BSc",
+      "field": "Computer Science",
+      "end": {
+        "year": 2016,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Python",
+      "category": "Languages"
+    },
+    {
+      "name": "Go",
+      "category": "Languages"
+    },
+    {
+      "name": "Django",
+      "category": "Frameworks"
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "Data"
+    },
+    {
+      "name": "RabbitMQ",
+      "category": "Data"
+    },
+    {
+      "name": "Kubernetes",
+      "category": "Infrastructure"
+    },
+    {
+      "name": "Jenkins",
+      "category": "Infrastructure"
+    },
+    {
+      "name": "REST APIs",
+      "category": "Practices"
+    },
+    {
+      "name": "Code review",
+      "category": "Practices"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "English",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Spanish",
+      "level": "B1"
+    }
+  ]
+}

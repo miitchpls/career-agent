@@ -10,11 +10,15 @@ import {
   GaugeIcon,
   FileUserIcon,
   GlobeIcon,
+  MessagesSquareIcon,
   NotebookPenIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react"
 
+import { DatePicker } from "@/components/applications/date-picker"
 import { StatusDot, StatusMenu } from "@/components/applications/status"
+import { PostingChat } from "@/components/chat/posting-chat"
 import { TailoredCv } from "@/components/cv/tailored-cv"
 import { ScorePanel } from "@/components/jobs/score-panel"
 import { SiteMark } from "@/components/jobs/work-mode-badge"
@@ -29,19 +33,21 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { api, type Job } from "@/lib/api"
-import { cvName, useDeleteApplication, useUpdateApplication, type Application } from "@/lib/applications"
+import { cvName, SELECTION_KEY, useDeleteApplication, useMoveEvent, useRemoveEvent, useUpdateApplication, type Application } from "@/lib/applications"
 import { DEFAULT_CURRENCY } from "@/lib/currencies"
 import { intlTag, useT } from "@/lib/i18n"
 import { DECISION_DOT, formatScore } from "@/lib/job-score"
 import { hostOf } from "@/lib/job-link"
 import type { AppTab } from "@/lib/routes"
 import { shownCv, useTailoredCv } from "@/lib/tailored-cv"
+import { onDay } from "@/lib/day"
 import { cn } from "@/lib/utils"
 
 
@@ -49,7 +55,7 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString(intlTag(), { day: "numeric", month: "short", year: "numeric" })
 
 /** Where the posting came from: the board's mark, or another site's host name. */
-export function Source({ app }: { app: Application }) {
+export function Source({ app }: { app: Pick<Application, "site" | "url"> }) {
   const t = useT().applications.add
   if (app.site !== "other") return <SiteMark site={app.site} />
   return (
@@ -161,9 +167,13 @@ export function ApplicationSheet({
             {t.cv}
             {generated && <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />}
           </TabsTrigger>
+          <TabsTrigger value="chat" className="flex-none px-0">
+            <MessagesSquareIcon />
+            {all.chat.tab}
+          </TabsTrigger>
         </TabsList>
 
-        <ScrollArea className="min-h-0 flex-1">
+        <ScrollArea className={cn("min-h-0 flex-1", tab === "chat" && "hidden")}>
           <TabsContent value="progress">
             <Progress app={app} />
           </TabsContent>
@@ -180,6 +190,10 @@ export function ApplicationSheet({
             <Cv app={app} onOpenProfile={onOpenProfile} />
           </TabsContent>
         </ScrollArea>
+        {/* It scrolls on its own, with the box to write in under it. */}
+        <TabsContent value="chat" className="flex min-h-0 flex-1 flex-col">
+          <PostingChat to={{ application: app.id }} />
+        </TabsContent>
       </Tabs>
     </>
   )
@@ -188,6 +202,10 @@ export function ApplicationSheet({
 function Progress({ app }: { app: Application }) {
   const all = useT()
   const t = all.applications
+  const move = useMoveEvent()
+  const remove = useRemoveEvent()
+  // The status asked to be removed, until confirmed or cancelled.
+  const [removing, setRemoving] = useState<Application["events"][number] | null>(null)
   return (
     <div className="space-y-6 px-6 py-6">
       {app.cv && (
@@ -198,16 +216,72 @@ function Progress({ app }: { app: Application }) {
         </p>
       )}
       <ol className="relative space-y-5 border-l pl-5">
-        {[...app.events].reverse().map((e, i) => (
-          <li key={`${e.status}-${e.at}`} className="relative">
-            <span className="absolute top-1.5 -left-[23.5px] grid size-2 place-items-center rounded-full bg-background ring-4 ring-background">
-              <StatusDot status={e.status} className={cn("size-2", i > 0 && "opacity-60")} />
-            </span>
-            <p className={cn("text-sm", i === 0 ? "font-medium" : "text-muted-foreground")}>{t.statuses[e.status]}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{day(e.at)}</p>
-          </li>
-        ))}
+        {app.events
+          .map((e, j) => {
+            // A status can move only between the ones around it, and never past today.
+            const min = j > 0 ? new Date(app.events[j - 1].at) : undefined
+            const next = app.events[j + 1]
+            return { e, min, max: next ? new Date(next.at) : undefined }
+          })
+          .reverse()
+          .map(({ e, min, max }, i) => (
+            <li key={e.id || `new-${e.at}`} className="group/status relative">
+              <span className="absolute top-1.5 -left-[23.5px] grid size-2 place-items-center rounded-full bg-background ring-4 ring-background">
+                <StatusDot status={e.status} className={cn("size-2", i > 0 && "opacity-60")} />
+              </span>
+              <p className={cn("text-sm", i === 0 ? "font-medium" : "text-muted-foreground")}>{t.statuses[e.status]}</p>
+              <DatePicker
+                value={new Date(e.at)}
+                min={min}
+                max={max}
+                disabled={!e.id}
+                variant="ghost"
+                today={false}
+                quiet
+                label={t.changeDate}
+                className="-ml-1.5 h-6 px-1.5 text-muted-foreground hover:text-foreground"
+                onChange={(d) =>
+                  move.mutate({ id: app.id, event: e.id, at: onDay(d, new Date(e.at), min, max ?? new Date()).toISOString() })
+                }
+              />
+              {/* One set by mistake; an application always keeps a status. */}
+              {app.events.length > 1 && !!e.id && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`${t.removeStatus}: ${t.statuses[e.status]}`}
+                      disabled={remove.isPending}
+                      onClick={() => setRemoving(e)}
+                      className="absolute top-0 right-0 text-muted-foreground/50 hover:text-foreground focus-visible:text-foreground group-hover/status:text-muted-foreground"
+                    >
+                      <XIcon />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t.removeStatus}</TooltipContent>
+                </Tooltip>
+              )}
+            </li>
+          ))}
       </ol>
+      <AlertDialog open={!!removing} onOpenChange={(open) => !open && setRemoving(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{removing && t.removeStatusTitle(t.statuses[removing.status])}</AlertDialogTitle>
+            <AlertDialogDescription>{t.removeStatusHint}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{all.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => removing && remove.mutate({ id: app.id, event: removing.id })}
+            >
+              {all.common.remove}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
@@ -232,10 +306,10 @@ function useSavedJob(app: Application) {
     setReading(true)
     setError(null)
     try {
-      const r = await api.openLink(app.url, DEFAULT_CURRENCY)
+      const r = await api.openLink(app.url, DEFAULT_CURRENCY, true)
       // Now saved: every view of it refreshes.
       client.setQueryData(["job-saved", app.url], { job: r.job })
-      if (!r.known) for (const key of ["jobs", "job-match"]) void client.invalidateQueries({ queryKey: [key] })
+      if (!r.known) for (const key of [["jobs"], ["job-match"], SELECTION_KEY]) void client.invalidateQueries({ queryKey: key })
       return r.job
     } catch (e) {
       setError((e as Error).message)

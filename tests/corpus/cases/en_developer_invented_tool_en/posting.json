@@ -1,0 +1,6 @@
+{
+  "title": "Python Developer",
+  "company": "Fernmoor Analytics",
+  "location": "Remote, United Kingdom",
+  "description": "Fernmoor Analytics builds data products for retailers. We need a Python developer to build data pipelines with Kafka and Airflow, maintain our Django back office and keep our CI green.\nRequirements: Python, Django, SQL, Kafka, automated testing, CI/CD.\nBonus: Docker, data pipelines at scale."
+}

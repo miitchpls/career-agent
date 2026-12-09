@@ -1,0 +1,97 @@
+{
+  "keywords": [
+    "coordenador de armazém",
+    "centro de distribuição",
+    "receção e expedição",
+    "gestão de stocks",
+    "inventários",
+    "planeamento de transportes",
+    "Lean",
+    "WMS",
+    "SAP",
+    "Excel",
+    "carta de empilhador"
+  ],
+  "evidence": [],
+  "headline": "Coordenador de logística e armazém · gestão de stocks",
+  "summary": "Coordenador de logística com 7 anos de experiência em armazéns de distribuição. Gestão de stocks e inventários, planeamento de transportes e melhoria contínua com princípios Lean.",
+  "competencies": [
+    "Gestão de stocks",
+    "Planeamento de transportes",
+    "Inventários",
+    "Lean",
+    "SAP"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Operador logístico com 3 armazéns e 90 colaboradores",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Implementação do sistema de gestão de armazém Stokkar, com **redução de 30% dos erros de expedição**."
+        },
+        {
+          "index": 0,
+          "text": "Coordenação de uma equipa de 18 operadores de armazém em dois turnos."
+        },
+        {
+          "index": 3,
+          "text": "Inventários cíclicos mensais com uma precisão de stock de 99,2%."
+        },
+        {
+          "index": 2,
+          "text": "Planeamento diário das rotas de entrega para 25 viaturas."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Gestão das encomendas de clientes no SAP."
+        },
+        {
+          "index": 0,
+          "text": "Receção e conferência de mercadorias com leitores de código de barras."
+        },
+        {
+          "index": 2,
+          "text": "Reorganização do armazém para reduzir as distâncias de picking."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Logística",
+      "names": [
+        "Gestão de stocks",
+        "Planeamento de transportes",
+        "Lean"
+      ]
+    },
+    {
+      "category": "Sistemas",
+      "names": [
+        "Stokkar",
+        "SAP"
+      ]
+    },
+    {
+      "category": "Equipamento",
+      "names": [
+        "Empilhador"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Pus primeiro a implementação do Stokkar e a gestão de stocks."
+  ]
+}

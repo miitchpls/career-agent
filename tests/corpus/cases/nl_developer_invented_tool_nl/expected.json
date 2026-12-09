@@ -1,0 +1,24 @@
+{
+  "warnings": [
+    ["summary_trimmed", ["Scrum-teams"]],
+    ["bullet_restored", ["Redis"]]
+  ],
+  "keywords": {
+    "full-stack developer": "supported",
+    "TypeScript": "listed",
+    "React": "listed",
+    "C#": "listed",
+    ".NET": "listed",
+    "PostgreSQL": "listed",
+    "end-to-end tests": "supported",
+    "Scrum": "listed",
+    "testautomatisering": "gap",
+    "thuiszorg": "supported",
+    "Docker": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

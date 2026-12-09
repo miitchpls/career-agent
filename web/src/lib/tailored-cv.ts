@@ -2,14 +2,26 @@
  * Tailored CVs, written by the server with the user's AI CLI (`career_agent.tailor`): one per
  * posting, polled while it's being written, downloaded as a PDF the server prints.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { api, type CvLanguage, type CvOverrides, type CvPdfRequest, type CvPrefs, type CvState, type Job, type TailoredCv } from "@/lib/api"
+import {
+  api,
+  type CvLanguage,
+  type CvOverrides,
+  type CvPagesRequest,
+  type CvPdfRequest,
+  type CvPrefs,
+  type CvState,
+  type Job,
+  type TailoredCv,
+} from "@/lib/api"
 import { resolveCv, useCvPrefs, type ResolvedCv } from "@/lib/cv-prefs"
 import { msgs } from "@/lib/i18n"
 import { hasProfile, useProfile } from "@/lib/profile"
+import { runEnded } from "@/lib/run-watch"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
+import { saveFile } from "@/lib/utils"
 
 const key = (url: string) => ["job-cv", url]
 
@@ -21,20 +33,22 @@ export const shownCv = (state: CvState | undefined): TailoredCv | null =>
 const AFFECTED = ["jobs", "cv-count", "applications"]
 
 /** A posting's CV; polled while one is being written. When a run ends, the lists refresh. */
+export const cvQuery = (client: QueryClient, url: string) => ({
+  queryKey: key(url),
+  queryFn: async () => {
+    const before = client.getQueryData<CvState>(key(url))
+    const now = await api.cv.get(url)
+    if (before?.cv?.status === "running" && now.cv?.status !== "running") {
+      for (const k of AFFECTED) void client.invalidateQueries({ queryKey: [k] })
+      if (now.cv) runEnded({ kind: "cv", subject: url, run: now.cv.id, ok: now.cv.status === "ready" })
+    }
+    return now
+  },
+  refetchInterval: (q: { state: { data?: CvState } }) => (q.state.data?.cv?.status === "running" ? 1500 : false),
+})
+
 export function useTailoredCv(url: string, enabled = true) {
-  const client = useQueryClient()
-  return useQuery({
-    queryKey: key(url),
-    queryFn: async () => {
-      const before = client.getQueryData<CvState>(key(url))
-      const now = await api.cv.get(url)
-      if (before?.cv?.status === "running" && now.cv?.status !== "running")
-        for (const k of AFFECTED) void client.invalidateQueries({ queryKey: [k] })
-      return now
-    },
-    enabled,
-    refetchInterval: (q) => (q.state.data?.cv?.status === "running" ? 1500 : false),
-  })
+  return useQuery({ ...cvQuery(useQueryClient(), url), enabled })
 }
 
 function useCvMutation<V>(url: string, fn: (v: V) => Promise<CvState>) {
@@ -46,7 +60,8 @@ function useCvMutation<V>(url: string, fn: (v: V) => Promise<CvState>) {
   })
 }
 
-export const useStartCv = (url: string) => useCvMutation(url, (language: CvLanguage) => api.cv.start(url, language))
+export const useStartCv = (url: string) =>
+  useCvMutation(url, (language: CvLanguage | "job") => api.cv.start(url, language))
 export const useCancelCv = (url: string) => useCvMutation(url, () => api.cv.cancel(url))
 
 /** How many postings have a finished CV. */
@@ -64,18 +79,38 @@ export function useCanTailor(job: Pick<Job, "description">): boolean {
 export function useDownloadCv() {
   return useMutation({
     mutationFn: api.cv.pdf,
-    onSuccess: ({ blob, filename }) => {
-      const href = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = href
-      a.download = filename
-      document.body.append(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(href), 10_000)
-    },
+    onSuccess: ({ blob, filename }) => saveFile(blob, filename),
     onError: (e) => toast.error(msgs().cv.pdfFailed, { description: e.message }),
   })
+}
+
+/**
+ * The PDF's real pages, as the server prints them: the count alone (`images: false`, small) or
+ * the page images too (about 250 KB a page). The key holds all the PDF depends on: the CV's
+ * id (a new version is a new CV), the request, and the photo's shape, which the server reads
+ * from the settings. The same key is the same PDF, so it stays fresh; the images leave the
+ * cache a few minutes after nothing shows them.
+ */
+export const cvPagesQuery = (cvId: number, body: CvPagesRequest, photoStyle: CvPrefs["photoStyle"]) => ({
+  queryKey: [
+    "cv-pages",
+    cvId,
+    body.url,
+    body.template,
+    body.format,
+    body.photo,
+    body.footer,
+    body.images ?? true,
+    photoStyle,
+  ],
+  queryFn: () => api.cv.pages(body),
+  staleTime: Infinity,
+  gcTime: 5 * 60_000,
+  retry: false,
+})
+
+export function useCvPages(cvId: number, body: CvPagesRequest, photoStyle: CvPrefs["photoStyle"], enabled = true) {
+  return useQuery({ ...cvPagesQuery(cvId, body, photoStyle), enabled, placeholderData: keepPreviousData })
 }
 
 // --- One posting's own settings -------------------------------------------------------------
@@ -85,6 +120,7 @@ export const NO_OVERRIDES: CvOverrides = {
   format: null,
   style: null,
   photo: null,
+  length: null,
   footer: null,
   locked: null,
   notes: "",
@@ -92,7 +128,7 @@ export const NO_OVERRIDES: CvOverrides = {
 
 /** The settings that replace a default for this posting (the footer and the notes work apart). */
 // The photo's shape isn't one: it's the photo's own, the same on every CV.
-const REPLACING = ["language", "format", "style", "photo", "locked"] as const
+const REPLACING = ["language", "format", "style", "photo", "length", "locked"] as const
 
 /** The defaults with the posting's own settings applied, as the server applies them: the
  * footer on (wherever the posting is) or off; the notes stay apart. */
@@ -140,8 +176,9 @@ export function useSaveCvSettings(url: string) {
 }
 
 /** What a CV for this posting looks like: the defaults, the posting's own settings, "auto"
- * resolved for it. */
-export function useCvLook(job: Pick<Job, "url" | "location" | "description">): {
+ * resolved for it (its language as the server reads it). To write one, ask for
+ * `prefs.language`: "job" is resolved by the server. */
+export function useCvLook(job: Pick<Job, "url" | "location">): {
   look: ResolvedCv
   prefs: CvPrefs
   overrides: CvOverrides
@@ -149,8 +186,9 @@ export function useCvLook(job: Pick<Job, "url" | "location" | "description">): {
   const defaults = useCvPrefs()
   const overrides = useCvSettings(job.url)
   const { profile } = useProfile()
+  const posting = useTailoredCv(job.url).data?.postingLanguage.language ?? null
   const prefs = applyOverrides(defaults, overrides)
-  return { look: resolveCv(prefs, job, !!profile.photo), prefs, overrides }
+  return { look: resolveCv(prefs, job, !!profile.photo, posting), prefs, overrides }
 }
 
 export type { CvPdfRequest }

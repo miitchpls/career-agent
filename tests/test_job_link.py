@@ -160,6 +160,51 @@ def test_a_new_link_is_read_saved_and_counted(monkeypatch):
     )
 
 
+def test_a_link_read_for_an_application_is_no_posting_opened_before_it(monkeypatch):
+    fake_linkedin(monkeypatch, FakeResponse(PAGE.format(ld=json.dumps(LD))))
+
+    def read_for_application():
+        r = client.post(
+            "/api/jobs/open", json={"url": CANONICAL, "for_application": True}
+        )
+        assert r.status_code == 200
+        return r.json()
+
+    def opened_at():
+        return db.get_job(CANONICAL)["opened_at"]
+
+    # Read in the add dialog, then added: the application is one added by hand.
+    assert read_for_application()["known"] is False
+    assert opened_at() is None
+    client.post(
+        "/api/applications", json={"url": CANONICAL, "title": "Backend Engineer"}
+    )
+    # Read again for it (its sheet, a second add): still not opened.
+    assert read_for_application()["known"] is True
+    assert opened_at() is None
+    # Opened on the postings' page an hour after it was sent: opened then, so the
+    # application still counts as added by hand; a read for an application keeps it.
+    (app,) = client.get("/api/applications").json()
+    later = datetime.fromisoformat(app["sentAt"]) + timedelta(hours=1)
+    monkeypatch.setattr(db, "_now", lambda: later.isoformat(timespec="seconds"))
+    assert open_(CANONICAL).json()["job"]["opened_at"] == later.isoformat(
+        timespec="seconds"
+    )
+    (app,) = client.get("/api/applications").json()
+    assert app["origin"] == {"opened": False, "scored": False}
+    read_for_application()
+    monkeypatch.setattr(db, "_now", lambda: "2027-01-01T00:00:00+00:00")
+    open_(CANONICAL)  # opened again: the first opening stays
+    assert opened_at() == later.isoformat(timespec="seconds")
+
+
+def test_a_posting_saved_where_its_board_id_doesnt_find_it_is_unreadable(monkeypatch):
+    fake_linkedin(monkeypatch, FakeResponse(PAGE.format(ld=json.dumps(LD))))
+    monkeypatch.setattr(db, "find_job", lambda *a, **kw: None)
+    r = client.post("/api/jobs/open", json={"url": CANONICAL, "for_application": True})
+    assert r.status_code == 404 and r.json()["detail"]
+
+
 def test_a_job_found_by_a_search_opens_without_a_request(monkeypatch):
     db.save_job(
         {
@@ -501,14 +546,25 @@ def test_a_hidden_posting_is_listed_until_restored():
     second = "https://www.linkedin.com/jobs/view/1002"
     assert client.get("/api/dismissed").json() == {"urls": []}
     for url in (first, second):
-        body = {"url": url, "site": "linkedin", "title": "Data Engineer", "company": "Acme Analytics"}
+        body = {
+            "url": url,
+            "site": "linkedin",
+            "title": "Data Engineer",
+            "company": "Acme Analytics",
+        }
         assert client.post("/api/dismissed", json=body).json() == {"ok": True}
     # Hiding it again changes nothing (the undo of a double click stays one restore).
     client.post("/api/dismissed", json={"url": first})
     assert set(client.get("/api/dismissed").json()["urls"]) == {first, second}
 
-    assert client.delete("/api/dismissed", params={"url": first}).json()["restored"] is True
-    assert client.delete("/api/dismissed", params={"url": first}).json()["restored"] is False
+    assert (
+        client.delete("/api/dismissed", params={"url": first}).json()["restored"]
+        is True
+    )
+    assert (
+        client.delete("/api/dismissed", params={"url": first}).json()["restored"]
+        is False
+    )
     assert client.get("/api/dismissed").json() == {"urls": [second]}
 
 
@@ -518,6 +574,11 @@ def test_hiding_needs_a_link():
 
 def test_a_posting_with_a_long_title_can_still_be_hidden():
     url = "https://www.indeed.com/viewjob?jk=abc123"
-    body = {"url": url, "site": "indeed", "title": "Engineer " * 100, "company": "Initech " * 60}
+    body = {
+        "url": url,
+        "site": "indeed",
+        "title": "Engineer " * 100,
+        "company": "Initech " * 60,
+    }
     assert client.post("/api/dismissed", json=body).status_code == 200
     assert client.get("/api/dismissed").json() == {"urls": [url]}

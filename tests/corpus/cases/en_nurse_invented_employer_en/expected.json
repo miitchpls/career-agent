@@ -1,0 +1,19 @@
+{
+  "warnings": [
+    ["summary_trimmed", ["Day", "Halloway"]]
+  ],
+  "keywords": {
+    "staff nurse": "supported",
+    "day surgery": "gap",
+    "post-operative recovery": "gap",
+    "discharge advice": "supported",
+    "IV therapy": "listed",
+    "medication administration": "listed",
+    "patients and families": "supported"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

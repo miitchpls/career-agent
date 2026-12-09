@@ -1,0 +1,110 @@
+{
+  "name": "Chiara Bellandi",
+  "headline": "Infermiera di area critica",
+  "location": "Bologna",
+  "summary": "Infermiera con 8 anni di esperienza in terapia intensiva e pronto soccorso. Abituata al triage, alla gestione degli accessi venosi e al lavoro in équipe multidisciplinare.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Infermiera di terapia intensiva",
+      "company": "Ospedale Santa Viviana",
+      "start": {
+        "year": 2019,
+        "month": 2
+      },
+      "current": true,
+      "context": "Ospedale pubblico da 600 posti letto",
+      "bullets": [
+        "Assistenza a pazienti critici in un reparto di 14 posti letto, con turni sulle 24 ore.",
+        "Gestione della ventilazione meccanica e degli accessi venosi centrali secondo i protocolli del reparto.",
+        "Formazione di 6 colleghi neoassunti durante il periodo di affiancamento.",
+        "Registrazione dei parametri clinici nella cartella elettronica Medora."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Infermiera di pronto soccorso",
+      "company": "Clinica Villa Ortensia",
+      "start": {
+        "year": 2016,
+        "month": 8
+      },
+      "end": {
+        "year": 2019,
+        "month": 1
+      },
+      "bullets": [
+        "Triage con codici colore per circa 40 accessi per turno.",
+        "Collaborazione con medici e operatori sociosanitari nella gestione delle urgenze.",
+        "Preparazione e somministrazione della terapia farmacologica."
+      ]
+    },
+    {
+      "id": "x3",
+      "role": "Infermiera",
+      "company": "Residenza Il Glicine",
+      "start": {
+        "year": 2014,
+        "month": 9
+      },
+      "end": {
+        "year": 2016,
+        "month": 7
+      },
+      "bullets": [
+        "Assistenza a 30 ospiti anziani in una residenza sanitaria assistenziale.",
+        "Prevenzione delle lesioni da pressione con piani di mobilizzazione."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "Università degli Studi di Valdora",
+      "degree": "Laurea in Infermieristica",
+      "end": {
+        "year": 2014,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Triage"
+    },
+    {
+      "name": "Ventilazione meccanica"
+    },
+    {
+      "name": "Accessi venosi centrali"
+    },
+    {
+      "name": "Gestione del dolore"
+    },
+    {
+      "name": "BLSD"
+    },
+    {
+      "name": "Medora"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "Italiano",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Inglese",
+      "level": "B2"
+    }
+  ],
+  "certifications": [
+    {
+      "id": "c1",
+      "name": "BLSD",
+      "issuer": "Centro formazione Valdora"
+    }
+  ]
+}

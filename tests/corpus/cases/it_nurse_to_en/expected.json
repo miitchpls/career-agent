@@ -1,0 +1,23 @@
+{
+  "warnings": [
+    ["headline_kept", ["ICU"]],
+    ["bullet_restored", ["14-bed"]]
+  ],
+  "keywords": {
+    "intensive care": "supported",
+    "critically ill patients": "supported",
+    "mechanical ventilation": "supported",
+    "central venous access": "supported",
+    "multidisciplinary team": "supported",
+    "critical care": "supported",
+    "BLS": "gap",
+    "nursing degree": "supported",
+    "electronic patient records": "supported",
+    "fluent English": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

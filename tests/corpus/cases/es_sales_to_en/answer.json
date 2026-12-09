@@ -1,0 +1,147 @@
+{
+  "keywords": [
+    "account executive",
+    "industrial accounts",
+    "consultative selling",
+    "framework agreements",
+    "procurement teams",
+    "B2B sales",
+    "CRM",
+    "pipeline forecasting",
+    "Spanish",
+    "English",
+    "tender processes"
+  ],
+  "evidence": [
+    {
+      "keyword": "consultative selling",
+      "quote": "Venta consultiva"
+    },
+    {
+      "keyword": "framework agreements",
+      "quote": "Negociación de acuerdos marco anuales con departamentos de compras."
+    },
+    {
+      "keyword": "procurement teams",
+      "quote": "Negociación de acuerdos marco anuales con departamentos de compras."
+    },
+    {
+      "keyword": "industrial accounts",
+      "quote": "Gestión de una cartera de 80 clientes industriales en Aragón y Navarra."
+    },
+    {
+      "keyword": "pipeline forecasting",
+      "quote": "Seguimiento de oportunidades y previsiones de venta en el CRM Ventalis."
+    },
+    {
+      "keyword": "account executive",
+      "quote": "Ejecutiva de ventas B2B"
+    }
+  ],
+  "headline": "B2B Sales Executive · Consultative Selling",
+  "summary": "Sales executive with 6 years of experience in consultative selling of industrial supplies. Manages a portfolio of 80 industrial accounts with steady revenue growth.",
+  "competencies": [
+    "Consultative selling",
+    "Key account management",
+    "Framework agreements",
+    "Prospecting",
+    "CRM"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Distributor of tools and protective equipment, 150 employees",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Grew the portfolio's revenue by **22%** in 2023."
+        },
+        {
+          "index": 0,
+          "text": "Managed a portfolio of 80 industrial accounts in Aragón and Navarra."
+        },
+        {
+          "index": 3,
+          "text": "Negotiated annual framework agreements with procurement teams."
+        },
+        {
+          "index": 2,
+          "text": "Tracked opportunities and pipeline forecasts in the Ventalis CRM."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Won 35 new customers in the province of Zaragoza."
+        },
+        {
+          "index": 1,
+          "text": "Sales visits and product demonstrations with the technical team."
+        },
+        {
+          "index": 2,
+          "text": "Prepared offers and quotes in Excel."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Sales",
+      "names": [
+        "Venta consultiva",
+        "Gestión de cuentas clave",
+        "Negociación",
+        "Prospección"
+      ]
+    },
+    {
+      "category": "Tools",
+      "names": [
+        "Ventalis",
+        "Excel"
+      ]
+    }
+  ],
+  "skill_labels": [
+    {
+      "name": "Venta consultiva",
+      "label": "Consultative selling"
+    },
+    {
+      "name": "Negociación",
+      "label": "Negotiation"
+    },
+    {
+      "name": "Gestión de cuentas clave",
+      "label": "Key account management"
+    },
+    {
+      "name": "Prospección",
+      "label": "Prospecting"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Español",
+      "label": "Spanish"
+    },
+    {
+      "name": "Inglés",
+      "label": "English"
+    },
+    {
+      "name": "Francés",
+      "label": "French"
+    }
+  ],
+  "changes": [
+    "Translated into English; the revenue growth comes first."
+  ]
+}

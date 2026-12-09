@@ -1,0 +1,23 @@
+{
+  "warnings": [
+    ["headline_kept", ["B2B sales"]]
+  ],
+  "keywords": {
+    "account executive": "supported",
+    "industrial accounts": "supported",
+    "consultative selling": "supported",
+    "framework agreements": "supported",
+    "procurement teams": "supported",
+    "B2B sales": "gap",
+    "CRM": "supported",
+    "pipeline forecasting": "supported",
+    "Spanish": "gap",
+    "English": "gap",
+    "tender processes": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

@@ -16,6 +16,13 @@ except ImportError:  # pragma: no cover (Windows)
     fcntl = None
 
 NAME = "server.lock"
+DATA_ENV = "CAREER_AGENT_DATA"
+
+
+def data_root() -> Path:
+    """The data directory: `$CAREER_AGENT_DATA`, else `data` where the server runs (the
+    repository root). Another one holds a copy, to try a migration on."""
+    return Path(os.environ.get(DATA_ENV) or "data")
 
 
 def acquire(data_dir: Path, patience: float = 1.0) -> int | None:

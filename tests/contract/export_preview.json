@@ -1,0 +1,31 @@
+{
+  "count": 2,
+  "statuses": {
+    "saved": 1,
+    "applied": 1,
+    "interview": 1
+  },
+  "header": [
+    "Date sent",
+    "Company",
+    "Position",
+    "Status",
+    "Score"
+  ],
+  "rows": [
+    [
+      "10/11/2026",
+      "Contoso Systems",
+      "Site Reliability Engineer",
+      "Sent",
+      ""
+    ],
+    [
+      "20/11/2026",
+      "Northwind Labs",
+      "Backend Engineer",
+      "Interview",
+      "4.2"
+    ]
+  ]
+}

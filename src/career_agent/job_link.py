@@ -12,60 +12,11 @@ posting's text instead: it's saved under the same link, as if the board had retu
 
 import re
 import time
-from dataclasses import dataclass
-from typing import Literal
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 from . import boards, db, feed, scraper
 from .i18n import t
-
-LinkSite = Literal["linkedin", "indeed"]
-
-_LINKEDIN_ID = re.compile(r"(?:^|-)(\d{6,12})/?$")
-
-
-@dataclass(frozen=True)
-class Link:
-    site: LinkSite
-    key: str  # LinkedIn job id, or Indeed's "jk"
-    url: str  # the canonical address the boards' rows use
-
-
-def parse(raw: str) -> Link | None:
-    """The posting a LinkedIn or Indeed link points at; None for anything else.
-
-    LinkedIn: /jobs/view/<id>, /jobs/view/<slug>-<id>, or a list page with ?currentJobId=<id>,
-    on any country subdomain. Indeed: any page with ?jk=<id> (viewjob, a search's side panel).
-    """
-    text = raw.strip()
-    if not re.match(r"https?://", text, re.IGNORECASE):
-        text = "https://" + text
-    try:
-        u = urlparse(text)
-    except ValueError:
-        return None
-    host = (u.hostname or "").lower()
-    query = parse_qs(u.query)
-    if host == "linkedin.com" or host.endswith(".linkedin.com"):
-        job_id = next(iter(query.get("currentJobId", [])), None)
-        if not job_id:
-            path = re.sub(r"^/comm", "", u.path)
-            if path.startswith("/jobs/view/"):
-                m = _LINKEDIN_ID.search(path.removeprefix("/jobs/view/"))
-                job_id = m[1] if m else None
-        if job_id and job_id.isdigit():
-            return Link(
-                "linkedin", job_id, f"https://www.linkedin.com/jobs/view/{job_id}"
-            )
-    if re.search(r"(^|\.)indeed\.[a-z.]+$", host):
-        jk = next(iter(query.get("jk", [])), None) or next(
-            iter(query.get("vjk", [])), None
-        )
-        if jk and re.fullmatch(r"[0-9a-f]{8,32}", jk):
-            # The US site answers on both; JobSpy's rows say www.
-            host = "www.indeed.com" if host == "indeed.com" else host
-            return Link("indeed", jk, f"https://{host}/viewjob?jk={jk}")
-    return None
+from .links import Link, parse
 
 
 class LinkError(Exception):
@@ -76,8 +27,13 @@ class LinkError(Exception):
         self.status = status
 
 
-def open_link(raw: str, currency: str) -> tuple[dict, bool]:
-    """The posting behind `raw` as a jobs-list item, and whether it was already saved."""
+def open_link(
+    raw: str, currency: str, for_application: bool = False
+) -> tuple[dict, bool]:
+    """The posting behind `raw` as a jobs-list item, and whether it was already saved.
+
+    `for_application`: read to add an application, or for one's sheet. That isn't opening it:
+    `opened_at` is left as it is (NULL for a posting it saves)."""
     link = parse(raw)
     if link is None:
         raise LinkError(t("link_unsupported"), 400)
@@ -86,13 +42,13 @@ def open_link(raw: str, currency: str) -> tuple[dict, bool]:
         db.add_places(
             known["url"], feed.places(link.url)
         )  # where it was just found again
-        return known, True
+        return _opened(known, for_application), True
     if link.site == "indeed" and boards.indeed_country(_host(link.url)) is None:
         raise LinkError(t("link_unsupported"), 400)
     cached = feed.cached(link.url)
     if cached and cached[1]:  # the search brought its text: nothing to ask
         db.save_job(cached[0], feed.places(link.url))
-        return db.find_job(link.site, link.key, currency), False
+        return _opened(_saved(link, currency), for_application), False
 
     site = link.site
     # Same pacing as a search: opening postings one after another isn't a burst either. The
@@ -119,7 +75,22 @@ def open_link(raw: str, currency: str) -> tuple[dict, bool]:
     if not result.rows:
         raise LinkError(t("link_unreadable"), 404)
     db.save_job(scraper.job_row(site, result.rows[0]), feed.places(link.url))
-    return db.find_job(link.site, link.key, currency), False
+    return _opened(_saved(link, currency), for_application), False
+
+
+def _saved(link: Link, currency: str) -> dict:
+    """The posting just saved."""
+    job = db.find_job(link.site, link.key, currency)
+    if job is None:  # the board gave an address whose key isn't this link's
+        raise LinkError(t("link_unreadable"), 404)
+    return job
+
+
+def _opened(job: dict, for_application: bool) -> dict:
+    """Opened in the app, unless read for an application."""
+    if for_application:
+        return job
+    return {**job, "opened_at": db.mark_opened(job["url"])}
 
 
 def _host(url: str) -> str:

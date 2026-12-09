@@ -1,0 +1,16 @@
+{
+  "postings": [
+    {
+      "url": "https://www.linkedin.com/jobs/view/4300000002",
+      "site": "linkedin",
+      "title": "Data Engineer",
+      "company": "Tailspin Analytics",
+      "location": "Basel, Switzerland",
+      "score": null,
+      "decision": null,
+      "exit": "unscored",
+      "scored": false,
+      "at": "2026-11-20T09:00:00+00:00"
+    }
+  ]
+}

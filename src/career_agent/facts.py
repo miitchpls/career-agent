@@ -9,6 +9,7 @@ import itertools
 import re
 import unicodedata
 
+from . import lang
 from .profile import Profile
 
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
@@ -21,10 +22,15 @@ _GERMAN = frozenset(
 _ACRONYMS = {"ue": "eu", "ia": "ai", "ki": "ai", "onu": "un", "usa": "us"}
 
 
+# Two spellings of one word, the second the one compared: a posting's "RESTful APIs" are the
+# profile's "REST APIs". Only spellings, never a word that means something near.
+_SPELLINGS = {"restful": "rest"}
+
+
 def norm(text: str) -> str:
     """Comparable text: case, Unicode forms and punctuation ignored."""
     text = unicodedata.normalize("NFKC", text).casefold()
-    return " ".join(re.findall(r"\w+", text))
+    return " ".join(_SPELLINGS.get(w, w) for w in re.findall(r"\w+", text))
 
 
 def has(known: str, needle: str) -> bool:
@@ -44,33 +50,6 @@ def texts(value) -> list[str]:
     if isinstance(value, int | float) and not isinstance(value, bool):
         return [str(value)]
     return []
-
-
-_COMMON = {
-    "it": frozenset(
-        ["il", "della", "per", "che", "con", "sono", "nel", "delle", "una", "dei"]
-    ),
-    "en": frozenset(
-        ["the", "and", "with", "for", "from", "that", "our", "into", "was", "were"]
-    ),
-    "de": frozenset(
-        ["und", "der", "die", "das", "mit", "für", "ist", "von", "bei", "wir"]
-    ),
-}
-
-
-def guess_language(text: str) -> str | None:
-    """ "ko" when most letters are Hangul, else the language whose common words are most
-    frequent; None when there's nothing to go by."""
-    letters = [c for c in text if c.isalpha()]
-    if letters and sum("\uac00" <= c <= "\ud7a3" for c in letters) >= 0.3 * len(
-        letters
-    ):
-        return "ko"
-    words = norm(text).split()
-    counts = {lang: sum(w in common for w in words) for lang, common in _COMMON.items()}
-    best = max(counts, key=lambda lang: counts[lang])
-    return best if counts[best] else None
 
 
 def is_german(text: str) -> bool:
@@ -164,6 +143,19 @@ class Corpus:
         )
 
 
+def prose(p: Profile) -> list[str]:
+    """The profile's sentences: what tells the language it's written in."""
+    out = [p.headline, p.summary]
+    for e in p.experiences:
+        out += [e.role, e.context, *e.bullets]
+    for d in p.education:
+        out += [d.degree, d.field, d.description, d.activities]
+    out += [x.description for x in p.projects]
+    for a in p.awards:
+        out += [a.title, a.description]
+    return [t for t in out if t]
+
+
 class Known:
     """The profile's words and numbers."""
 
@@ -174,7 +166,22 @@ class Known:
         self.words = norm(text)
         self.numbers = {n.replace(",", ".") for n in NUMBER.findall(text)}
         self.german = is_german(text)
-        self.language = guess_language(text)
+        self.text = text
+        # Its language, from its sentences: addresses ("...com") and tool names would vote.
+        self.language, self.sure = lang.detect("\n".join(prose(p)))
+
+    def translated_to(self, language: str) -> bool:
+        """A CV in `language` is a translation of this profile: it reads plainly as another
+        language (a stray "Los Angeles" in a terse English profile doesn't make it Spanish),
+        and nothing in it (sentences, schools, names, addresses) is a trace of `language`.
+        The translated check lets a plain capitalised word through, so a CV in the profile's
+        own language must never get it, however the language reads: when in doubt, the
+        strict check, which may undo a true rewording but never keeps an invented fact."""
+        return (
+            self.sure
+            and self.language != language
+            and not lang.traces(self.text, language)
+        )
 
     def new_facts(
         self,
@@ -203,9 +210,13 @@ class Known:
         return list(dict.fromkeys(out))
 
     def holds_name(self, tok: str) -> bool:
-        """The name, an inflection of it ("APIs", "Kafka's"), or an acronym the profile
-        holds in another language ("UE" for "EU", "KI" for "AI")."""
+        """The name, an inflection of it ("APIs", "Kafka's"), the singular of one the profile
+        writes in the plural ("API" for its "APIs": a translation's word, in Italian), or an
+        acronym the profile holds in another language ("UE" for "EU", "KI" for "AI")."""
         forms = [tok, re.sub(r"['\u2019]s$", "", tok)]
+        # Only a name shaped like one (API, WebSocket): "Excel" isn't the profile's "excels".
+        if any(c.isupper() for c in tok[1:]):
+            forms.append(f"{tok}s")
         if len(tok) > 2 and tok.endswith("s"):
             forms.append(tok[:-1])
         return any(has(self.words, f) for f in forms if f) or self._translated(tok)

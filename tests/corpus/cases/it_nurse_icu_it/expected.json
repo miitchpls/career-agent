@@ -1,0 +1,19 @@
+{
+  "warnings": [],
+  "keywords": {
+    "terapia intensiva": "supported",
+    "area critica": "supported",
+    "ventilazione meccanica": "listed",
+    "accessi venosi centrali": "listed",
+    "BLSD": "listed",
+    "monitoraggio emodinamico": "gap",
+    "cartella clinica elettronica": "supported",
+    "laurea in infermieristica": "supported",
+    "formazione continua": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

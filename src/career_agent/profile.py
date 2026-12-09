@@ -189,6 +189,9 @@ StylePref = Literal[
 ]
 AutoPref = Literal["auto", "always", "never"]
 PhotoStylePref = Literal["circle", "square"]
+# How much of the profile a tailored CV prints (tailor.LENGTHS): the bullets that serve the
+# posting best, fewer of them, or every one.
+LengthPref = Literal["focused", "compact", "full"]
 
 
 class CvPrefs(Model):
@@ -199,6 +202,7 @@ class CvPrefs(Model):
     style: StylePref = "standard"
     photo: AutoPref = "auto"  # auto: where CVs usually have one
     photo_style: PhotoStylePref = "circle"
+    length: LengthPref = "focused"
     # A line printed at the bottom of the CV (career-ops' `consent`): a data-processing
     # consent, a work permit, anything the user's markets expect there. Shown on every CV, or
     # only for postings in `footer_countries` (ISO 3166-1 alpha-2, lowercase).
@@ -251,6 +255,7 @@ class CvOverrides(Model):
     format: FormatPref | None = None
     style: StylePref | None = None
     photo: AutoPref | None = None
+    length: LengthPref | None = None
     # The photo's shape is the photo's own (set on the profile), the same on every CV.
     # Whether this posting's CV ends with the footer, whatever its countries.
     footer: bool | None = None

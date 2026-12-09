@@ -1,0 +1,142 @@
+{
+  "keywords": [
+    "Go",
+    "Python",
+    "Kubernetes",
+    "REST APIs",
+    "PostgreSQL",
+    "message queues",
+    "automated tests",
+    "Prometheus",
+    "Terraform",
+    "event-driven architecture",
+    "mentoring",
+    "observability",
+    "backend"
+  ],
+  "evidence": [
+    {
+      "keyword": "message queues",
+      "quote": "Replaced nightly CSV imports with a RabbitMQ queue."
+    }
+  ],
+  "headline": "Senior Backend Developer · Go, Python, Kubernetes",
+  "summary": "Senior backend developer with 7 years building Go and Python services for freight and payments. Led a monolith-to-services migration on Kubernetes and built REST APIs used by 400 carriers. Cares about clear APIs, automated tests that catch real bugs, and a quiet on-call rotation.",
+  "competencies": [
+    "Go",
+    "Python",
+    "Kubernetes",
+    "REST APIs",
+    "PostgreSQL",
+    "Message queues",
+    "Code review",
+    "Mentoring"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Series B payments startup, 120 employees",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Designed the **settlement service** in Go that reconciles 2M card transactions a day."
+        },
+        {
+          "index": 2,
+          "text": "Led the migration from a monolith to 6 services deployed on **Kubernetes**."
+        },
+        {
+          "index": 1,
+          "text": "Cut p95 latency of the merchant API from 900 ms to 180 ms by moving reports to PostgreSQL read replicas."
+        },
+        {
+          "index": 3,
+          "text": "Mentored 3 junior developers through code review and pairing."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Built REST APIs in Python and Django for shipment tracking, used by 400 carriers."
+        },
+        {
+          "index": 2,
+          "text": "Replaced nightly CSV imports with a RabbitMQ message queue."
+        },
+        {
+          "index": 1,
+          "text": "Set up the Jenkins pipeline that runs 1,800 automated tests on every merge request."
+        },
+        {
+          "index": 3,
+          "text": "Wrote the runbooks the support team uses during carrier outages."
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Wrote the first automated tests for the booking module."
+        },
+        {
+          "index": 0,
+          "text": "Maintained PHP websites for 25 local clients."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "p2",
+      "description": "A small job queue on PostgreSQL, written in Go."
+    },
+    {
+      "id": "p1",
+      "description": "A linter for double-entry ledger files, written in Python."
+    }
+  ],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Languages",
+      "names": [
+        "Go",
+        "Python"
+      ]
+    },
+    {
+      "category": "Infrastructure",
+      "names": [
+        "Kubernetes",
+        "Jenkins"
+      ]
+    },
+    {
+      "category": "Data",
+      "names": [
+        "PostgreSQL",
+        "RabbitMQ"
+      ]
+    },
+    {
+      "category": "Practices",
+      "names": [
+        "REST APIs",
+        "Code review"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Put Go and Kubernetes first: the posting's core stack.",
+    "Called the RabbitMQ queue a message queue, the posting's term."
+  ]
+}

@@ -12,26 +12,29 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { CV_LANGUAGES, CV_TEMPLATES, LOCKED_SECTIONS, type CvOverrides, type Job } from "@/lib/api"
+import { CV_LANGUAGES, CV_LENGTHS, CV_TEMPLATES, LOCKED_SECTIONS, type CvOverrides, type Job } from "@/lib/api"
 import { footerApplies, jobCountry, resolveCv, useCvPrefs } from "@/lib/cv-prefs"
 import { intlTag, languageName, useT } from "@/lib/i18n"
 import { useProfile } from "@/lib/profile"
-import { NO_OVERRIDES, overrideCount, useCvSettings, useSaveCvSettings } from "@/lib/tailored-cv"
+import { NO_OVERRIDES, overrideCount, useCvSettings, useSaveCvSettings, useTailoredCv } from "@/lib/tailored-cv"
 import { cn } from "@/lib/utils"
 
-type Choice = "language" | "format" | "style" | "photo"
+type Choice = "language" | "format" | "style" | "photo" | "length"
 
 /**
  * The choices of each CV setting, labelled; "auto" ones say what they come to for `job` when
  * given ("The posting's (English)").
  */
-export function useCvChoices(job?: Pick<Job, "location" | "description">) {
+export function useCvChoices(job?: Pick<Job, "url" | "location">) {
   const all = useT()
   const t = all.profileView
   const prefs = useCvPrefs()
   const { profile } = useProfile()
+  const posting = useTailoredCv(job?.url ?? "", !!job).data?.postingLanguage.language ?? null
   // What "auto" resolves to here, whatever the other settings.
-  const auto = job ? resolveCv({ ...prefs, language: "job", format: "auto", photo: "auto" }, job, true) : null
+  const auto = job
+    ? resolveCv({ ...prefs, language: "job", format: "auto", photo: "auto" }, job, true, posting)
+    : null
   const yes = (on: boolean) => (on ? all.cv.settings.yes : all.cv.settings.no)
   const withAuto = (label: string, value: string | null) => (value ? `${label} (${value})` : label)
   return {
@@ -50,6 +53,7 @@ export function useCvChoices(job?: Pick<Job, "location" | "description">) {
       ["always", t.photoAlways],
       ["never", t.photoNever],
     ],
+    length: CV_LENGTHS.map((id) => [id, t.lengths[id]]),
   } satisfies Record<Choice, [string, string][]>
 }
 
@@ -101,7 +105,7 @@ export function CvSettings({
           // Picking the default's value is the default: nothing left to override.
           onValueChange={(v) => set({ [key]: v === defaults[key] ? null : v })}
         >
-          <SelectTrigger size="sm" className="h-7 w-full text-xs" aria-label={label}>
+          <SelectTrigger size="sm" className={VALUE} aria-label={label}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
@@ -127,7 +131,7 @@ export function CvSettings({
       }}
     >
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="end" className="w-[23rem] gap-0 p-0">
+      <PopoverContent align="end" className="w-[25rem] max-w-[calc(100vw-1rem)] gap-0 p-0">
         <div className="space-y-1 border-b px-4 py-3">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-medium">{t.title}</h3>
@@ -145,6 +149,7 @@ export function CvSettings({
           {row("format", pv.format)}
           {row("style", pv.style)}
           {row("photo", pv.photo)}
+          {row("length", pv.length)}
           <FooterRow job={job} overrides={overrides} onChange={(footer) => set({ footer })} />
           <SettingRow
             label={pv.locked}
@@ -267,7 +272,7 @@ function FooterRow({
           const want = v === "on"
           onChange(want === byDefault ? null : want)
         }}>
-        <SelectTrigger size="sm" className="h-7 w-full text-xs" aria-label={label}>
+        <SelectTrigger size="sm" className={VALUE} aria-label={label}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent align="end">
@@ -282,6 +287,10 @@ function FooterRow({
     </SettingRow>
   )
 }
+
+// A value too long for its row ends in an ellipsis, so every row keeps the same width.
+const VALUE =
+  "h-7 w-full min-w-0 text-xs *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate"
 
 function SettingRow({
   label,
@@ -298,7 +307,7 @@ function SettingRow({
   children: React.ReactNode
 }) {
   return (
-    <div className="grid grid-cols-[7.5rem_1fr_1.5rem] items-center gap-2">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)_1.5rem] items-center gap-2">
       <span className={cn("flex items-center gap-1.5 truncate text-xs", changed ? "text-foreground" : "text-muted-foreground")}>
         {changed && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden />}
         {label}

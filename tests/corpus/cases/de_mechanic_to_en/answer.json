@@ -1,0 +1,151 @@
+{
+  "keywords": [
+    "heavy vehicle technician",
+    "electric buses",
+    "safety inspections",
+    "brake tests",
+    "preventive maintenance",
+    "high-voltage systems",
+    "diagnostic software",
+    "high-voltage certificate",
+    "vehicle mechatronics",
+    "driving licence"
+  ],
+  "evidence": [
+    {
+      "keyword": "electric buses",
+      "quote": "Fehlersuche an Hochvolt-Systemen von Elektrobussen mit der Diagnosesoftware Drevix."
+    },
+    {
+      "keyword": "high-voltage systems",
+      "quote": "Fehlersuche an Hochvolt-Systemen von Elektrobussen mit der Diagnosesoftware Drevix."
+    },
+    {
+      "keyword": "diagnostic software",
+      "quote": "Fehlersuche an Hochvolt-Systemen von Elektrobussen mit der Diagnosesoftware Drevix."
+    },
+    {
+      "keyword": "safety inspections",
+      "quote": "Durchführung von rund 300 Sicherheitsprüfungen pro Jahr."
+    },
+    {
+      "keyword": "high-voltage certificate",
+      "quote": "Hochvolt-Qualifikation Stufe 2"
+    },
+    {
+      "keyword": "vehicle mechatronics",
+      "quote": "Kfz-Mechatronik"
+    }
+  ],
+  "headline": "Vehicle Mechatronics Technician · Buses and Trucks",
+  "summary": "Vehicle mechatronics technician with 10 years of experience maintaining and diagnosing trucks and buses. Works safely on high-voltage systems of electric buses with the Drevix diagnostic software and holds a level 2 high-voltage qualification.",
+  "competencies": [
+    "High-voltage systems",
+    "Vehicle diagnostics",
+    "Brake systems",
+    "Wheel alignment",
+    "Safety inspections"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Authorised workshop for trucks and buses with 45 employees",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Troubleshooting of **high-voltage systems** on electric buses with the Drevix diagnostic software."
+        },
+        {
+          "index": 0,
+          "text": "Diagnosis and repair of engine, brake and transmission systems on trucks and buses."
+        },
+        {
+          "index": 2,
+          "text": "Around 300 safety inspections per year."
+        },
+        {
+          "index": 3,
+          "text": "Trained 4 apprentices in the workshop's processes."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Maintenance and inspection of vans and cars to manufacturer specifications."
+        },
+        {
+          "index": 1,
+          "text": "Tyre changes, wheel alignment and air-conditioning service for customers' company fleets."
+        },
+        {
+          "index": 2,
+          "text": "Ordered spare parts through the inventory management system."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Diagnostics",
+      "names": [
+        "Fahrzeugdiagnose",
+        "Drevix"
+      ]
+    },
+    {
+      "category": "High voltage",
+      "names": [
+        "Hochvolt-Systeme"
+      ]
+    },
+    {
+      "category": "Chassis",
+      "names": [
+        "Bremssysteme",
+        "Achsvermessung",
+        "Klimaservice"
+      ]
+    }
+  ],
+  "skill_labels": [
+    {
+      "name": "Fahrzeugdiagnose",
+      "label": "Vehicle diagnostics"
+    },
+    {
+      "name": "Hochvolt-Systeme",
+      "label": "High-voltage systems"
+    },
+    {
+      "name": "Bremssysteme",
+      "label": "Brake systems"
+    },
+    {
+      "name": "Achsvermessung",
+      "label": "Wheel alignment"
+    },
+    {
+      "name": "Klimaservice",
+      "label": "Air-conditioning service"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Deutsch",
+      "label": "German"
+    },
+    {
+      "name": "Englisch",
+      "label": "English"
+    }
+  ],
+  "changes": [
+    "Translated into English; the electric bus work comes first."
+  ]
+}

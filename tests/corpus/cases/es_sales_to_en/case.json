@@ -1,0 +1,6 @@
+{
+  "profile": "es_sales",
+  "language": "en",
+  "length": "focused",
+  "known": "The headline 'B2B Sales Executive' translates the profile's 'Ejecutiva de ventas B2B' but is kept out: 'B2B sales' is a gap keyword, and evidence for it is refused because 'B2B' is name-shaped (false positive)."
+}

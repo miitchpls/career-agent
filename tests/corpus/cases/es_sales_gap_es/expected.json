@@ -1,0 +1,22 @@
+{
+  "warnings": [
+    ["bullet_restored", ["licitaciones públicas"]]
+  ],
+  "keywords": {
+    "cartera de clientes": "supported",
+    "prospección": "listed",
+    "negociación": "listed",
+    "departamentos de compras": "supported",
+    "CRM": "supported",
+    "venta consultiva": "listed",
+    "licitaciones públicas": "gap",
+    "Excel": "listed",
+    "carnet de conducir": "gap",
+    "suministro industrial": "supported"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

@@ -1,4 +1,6 @@
-import sqlite3
+import threading
+
+import pytest
 
 from career_agent import db
 from career_agent.query import Query
@@ -26,42 +28,71 @@ def test_an_opened_posting_is_stored_once():
     assert item["opened"] and item["score"] is None and item["has_cv"] is False
 
 
-def test_migration_keeps_only_the_postings_the_user_opened(tmp_db):
-    """v12 drops what searches stored but the user never opened, after copying the file."""
-    tmp_db.unlink()
-    c = sqlite3.connect(tmp_db)
-    c.executescript(
-        """
-        CREATE TABLE jobs (url TEXT PRIMARY KEY, site TEXT NOT NULL, title TEXT NOT NULL, company TEXT,
-          location TEXT, work_mode TEXT NOT NULL, date_posted TEXT, min_amount REAL, max_amount REAL,
-          currency TEXT, description TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL);
-        CREATE TABLE hits (url TEXT NOT NULL, place TEXT NOT NULL, keyword TEXT NOT NULL, seen_at TEXT NOT NULL,
-          PRIMARY KEY (url, place, keyword));
-        INSERT INTO jobs VALUES ('found', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, '', 't', 't');
-        INSERT INTO jobs VALUES ('pasted', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, 'x', 't', 't');
-        INSERT INTO hits VALUES ('found', 'zurigo|ch', 'dev', 't');
-        INSERT INTO hits VALUES ('pasted', 'link', '', 't');
-        INSERT INTO hits VALUES ('pasted', 'geo:7', 'dev', 't');
-        PRAGMA user_version = 2;
-        """
-    )
-    c.close()
-    db.init()
-    assert db.get_job("found") is None and db.get_job("pasted") is not None
-    assert db.job_places("pasted") == ["geo:7"]  # where it was found outlives `hits`
-    conn = sqlite3.connect(tmp_db)
-    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
-    assert "hits" not in tables and "board_searches" not in tables
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
-    backup = sqlite3.connect(tmp_db.with_name("jobs.before-v12.db"))
-    assert backup.execute("SELECT count(*) FROM jobs").fetchone()[0] == 2
-    db.init()  # running again changes nothing
-    assert db.get_job("pasted") is not None
-
-
 def test_saved_search_names_are_case_insensitive():
     q = Query.model_validate({"title_any": ["python"]})
     first, created = db.save_search("Milano python", q)
     again, created_again = db.save_search("milano python", q)
     assert created and not created_again and first["id"] == again["id"]
     assert [s["name"] for s in db.list_saved()] == ["milano python"]
+
+
+def _at_once(n: int, fn) -> list:
+    """`fn()` in n threads released together; their results."""
+    gate = threading.Barrier(n)
+    results: list = [None] * n
+
+    def run(i):
+        gate.wait()
+        results[i] = fn()
+
+    threads = [threading.Thread(target=run, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    return results
+
+
+def test_one_posting_saved_twice_at_once_is_inserted_once():
+    assert sorted(_at_once(4, lambda: db.save_job(job("same")))) == [
+        False,
+        False,
+        False,
+        True,
+    ]
+
+
+def test_the_same_status_set_twice_at_once_is_one_event():
+    from career_agent import applications
+
+    app, _ = applications.add(
+        applications.NewApplication(
+            url="https://careers.example.org/jobs/1", title="Dev"
+        )
+    )
+    patch = applications.ApplicationPatch(status="interview")
+    _at_once(4, lambda: applications.update(app["id"], patch))
+    statuses = [e["status"] for e in applications.get(app["id"])["events"]]
+    assert statuses == ["applied", "interview"]
+
+
+def test_one_posting_tracked_twice_at_once_is_one_application():
+    from career_agent import applications
+
+    body = applications.NewApplication(
+        url="https://careers.example.org/jobs/2", title="Dev"
+    )
+    results = _at_once(4, lambda: applications.add(body))
+    assert len({a["id"] for a, _ in results}) == 1
+    assert sorted(created for _, created in results) == [False, False, False, True]
+
+
+def test_a_write_is_all_or_nothing_and_takes_no_second_connection():
+    with pytest.raises(ValueError), db.write() as conn:
+        conn.execute("INSERT INTO settings (key, value) VALUES ('k', '1')")
+        raise ValueError
+    assert db.get_setting("k") is None
+    with pytest.raises(RuntimeError, match="second connection"), db.write():
+        db.get_setting("k")
+    db.set_setting("k", "2")  # the thread can connect again afterwards
+    assert db.get_setting("k") == "2"

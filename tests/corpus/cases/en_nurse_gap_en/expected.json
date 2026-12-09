@@ -1,0 +1,23 @@
+{
+  "warnings": [
+    ["bullet_restored", ["sepsis screening"]]
+  ],
+  "keywords": {
+    "charge nurse": "supported",
+    "acute surgical ward": "gap",
+    "safety huddles": "supported",
+    "handovers": "supported",
+    "audits": "supported",
+    "registered nurse": "supported",
+    "medication safety": "supported",
+    "wound care": "listed",
+    "sepsis screening": "gap",
+    "electronic health records": "listed",
+    "NMC registration": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

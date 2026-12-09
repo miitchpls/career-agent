@@ -1,0 +1,92 @@
+{
+  "name": "Élodie Marchetaud",
+  "headline": "Comptable générale",
+  "location": "Nantes",
+  "summary": "Comptable avec 9 ans d'expérience en cabinet et en entreprise. Je prépare les clôtures mensuelles et annuelles, les déclarations de TVA et la liasse fiscale.",
+  "experiences": [
+    {
+      "id": "x1",
+      "role": "Comptable générale",
+      "company": "Ateliers Brémond SA",
+      "start": {
+        "year": 2019,
+        "month": 0
+      },
+      "current": true,
+      "context": "Fabricant de mobilier de bureau, 220 salariés",
+      "bullets": [
+        "Clôtures mensuelles et annuelles pour 3 sociétés du groupe.",
+        "Préparation des déclarations de TVA et de la liasse fiscale avec l'expert-comptable.",
+        "Rapprochements bancaires et lettrage des comptes fournisseurs sous SAP.",
+        "Réduction du délai de clôture mensuelle de 12 à 7 jours ouvrés."
+      ]
+    },
+    {
+      "id": "x2",
+      "role": "Assistante comptable",
+      "company": "Cabinet Fournival et Associés",
+      "start": {
+        "year": 2015,
+        "month": 8
+      },
+      "end": {
+        "year": 2018,
+        "month": 11
+      },
+      "bullets": [
+        "Tenue de la comptabilité de 45 clients, artisans et petites entreprises.",
+        "Saisie des factures, des notes de frais et des écritures de paie.",
+        "Préparation des tableaux de bord mensuels sous Excel."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "d1",
+      "school": "Lycée Gabriel Fonteneau",
+      "degree": "BTS",
+      "field": "Comptabilité et gestion",
+      "end": {
+        "year": 2015,
+        "month": null
+      }
+    }
+  ],
+  "skills": [
+    {
+      "name": "Comptabilité générale"
+    },
+    {
+      "name": "TVA"
+    },
+    {
+      "name": "Clôtures mensuelles"
+    },
+    {
+      "name": "Rapprochements bancaires"
+    },
+    {
+      "name": "SAP"
+    },
+    {
+      "name": "Excel"
+    }
+  ],
+  "languages": [
+    {
+      "id": "l1",
+      "name": "Français",
+      "level": "native"
+    },
+    {
+      "id": "l2",
+      "name": "Anglais",
+      "level": "B2"
+    },
+    {
+      "id": "l3",
+      "name": "Espagnol",
+      "level": "A2"
+    }
+  ]
+}

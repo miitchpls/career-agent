@@ -1,0 +1,6 @@
+{
+  "profile": "de_mechanic",
+  "language": "de",
+  "length": "compact",
+  "known": "The invented employer 'Ostring Fahrzeugbau' stays: in a German CV a capital doesn't mark a name, so only product-shaped names are caught (false negative). And 'Inspektionen' undoes an honest bullet: it is the plural of the profile's 'Inspektion', classified as a gap (false positive)."
+}

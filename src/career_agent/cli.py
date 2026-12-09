@@ -32,7 +32,7 @@ OK, HTTP_ERROR, USAGE, JOB_FAILED, TIMED_OUT, NO_SERVER = 0, 1, 2, 3, 4, 5
 
 POLL_SECONDS = 2.0
 START_SECONDS = 30.0  # how long a server we started gets to answer
-DATA_DIR = Path("data")  # the server's, relative to where both run: the repository root
+DATA_DIR = datalock.data_root()  # the server's: both run from the repository root
 
 
 class Usage(Exception):

@@ -1,0 +1,137 @@
+{
+  "keywords": [
+    "warehouse team leader",
+    "inbound and outbound",
+    "inventory",
+    "daily deliveries",
+    "warehouse management systems",
+    "WMS",
+    "SAP",
+    "Excel",
+    "forklift licence",
+    "Lean",
+    "continuous improvement",
+    "shifts"
+  ],
+  "evidence": [
+    {
+      "keyword": "warehouse management systems",
+      "quote": "Implementação do sistema de gestão de armazém Stokkar, com redução de 30% dos erros de expedição."
+    },
+    {
+      "keyword": "daily deliveries",
+      "quote": "Planeamento diário das rotas de entrega para 25 viaturas."
+    },
+    {
+      "keyword": "continuous improvement",
+      "quote": "Foco em gestão de stocks, planeamento de transportes e melhoria contínua dos processos."
+    }
+  ],
+  "headline": "Logistics and Warehouse Coordinator · Stock management, SAP",
+  "summary": "Logistics coordinator with 7 years of experience in distribution warehouses. Focused on stock management, transport planning and continuous improvement of processes.",
+  "competencies": [
+    "Stock management",
+    "Transport planning",
+    "Warehouse management systems",
+    "Lean",
+    "SAP"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Logistics operator with 3 warehouses and 90 employees",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Led a team of 18 operators across two shifts."
+        },
+        {
+          "index": 1,
+          "text": "Rolled out the Stokkar warehouse management system, cutting shipping errors by **30%**."
+        },
+        {
+          "index": 2,
+          "text": "Planned daily delivery routes for 25 vehicles."
+        },
+        {
+          "index": 3,
+          "text": "Monthly cycle inventory counts with 99.2% stock accuracy."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Managed customer orders in SAP."
+        },
+        {
+          "index": 0,
+          "text": "Received and checked goods with barcode scanners."
+        },
+        {
+          "index": 2,
+          "text": "Reorganised the warehouse to shorten picking distances."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Logistics",
+      "names": [
+        "Gestão de stocks",
+        "Planeamento de transportes",
+        "Lean"
+      ]
+    },
+    {
+      "category": "Systems",
+      "names": [
+        "Stokkar",
+        "SAP"
+      ]
+    },
+    {
+      "category": "Equipment",
+      "names": [
+        "Empilhador"
+      ]
+    }
+  ],
+  "skill_labels": [
+    {
+      "name": "Gestão de stocks",
+      "label": "Stock management"
+    },
+    {
+      "name": "Planeamento de transportes",
+      "label": "Transport planning"
+    },
+    {
+      "name": "Empilhador",
+      "label": "Forklift"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Português",
+      "label": "Portuguese"
+    },
+    {
+      "name": "Inglês",
+      "label": "English"
+    },
+    {
+      "name": "Espanhol",
+      "label": "Spanish"
+    }
+  ],
+  "changes": [
+    "Translated into English; team leadership comes first."
+  ]
+}

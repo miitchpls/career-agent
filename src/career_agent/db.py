@@ -1,20 +1,32 @@
 """SQLite storage. `jobs` holds the postings the user opened (with their text), never a
-search's list: those live in memory for a while (feed.py)."""
+search's list: those live in memory for a while (feed.py).
+
+Connections: `connect()` for reads and for writes of one statement; `write()` for anything
+that reads, decides and writes, which must happen in one `with write()` (it takes the write
+lock first, so two requests at the same moment run one after the other). Inside `write()`
+only SQL: no network, no subprocess, no other connection (that one would wait for this one).
+"""
 
 import json
 import logging
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import fx
+from . import datalock, fx
+from .links import posting_key
 from .query import Query
 
 log = logging.getLogger(__name__)
 
-DB_PATH = Path("data/jobs.db")
-SCHEMA_VERSION = 13
+DB_PATH = datalock.data_root() / "jobs.db"
+# A new version: its step in migrations.MIGRATIONS, and SCHEMA to match.
+SCHEMA_VERSION = 17
+BUSY_SECONDS = 10.0  # how long a connection waits for another one's write
+
+# The schema of a new database. An existing one gets there through migrations.py.
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -30,10 +42,14 @@ CREATE TABLE IF NOT EXISTS jobs (
     max_amount  REAL,
     currency    TEXT,
     description TEXT,
-    first_seen  TEXT NOT NULL,
+    first_seen  TEXT NOT NULL,      -- when it was saved
     last_seen   TEXT NOT NULL,
-    places      TEXT                -- ",geo:1,*,": where the searches that found it looked
+    places      TEXT,               -- ",geo:1,*,": where the searches that found it looked
+    by_hand     INTEGER NOT NULL DEFAULT 0,  -- v14, unused since v15 (opened_at): never read or written
+    opened_at   TEXT,               -- v15: when the user first opened it in the app; NULL: never (saved for an application)
+    key         TEXT                -- v17: links.posting_key(url); not unique, two addresses of one posting stay two rows
 );
+CREATE INDEX IF NOT EXISTS jobs_key ON jobs(key, first_seen);
 CREATE TABLE IF NOT EXISTS board_requests (
     site     TEXT NOT NULL,
     made_at  TEXT NOT NULL,         -- UTC ISO, when the search ended
@@ -132,6 +148,20 @@ CREATE TABLE IF NOT EXISTS job_cvs (
     updated_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS job_cvs_url ON job_cvs(url, id);
+CREATE TABLE IF NOT EXISTS chat_messages (   -- v14: conversations about a posting
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    subject     TEXT NOT NULL,      -- v16: "posting:<posting key>", or "application:<id>" for one without a link
+    role        TEXT NOT NULL,      -- user | assistant | summary (what the AI keeps of the earlier messages)
+    text        TEXT NOT NULL,      -- an assistant's: '' until ready
+    status      TEXT NOT NULL,      -- user: ready; assistant: running | ready | failed | cancelled
+    provider    TEXT,
+    model       TEXT,
+    raw         TEXT,               -- the AI's answer as it came, for debugging
+    error       TEXT,
+    created_at  TEXT NOT NULL,
+    updated_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS chat_messages_subject ON chat_messages(subject, id);
 CREATE TABLE IF NOT EXISTS applications (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     key              TEXT,              -- applications.posting_key; NULL without a link
@@ -191,12 +221,23 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-@contextmanager
-def connect():
+_writing = threading.local()
+
+
+def _open(**kw) -> sqlite3.Connection:
+    if getattr(_writing, "active", False):
+        # It would wait for the write this thread holds, until BUSY_SECONDS ran out.
+        raise RuntimeError("a second connection inside db.write(): use its connection")
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=BUSY_SECONDS, **kw)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+@contextmanager
+def connect():
+    conn = _open()
     try:
         yield conn
         conn.commit()
@@ -204,65 +245,31 @@ def connect():
         conn.close()
 
 
-def init() -> None:
-    with connect() as conn:
-        version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if version < 2:
-            # v1 had an incompatible layout and only ever held throwaway test data.
-            conn.executescript("DROP TABLE IF EXISTS hits; DROP TABLE IF EXISTS jobs;")
-        conn.executescript(SCHEMA)
-        hit_columns = {r["name"] for r in conn.execute("PRAGMA table_info(hits)")}
-        if hit_columns and "label" not in hit_columns:  # v2 -> v3 (gone since v12)
-            conn.execute("ALTER TABLE hits ADD COLUMN label TEXT")
-        job_columns = {r["name"] for r in conn.execute("PRAGMA table_info(jobs)")}
-        if "job_type" not in job_columns:  # v3 -> v4
-            conn.execute("ALTER TABLE jobs ADD COLUMN job_type TEXT")
-        if "places" not in job_columns:  # v11 -> v12
-            conn.execute("ALTER TABLE jobs ADD COLUMN places TEXT")
-        pause_columns = {
-            r["name"] for r in conn.execute("PRAGMA table_info(board_pauses)")
-        }
-        if "strikes" not in pause_columns:  # v10 -> v11
-            conn.execute(
-                "ALTER TABLE board_pauses ADD COLUMN strikes INTEGER NOT NULL DEFAULT 1"
-            )
-        if 2 <= version < 12:
-            _keep_opened_jobs(conn)
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-
-
-def _keep_opened_jobs(conn: sqlite3.Connection) -> None:
-    """v11 -> v12: `jobs` held every posting a search found; now only those the user opened.
-
-    Kept: postings opened from a link, scored, with a CV, or tracked as an application. The
-    database is copied next to itself first (jobs.before-v12.db), since this deletes rows.
-    """
-    tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master")}
-    used = [
-        "SELECT url FROM job_scores",
-        "SELECT url FROM job_cvs",
-        "SELECT url FROM applications",
-    ]
-    if "hits" in tables:
-        used.append("SELECT url FROM hits WHERE place = 'link'")
-    unused = f"FROM jobs WHERE url NOT IN ({' UNION '.join(used)})"
-    gone = conn.execute(f"SELECT count(*) {unused}").fetchone()[0]
-    if gone:
-        backup = DB_PATH.with_name(f"{DB_PATH.stem}.before-v12{DB_PATH.suffix}")
-        copy = sqlite3.connect(backup)
+@contextmanager
+def write():
+    """One transaction holding the write lock from its first statement (BEGIN IMMEDIATE):
+    what it read is still true when it writes. Committed at the end, undone on an error."""
+    conn = _open(isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        _writing.active = True
         try:
-            conn.backup(copy)
-        finally:
-            copy.close()
-        conn.execute(f"DELETE {unused}")
-        log.warning("removed %d postings never opened; a copy is in %s", gone, backup)
-    if "hits" in tables:  # where the kept postings were found, before the table goes
-        conn.execute(
-            "UPDATE jobs SET places = (SELECT ',' || group_concat(DISTINCT place) || ',' "
-            "FROM hits WHERE hits.url = jobs.url AND place != 'link')"
-        )
-    conn.execute("DROP TABLE IF EXISTS hits")
-    conn.execute("DROP TABLE IF EXISTS board_searches")
+            yield conn
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+        conn.execute("COMMIT")
+    finally:
+        _writing.active = False
+        conn.close()
+
+
+def init() -> None:
+    """The database at this code's schema version (migrations.py): created, or migrated
+    after a copy; a newer one stops the start."""
+    from . import migrations
+
+    migrations.migrate(DB_PATH)
 
 
 def dismiss(url: str, site: str | None, title: str | None, company: str | None) -> None:
@@ -290,6 +297,35 @@ def dismissed_urls() -> list[str]:
     return [r["url"] for r in rows]
 
 
+def opened_postings() -> list[dict]:
+    """The postings opened in the app, first opened first: what the list shows of them (title,
+    company, place, board), when opened, when first and last scored, the latest score and
+    decision. One only saved for an application isn't among them."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT j.url, j.key, j.site, j.title, j.company, j.location, j.opened_at AS opened, "
+            "(SELECT min(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
+            "AS scored, "
+            "(SELECT max(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
+            'AS "lastScored", '
+            "(SELECT decision FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
+            "ORDER BY id DESC LIMIT 1) AS decision, "
+            "(SELECT value FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
+            "ORDER BY id DESC LIMIT 1) AS score "
+            "FROM jobs j WHERE j.opened_at IS NOT NULL ORDER BY j.opened_at, j.url"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def hidden_postings() -> list[dict]:
+    """The postings hidden from the results (`url`), and when (`at`)."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT url, dismissed_at AS at FROM dismissed ORDER BY dismissed_at"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
 def _places_text(places: set[str]) -> str | None:
     return f",{','.join(sorted(places))}," if places else None
 
@@ -298,23 +334,24 @@ def save_job(job: dict, places: list[str] = ()) -> bool:
     """Store an opened posting (`JOB_COLUMNS`) and the places of the searches that found it;
     for one already stored, refresh `last_seen` and add the places. New: True."""
     now = _now()
-    with connect() as conn:
+    with write() as conn:
         if _merge_places(conn, job["url"], places):
             conn.execute(
                 "UPDATE jobs SET last_seen = ? WHERE url = ?", (now, job["url"])
             )
             return False
         conn.execute(
-            f"INSERT INTO jobs ({', '.join(JOB_COLUMNS)}, first_seen, last_seen, places) "
-            f"VALUES ({', '.join('?' * (len(JOB_COLUMNS) + 3))})",
-            [job.get(c) for c in JOB_COLUMNS] + [now, now, _places_text(set(places))],
+            f"INSERT INTO jobs ({', '.join(JOB_COLUMNS)}, first_seen, last_seen, places, key) "
+            f"VALUES ({', '.join('?' * (len(JOB_COLUMNS) + 4))})",
+            [job.get(c) for c in JOB_COLUMNS]
+            + [now, now, _places_text(set(places)), posting_key(job["url"])],
         )
     return True
 
 
 def add_places(url: str, places: list[str]) -> None:
     """Add to an opened posting the places of searches that found it (again)."""
-    with connect() as conn:
+    with write() as conn:
         _merge_places(conn, url, places)
 
 
@@ -394,25 +431,44 @@ def _items(conn, rows, currency: str, rates: dict[str, float]) -> list[dict]:
 
 
 def find_job(site: str, key: str, currency: str) -> dict | None:
-    """A saved posting by its board id, as a jobs-list item: LinkedIn stores
-    linkedin.com/jobs/view/<id>, Indeed its country domain's /viewjob?jk=<id>."""
-    if site == "linkedin":
-        sql, arg = "url = ?", f"https://www.linkedin.com/jobs/view/{key}"
-    else:
-        sql, arg = "url LIKE ?", f"%/viewjob?jk={key}"  # key is hex: no LIKE wildcards
+    """A saved posting by its board and id (links.Link), as a jobs-list item: the first
+    saved, should one posting be saved under two addresses (two Indeed country domains)."""
     _, rates = fx.rates()
     with connect() as conn:
         rows = conn.execute(
-            f"SELECT * FROM jobs WHERE site = ? AND {sql} LIMIT 1", (site, arg)
+            "SELECT * FROM jobs WHERE key = ? ORDER BY first_seen, url LIMIT 1",
+            (f"{site}:{key}",),
         ).fetchall()
         items = _items(conn, rows, currency, rates)
     return items[0] if items else None
+
+
+def mark_opened(url: str) -> str | None:
+    """The user opened a saved posting in the app: `opened_at`'s only writer. The first
+    opening stays. Its date; None for a posting not saved."""
+    with connect() as conn:
+        row = conn.execute(
+            "UPDATE jobs SET opened_at = COALESCE(opened_at, ?) WHERE url = ? "
+            "RETURNING opened_at",
+            (_now(), url),
+        ).fetchone()
+    return row["opened_at"] if row else None
 
 
 def get_job(url: str) -> dict | None:
     """A saved posting's row, as stored."""
     with connect() as conn:
         row = conn.execute("SELECT * FROM jobs WHERE url = ?", (url,)).fetchone()
+    return dict(row) if row else None
+
+
+def get_job_by_key(key: str) -> dict | None:
+    """A saved posting's row by its posting key (links.posting_key): the first saved, should
+    one posting be saved under two addresses."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE key = ? ORDER BY first_seen, url LIMIT 1", (key,)
+        ).fetchone()
     return dict(row) if row else None
 
 
@@ -467,7 +523,7 @@ def save_search(name: str, q: Query) -> tuple[dict, bool]:
     """Upsert by name. Returns (row, created)."""
     now = _now()
     payload = q.model_dump_json()
-    with connect() as conn:
+    with write() as conn:
         # Names are matched case-insensitively, like the UI's "esiste già" check.
         existing = conn.execute(
             "SELECT id FROM saved_searches WHERE lower(name) = lower(?)", (name,)
@@ -628,7 +684,7 @@ def get_document(doc_id: int) -> dict | None:
 def create_draft(document_id: int, provider: str, model: str | None) -> int:
     """A new import; whatever draft was open before is dropped."""
     now = _now()
-    with connect() as conn:
+    with write() as conn:
         conn.execute(
             f"UPDATE profile_drafts SET status = 'discarded', updated_at = ? "
             f"WHERE status IN ({', '.join('?' * len(DRAFT_OPEN))})",
@@ -871,6 +927,67 @@ def fail_running_scores(error: str = SCORE_INTERRUPTED) -> None:
     _fail_running("job_scores", error)
 
 
+# Conversations about a posting
+
+CHAT_INTERRUPTED = "chat_interrupted"  # an i18n key, translated when read
+_CHAT_FIELDS = {"status", "text", "raw", "error"}
+
+
+def create_chat_turn(
+    subject: str, question: str, provider: str, model: str | None
+) -> int:
+    """The user's question and its answer to come (running): returns the answer's id."""
+    now = _now()
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO chat_messages (subject, role, text, status, created_at, updated_at) "
+            "VALUES (?, 'user', ?, 'ready', ?, ?)",
+            (subject, question, now, now),
+        )
+        cur = conn.execute(
+            "INSERT INTO chat_messages (subject, role, text, status, provider, model, "
+            "created_at, updated_at) VALUES (?, 'assistant', '', 'running', ?, ?, ?, ?)",
+            (subject, provider, model, now, now),
+        )
+        return cur.lastrowid
+
+
+def create_chat_summary(subject: str, provider: str, model: str | None) -> int:
+    """A summary of the conversation so far, to come (running): returns its id."""
+    now = _now()
+    with connect() as conn:
+        cur = conn.execute(
+            "INSERT INTO chat_messages (subject, role, text, status, provider, model, "
+            "created_at, updated_at) VALUES (?, 'summary', '', 'running', ?, ?, ?, ?)",
+            (subject, provider, model, now, now),
+        )
+        return cur.lastrowid
+
+
+def update_chat(message_id: int, when_status: str | None = None, **fields) -> bool:
+    return _update_run("chat_messages", _CHAT_FIELDS, message_id, when_status, fields)
+
+
+def chat_messages(subject: str) -> list[dict]:
+    """A conversation, oldest first, without the AI's raw answers."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT id, role, text, status, error, created_at FROM chat_messages "
+            "WHERE subject = ? ORDER BY id",
+            (subject,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def clear_chat(subject: str) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM chat_messages WHERE subject = ?", (subject,))
+
+
+def fail_running_chats(error: str = CHAT_INTERRUPTED) -> None:
+    _fail_running("chat_messages", error)
+
+
 # Tailored CVs
 
 CV_INTERRUPTED = "cv_interrupted"  # an i18n key, translated when read
@@ -931,7 +1048,7 @@ def fail_running_cvs(error: str = CV_INTERRUPTED) -> None:
 def save_profile(data: dict, source: str, document_id: int | None = None) -> dict:
     """A new revision, unless nothing changed since the last one."""
     text = json.dumps(data, ensure_ascii=False, sort_keys=True)
-    with connect() as conn:
+    with write() as conn:
         last = conn.execute(
             "SELECT * FROM profile_revisions ORDER BY id DESC LIMIT 1"
         ).fetchone()
@@ -1007,13 +1124,19 @@ def delete_file(file_id: str) -> None:
 
 
 def clear_profile() -> list[str]:
-    """Forget the profile entirely: revisions, drafts, uploaded CVs and attached files.
-    Returns the stored paths (relative to the data directory) to delete from disk."""
-    with connect() as conn:
+    """Forget the profile entirely: revisions, drafts, uploaded CVs and attached files, and
+    the conversations about postings (their answers draw on the profile). Returns the stored
+    paths (relative to the data directory) to delete from disk."""
+    with write() as conn:
         paths = [r["path"] for r in conn.execute("SELECT path FROM documents")]
         paths += [r["path"] for r in conn.execute("SELECT path FROM profile_files")]
-        conn.executescript(
-            "DELETE FROM profile_reviews; DELETE FROM profile_drafts; DELETE FROM profile_revisions; "
-            "DELETE FROM documents; DELETE FROM profile_files;"
-        )
+        for table in (
+            "profile_reviews",
+            "profile_drafts",
+            "profile_revisions",
+            "documents",
+            "profile_files",
+            "chat_messages",
+        ):  # one by one: executescript would commit first
+            conn.execute(f"DELETE FROM {table}")
     return paths

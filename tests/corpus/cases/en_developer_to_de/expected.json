@@ -1,0 +1,25 @@
+{
+  "warnings": [
+    ["headline_kept", ["Backend-Entwickler"]],
+    ["summary_trimmed", ["Backend-Entwickler"]],
+    ["bullet_restored", ["Händler-API", "p95-Latenz"]]
+  ],
+  "keywords": {
+    "Go": "listed",
+    "Python": "listed",
+    "Kubernetes": "listed",
+    "PostgreSQL": "listed",
+    "RabbitMQ": "listed",
+    "Microservices": "gap",
+    "REST-Schnittstellen": "gap",
+    "Backend-Entwicklung": "gap",
+    "Message Queues": "gap",
+    "Code-Reviews": "supported",
+    "Deutschkenntnisse": "gap"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

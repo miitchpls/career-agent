@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { api, type Job } from "@/lib/api"
+import { SELECTION_KEY } from "@/lib/applications"
 import { useT } from "@/lib/i18n"
 
 /** The postings the user hid ("not interested"): one list for the results and the sheet. */
@@ -36,7 +37,9 @@ export function useDismiss() {
   const drop = (url: string) => edit((urls) => urls.filter((u) => u !== url))
   // The server's list once nothing else is on its way (a refetch mid-way would undo a change).
   const settle = () => {
-    if (client.isMutating({ mutationKey: KEY }) <= 1) void client.invalidateQueries({ queryKey: KEY })
+    if (client.isMutating({ mutationKey: KEY }) > 1) return
+    void client.invalidateQueries({ queryKey: KEY })
+    void client.invalidateQueries({ queryKey: SELECTION_KEY }) // the chart counts the hidden ones
   }
 
   const hiding = useMutation({

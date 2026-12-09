@@ -56,7 +56,7 @@ Read the mode's file before acting.
 | Search the boards, see more results, rerun or save a search, hide a posting | [modes/search.md](modes/search.md) |
 | Open a posting from a link or pasted text, see how it meets a search, score it | [modes/posting.md](modes/posting.md) |
 | A CV for a posting, its PDF, the CV settings | [modes/cv.md](modes/cv.md) |
-| Track an application, change its status, add notes, see the pipeline | [modes/applications.md](modes/applications.md) |
+| Track an application, change its status, add notes, see the pipeline, export them to Excel or CSV | [modes/applications.md](modes/applications.md) |
 | Import a CV into the profile, edit it, review it with AI, set the score's dealbreakers | [modes/profile.md](modes/profile.md) |
 
 A pasted LinkedIn or Indeed link with nothing else: open it, show it, and offer the score and the CV

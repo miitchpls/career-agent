@@ -1,0 +1,79 @@
+{
+  "items": [
+    {
+      "url": "https://www.linkedin.com/jobs/view/4300000003",
+      "site": "linkedin",
+      "title": "Python Developer",
+      "company": "Northwind Labs",
+      "location": "Zurich, Switzerland",
+      "work_mode": "hybrid",
+      "job_type": ",fulltime,",
+      "date_posted": "2026-11-18",
+      "min_amount": 100000.0,
+      "max_amount": 120000.0,
+      "currency": "CHF",
+      "description": "Django and PostgreSQL.",
+      "first_seen": "2026-11-20T09:00:00+00:00",
+      "last_seen": "2026-11-20T09:00:00+00:00",
+      "places": null,
+      "by_hand": 0,
+      "opened_at": "2026-11-20T09:00:00+00:00",
+      "key": "linkedin:4300000003",
+      "opened": true,
+      "hits": [
+        {
+          "place": "zurigo|ch",
+          "label": "Zurigo",
+          "keyword": "python"
+        }
+      ],
+      "salary_converted": null,
+      "score": null,
+      "has_cv": false,
+      "unmet": []
+    },
+    {
+      "site": "linkedin",
+      "company": "Northwind Labs",
+      "location": "Zurich, Switzerland",
+      "work_mode": "hybrid",
+      "job_type": ",fulltime,",
+      "date_posted": "2026-11-18",
+      "min_amount": 100000.0,
+      "max_amount": 120000.0,
+      "currency": "CHF",
+      "description": null,
+      "url": "https://www.linkedin.com/jobs/view/4300000004",
+      "title": "Python Engineer",
+      "first_seen": null,
+      "salary_converted": null,
+      "score": null,
+      "has_cv": false,
+      "opened": false,
+      "hits": [
+        {
+          "place": "zurigo|ch",
+          "label": "Zurigo",
+          "keyword": "python"
+        }
+      ],
+      "unmet": []
+    }
+  ],
+  "loaded": 2,
+  "searches": 1,
+  "missing": 0,
+  "more": true,
+  "fetched_at": "2026-11-20T09:00:00+00:00",
+  "fx_date": "2026-11-11",
+  "boards": {
+    "linkedin": {
+      "left": 70,
+      "hold": null
+    },
+    "indeed": {
+      "left": 100,
+      "hold": null
+    }
+  }
+}

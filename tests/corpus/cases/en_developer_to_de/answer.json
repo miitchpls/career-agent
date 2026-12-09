@@ -1,0 +1,152 @@
+{
+  "keywords": [
+    "Go",
+    "Python",
+    "Kubernetes",
+    "PostgreSQL",
+    "RabbitMQ",
+    "Microservices",
+    "REST-Schnittstellen",
+    "Backend-Entwicklung",
+    "Message Queues",
+    "Code-Reviews",
+    "Deutschkenntnisse"
+  ],
+  "evidence": [],
+  "headline": "Backend-Entwickler · Go, Python, Kubernetes",
+  "summary": "Backend-Entwickler mit 7 Jahren Erfahrung in Go und Python für Fracht- und Zahlungsdienste. Legt Wert auf klare APIs, Tests, die echte Fehler finden, und eine ruhige Rufbereitschaft.",
+  "competencies": [
+    "Go",
+    "Python",
+    "Kubernetes",
+    "PostgreSQL",
+    "RabbitMQ",
+    "Code-Reviews"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Start-up für Zahlungsverkehr (Series B), 120 Mitarbeitende",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Entwurf des Abrechnungsdienstes in Go, der täglich 2M Kartentransaktionen abgleicht."
+        },
+        {
+          "index": 2,
+          "text": "Leitung der Migration von einem Monolithen zu 6 Services auf Kubernetes."
+        },
+        {
+          "index": 1,
+          "text": "Senkung der p95-Latenz der Händler-API von 900 ms auf 180 ms durch Verlagerung der Berichte auf Lesereplikate in PostgreSQL."
+        },
+        {
+          "index": 3,
+          "text": "Betreuung von 3 Nachwuchsentwicklern durch Code-Reviews und Pairing."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Entwicklung von REST APIs in Python und Django für die Sendungsverfolgung, genutzt von 400 Speditionen."
+        },
+        {
+          "index": 2,
+          "text": "Ablösung der nächtlichen Importe aus CSV durch eine Queue in RabbitMQ."
+        },
+        {
+          "index": 1,
+          "text": "Aufbau der Pipeline in Jenkins, die bei jedem Merge Request 1.800 Tests ausführt."
+        },
+        {
+          "index": 3,
+          "text": "Verfassen der Runbooks, mit denen der Support Ausfälle bei Speditionen behandelt."
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Pflege der Websites in PHP für 25 lokale Kunden."
+        },
+        {
+          "index": 1,
+          "text": "Erste automatisierte Tests für das Buchungsmodul geschrieben."
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "p2",
+      "description": "Eine kleine Warteschlange für Jobs auf PostgreSQL, in Go geschrieben."
+    },
+    {
+      "id": "p1",
+      "description": "Ein Linter für Dateien der doppelten Buchführung, in Python geschrieben."
+    }
+  ],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Sprachen",
+      "names": [
+        "Go",
+        "Python"
+      ]
+    },
+    {
+      "category": "Infrastruktur",
+      "names": [
+        "Kubernetes",
+        "Jenkins"
+      ]
+    },
+    {
+      "category": "Daten",
+      "names": [
+        "PostgreSQL",
+        "RabbitMQ"
+      ]
+    },
+    {
+      "category": "Frameworks",
+      "names": [
+        "Django"
+      ]
+    },
+    {
+      "category": "Arbeitsweise",
+      "names": [
+        "REST APIs",
+        "Code review"
+      ]
+    }
+  ],
+  "skill_labels": [
+    {
+      "name": "Code review",
+      "label": "Code-Review"
+    }
+  ],
+  "languages": [
+    {
+      "name": "English",
+      "label": "Englisch"
+    },
+    {
+      "name": "Spanish",
+      "label": "Spanisch"
+    }
+  ],
+  "changes": [
+    "Den Lebenslauf ins Deutsche übersetzt, Go und Kubernetes nach vorn."
+  ]
+}

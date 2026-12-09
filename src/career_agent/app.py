@@ -30,6 +30,7 @@ async def lifespan(_: FastAPI):
     db.fail_running_reviews()
     db.fail_running_scores()
     db.fail_running_cvs()
+    db.fail_running_chats()
     yield
     os.close(lock)
 

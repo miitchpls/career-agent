@@ -441,7 +441,7 @@ class Runner:
             result = boards.page(
                 pq.site, _board_args(pq, q.posted_within), order, td.start
             )
-        except Exception as e:  # noqa: BLE001 - one board failing must not end the run
+        except Exception as e:  # one board failing must not end the run
             log.warning("%s failed: %s", tag, e)
             step.status, step.error = "error", _friendly_error(str(e))
             return

@@ -1,0 +1,137 @@
+{
+  "keywords": [
+    "general ledger",
+    "month-end close",
+    "VAT returns",
+    "bank reconciliations",
+    "general accounting",
+    "external accountants",
+    "SAP",
+    "Excel",
+    "French"
+  ],
+  "evidence": [
+    {
+      "keyword": "month-end close",
+      "quote": "Clôtures mensuelles et annuelles pour 3 sociétés du groupe."
+    },
+    {
+      "keyword": "bank reconciliations",
+      "quote": "Rapprochements bancaires et lettrage des comptes fournisseurs sous SAP."
+    },
+    {
+      "keyword": "general accounting",
+      "quote": "Comptabilité générale"
+    },
+    {
+      "keyword": "VAT returns",
+      "quote": "Préparation des déclarations de TVA et de la liasse fiscale avec l'expert-comptable."
+    },
+    {
+      "keyword": "external accountants",
+      "quote": "Préparation des déclarations de TVA et de la liasse fiscale avec l'expert-comptable."
+    }
+  ],
+  "headline": "General Accountant · Month-end close, VAT, SAP",
+  "summary": "General accountant with 9 years of experience in an accounting firm and in industry. Prepares the monthly and annual closes, VAT returns and the corporate tax return, working with the external accountant.",
+  "competencies": [
+    "General accounting",
+    "Month-end close",
+    "Bank reconciliations",
+    "SAP",
+    "Excel"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Office furniture manufacturer, 220 employees",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Closed the monthly and annual accounts for 3 group companies."
+        },
+        {
+          "index": 3,
+          "text": "Cut the **month-end close** from 12 to 7 working days."
+        },
+        {
+          "index": 1,
+          "text": "Prepared VAT returns and the corporate tax return with the external accountant."
+        },
+        {
+          "index": 2,
+          "text": "Bank reconciliations and supplier account matching in SAP."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Kept the books of 45 clients, craftspeople and small businesses."
+        },
+        {
+          "index": 1,
+          "text": "Entered invoices, expense reports and payroll entries."
+        },
+        {
+          "index": 2,
+          "text": "Prepared monthly dashboards in Excel."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Accounting",
+      "names": [
+        "Comptabilité générale",
+        "Clôtures mensuelles",
+        "TVA",
+        "Rapprochements bancaires"
+      ]
+    },
+    {
+      "category": "Tools",
+      "names": [
+        "SAP",
+        "Excel"
+      ]
+    }
+  ],
+  "skill_labels": [
+    {
+      "name": "Comptabilité générale",
+      "label": "General accounting"
+    },
+    {
+      "name": "Clôtures mensuelles",
+      "label": "Month-end close"
+    },
+    {
+      "name": "Rapprochements bancaires",
+      "label": "Bank reconciliations"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "label": "French"
+    },
+    {
+      "name": "Anglais",
+      "label": "English"
+    },
+    {
+      "name": "Espagnol",
+      "label": "Spanish"
+    }
+  ],
+  "changes": [
+    "Translated into English; the month-end close comes first."
+  ]
+}

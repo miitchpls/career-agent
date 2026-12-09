@@ -1,0 +1,110 @@
+{
+  "keywords": [
+    "terapia intensiva",
+    "area critica",
+    "ventilazione meccanica",
+    "accessi venosi centrali",
+    "BLSD",
+    "monitoraggio emodinamico",
+    "cartella clinica elettronica",
+    "laurea in infermieristica",
+    "formazione continua"
+  ],
+  "evidence": [
+    {
+      "keyword": "cartella clinica elettronica",
+      "quote": "Registrazione dei parametri clinici nella cartella elettronica Medora."
+    }
+  ],
+  "headline": "Infermiera di area critica · terapia intensiva",
+  "summary": "Infermiera di area critica con 8 anni di esperienza in terapia intensiva e pronto soccorso. Esperta nella gestione della ventilazione meccanica e degli accessi venosi centrali, con certificazione BLSD. Abituata al triage e al lavoro in équipe multidisciplinare.",
+  "competencies": [
+    "Area critica",
+    "Ventilazione meccanica",
+    "Accessi venosi centrali",
+    "BLSD",
+    "Triage",
+    "Cartella clinica elettronica"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Ospedale pubblico da 600 posti letto",
+      "bullets": [
+        {
+          "index": 1,
+          "text": "Gestione della **ventilazione meccanica** e degli accessi venosi centrali secondo i protocolli del reparto."
+        },
+        {
+          "index": 0,
+          "text": "Assistenza a pazienti critici in terapia intensiva (reparto di 14 posti letto), con turni sulle 24 ore."
+        },
+        {
+          "index": 3,
+          "text": "Registrazione dei parametri clinici nella cartella clinica elettronica Medora."
+        },
+        {
+          "index": 2,
+          "text": "Formazione di 6 colleghi neoassunti durante il periodo di affiancamento."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Triage con codici colore per circa 40 accessi per turno."
+        },
+        {
+          "index": 2,
+          "text": "Preparazione e somministrazione della terapia farmacologica."
+        },
+        {
+          "index": 1,
+          "text": "Collaborazione con medici e operatori sociosanitari nella gestione delle urgenze."
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Assistenza a 30 ospiti anziani in una residenza sanitaria assistenziale."
+        },
+        {
+          "index": 1,
+          "text": "Prevenzione delle lesioni da pressione con piani di mobilizzazione."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Area critica",
+      "names": [
+        "Ventilazione meccanica",
+        "Accessi venosi centrali",
+        "Triage",
+        "BLSD"
+      ]
+    },
+    {
+      "category": "Strumenti",
+      "names": [
+        "Medora"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Ho messo prima la ventilazione meccanica: è un requisito centrale dell'annuncio.",
+    "Ho ripreso le parole 'terapia intensiva' e 'cartella clinica elettronica' dell'annuncio."
+  ]
+}

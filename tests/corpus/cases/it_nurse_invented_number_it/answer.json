@@ -1,0 +1,95 @@
+{
+  "keywords": [
+    "pronto soccorso",
+    "triage",
+    "gestione delle urgenze",
+    "operatori sociosanitari",
+    "terapia farmacologica",
+    "triage avanzato",
+    "turni"
+  ],
+  "evidence": [],
+  "headline": "Infermiera di pronto soccorso e area critica",
+  "summary": "Infermiera con 8 anni di esperienza tra pronto soccorso e terapia intensiva. Abituata al triage, alla gestione delle urgenze e al lavoro in équipe con medici e operatori sociosanitari.",
+  "competencies": [
+    "Triage",
+    "Gestione delle urgenze",
+    "Terapia farmacologica",
+    "Lavoro in équipe"
+  ],
+  "experiences": [
+    {
+      "id": "e1",
+      "context": "Ospedale pubblico da 600 posti letto",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Assistenza a pazienti critici in un reparto di 14 posti letto, con turni sulle 24 ore."
+        },
+        {
+          "index": 1,
+          "text": "Gestione della ventilazione meccanica e degli accessi venosi centrali secondo i protocolli del reparto."
+        },
+        {
+          "index": 2,
+          "text": "Formazione di 6 colleghi neoassunti durante il periodo di affiancamento."
+        },
+        {
+          "index": 3,
+          "text": "Registrazione dei parametri clinici nella cartella elettronica Medora."
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Triage con codici colore per circa 60 accessi per turno, in un pronto soccorso da 45.000 accessi annui."
+        },
+        {
+          "index": 1,
+          "text": "Gestione delle urgenze in collaborazione con medici e operatori sociosanitari."
+        },
+        {
+          "index": 2,
+          "text": "Preparazione e somministrazione della terapia farmacologica."
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "context": "",
+      "bullets": [
+        {
+          "index": 0,
+          "text": "Assistenza a 30 ospiti anziani in una residenza sanitaria assistenziale."
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "awards": [],
+  "skills": [
+    {
+      "category": "Urgenza",
+      "names": [
+        "Triage",
+        "BLSD",
+        "Gestione del dolore"
+      ]
+    },
+    {
+      "category": "Area critica",
+      "names": [
+        "Accessi venosi centrali"
+      ]
+    }
+  ],
+  "skill_labels": [],
+  "languages": [],
+  "changes": [
+    "Ho messo in evidenza il triage e la gestione delle urgenze."
+  ]
+}

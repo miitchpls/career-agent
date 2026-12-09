@@ -1,0 +1,6 @@
+{
+  "profile": "fr_accountant",
+  "language": "en",
+  "length": "focused",
+  "known": "The profile is read as French, so the English CV is checked as a translation: 'Accountant' and 'Month-end' pass, and the skill labels and the languages are translated. 'VAT' (the profile's 'TVA', an acronym translation the check doesn't know) still keeps the headline and undoes a summary sentence and a bullet (false positives)."
+}

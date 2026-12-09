@@ -1,0 +1,25 @@
+{
+  "warnings": [
+    ["summary_trimmed", ["healthcare"]]
+  ],
+  "keywords": {
+    "TypeScript": "listed",
+    "React": "listed",
+    "C#": "listed",
+    ".NET": "listed",
+    "REST APIs": "supported",
+    "PostgreSQL": "listed",
+    "end-to-end test": "supported",
+    "automated testing": "supported",
+    "Scrum": "listed",
+    "home care": "supported",
+    "healthcare": "gap",
+    "scheduling software": "supported",
+    "full-stack": "supported"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": []
+  }
+}

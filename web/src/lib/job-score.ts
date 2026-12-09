@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { api, type Job, type JobScore, type ScoreDecision, type ScorePrefs, type ScoreState } from "@/lib/api"
 import { intlTag, msgs } from "@/lib/i18n"
 import { hasProfile, useProfile } from "@/lib/profile"
+import { runEnded } from "@/lib/run-watch"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
 
 /** 4.2 → "4,2" in Italian, "4.2" in English: always one decimal, as career-ops writes it. */
@@ -28,19 +29,22 @@ export const shownScore = (state: ScoreState | undefined): JobScore | null =>
 const key = (url: string) => ["job-score", url]
 
 /** A posting's score; polled while one runs. When a run ends, the list refreshes its column. */
+export const scoreQuery = (client: QueryClient, url: string) => ({
+  queryKey: key(url),
+  queryFn: async () => {
+    const before = client.getQueryData<ScoreState>(key(url))
+    const now = await api.score.get(url)
+    if (before?.score?.status === "running" && now.score?.status !== "running") {
+      for (const key of ["jobs", "applications"]) void client.invalidateQueries({ queryKey: [key] })
+      if (now.score) runEnded({ kind: "score", subject: url, run: now.score.id, ok: now.score.status === "ready" })
+    }
+    return now
+  },
+  refetchInterval: (q: { state: { data?: ScoreState } }) => (q.state.data?.score?.status === "running" ? 1500 : false),
+})
+
 export function useScore(url: string) {
-  const client = useQueryClient()
-  return useQuery({
-    queryKey: key(url),
-    queryFn: async () => {
-      const before = client.getQueryData<ScoreState>(key(url))
-      const now = await api.score.get(url)
-      if (before?.score?.status === "running" && now.score?.status !== "running")
-        for (const key of ["jobs", "applications"]) void client.invalidateQueries({ queryKey: [key] })
-      return now
-    },
-    refetchInterval: (q) => (q.state.data?.score?.status === "running" ? 1500 : false),
-  })
+  return useQuery(scoreQuery(useQueryClient(), url))
 }
 
 function useScoreMutation(url: string, fn: () => Promise<ScoreState>) {

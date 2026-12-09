@@ -3,46 +3,50 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CircleDashedIcon,
+  ListMinusIcon,
   DownloadIcon,
   FilePenLineIcon,
   FileUserIcon,
   LoaderCircleIcon,
+  Maximize2Icon,
   RefreshCwIcon,
   Settings2Icon,
   ShieldCheckIcon,
   XIcon,
 } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { AnimatePresence, motion } from "motion/react"
 
 import { CvPage } from "@/components/cv/cv-page"
+import { CvPagesDialog } from "@/components/cv/cv-pages"
+import { TemplatePicker } from "@/components/cv/template-picker"
 import { LinkButton } from "@/components/link-button"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Progress } from "@/components/ui/progress"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { CV_TEMPLATES, type CvPrefs, type CvTemplate, type Job, type TailoredCv as Cv, type TailoredCvResult } from "@/lib/api"
+import { type CvPdfRequest, type CvPrefs, type Job, type TailoredCv as Cv, type TailoredCvResult } from "@/lib/api"
 import { useCvPreview } from "@/lib/cv-preview"
-import { type ResolvedCv } from "@/lib/cv-prefs"
+import type { ResolvedCv } from "@/lib/cv-prefs"
 import { CvSettings } from "@/components/cv/cv-settings"
 import { intlTag, languageName, useT } from "@/lib/i18n"
 import { shownScore, useScore } from "@/lib/job-score"
 import { openPreferences } from "@/lib/preferences"
 import { hasProfile, useProfile } from "@/lib/profile"
 import {
+  cvPagesQuery,
   overrideCount,
   shownCv,
   useCancelCv,
   useCvLook,
+  useCvPages,
   useCvSettings,
   useDownloadCv,
-  useSaveCvSettings,
   useStartCv,
   useTailoredCv,
 } from "@/lib/tailored-cv"
-import { useCvPrefs } from "@/lib/cv-prefs"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
 import { cn } from "@/lib/utils"
 
@@ -61,7 +65,7 @@ export function TailoredCv({ job, onOpenProfile }: { job: Job; onOpenProfile: ()
   const latest = state.data?.cv ?? null
   const shown = shownCv(state.data)
   const running = latest?.status === "running"
-  const generate = () => start.mutate(look.language)
+  const generate = () => start.mutate(prefs.language)
 
   if (!hasProfile(profile)) return <NoProfile onOpenProfile={onOpenProfile} />
   if (state.isPending)
@@ -260,11 +264,16 @@ function Running({
   )
 }
 
-const KIND = {
-  listed: { icon: CheckIcon, cls: "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" },
-  supported: { icon: CircleDashedIcon, cls: "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300" },
-  gap: { icon: XIcon, cls: "border-dashed text-muted-foreground" },
+// The colour says whether the CV holds the keyword: green, or yellow when only the profile's
+// text backs it; grey when the CV lacks it, whatever the profile has.
+const CHIP = {
+  inCv: { icon: CheckIcon, cls: "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300" },
+  fromText: { icon: CircleDashedIcon, cls: "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300" },
+  missing: { icon: XIcon, cls: "border-dashed text-muted-foreground" },
 } as const
+
+const chipOf = (k: { kind: "listed" | "supported" | "gap"; inCv: boolean }) =>
+  !k.inCv ? CHIP.missing : k.kind === "supported" ? CHIP.fromText : CHIP.inCv
 
 function Result({
   cv,
@@ -289,10 +298,19 @@ function Result({
   const t = all.cv
   const download = useDownloadCv()
   const [marks, setMarks] = useState(true)
+  // What the download prints: the large preview shows the same PDF.
+  const pdfBody: CvPdfRequest = { url: job.url, template: look.style, format: look.format, photo: look.photo, footer: look.footer }
+  // How many pages the PDF has: the count alone is small and quick, so it's asked at once.
+  const counted = useCvPages(cv.id, { ...pdfBody, images: false }, prefs.photoStyle)
+  const pageCount = counted.isSuccess && !counted.isPlaceholderData ? counted.data.count : undefined
   const when = new Date(cv.created_at).toLocaleString(intlTag(), { dateStyle: "medium", timeStyle: "short" })
-  const gaps = r.keywords.filter((k) => k.kind === "gap")
+  const gaps = r.keywords.filter((k) => k.kind === "gap" && !k.inCv)
   const inCv = r.keywords.filter((k) => k.inCv).length
   const otherLanguage = look.language !== cv.language
+  // Written in another language than the posting's: its keywords are in the posting's.
+  // Null unless the server is sure of the posting's language: no note then, rather than a wrong one.
+  const posting = useTailoredCv(job.url).data?.postingLanguage
+  const jobLanguage = posting?.sure ? posting.language : null
 
   return (
     <div>
@@ -323,9 +341,7 @@ function Result({
         <Button
           size="sm"
           disabled={download.isPending}
-          onClick={() =>
-            download.mutate({ url: job.url, template: look.style, format: look.format, photo: look.photo, footer: look.footer })
-          }
+          onClick={() => download.mutate(pdfBody)}
         >
           {download.isPending ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
           {t.download}
@@ -342,23 +358,26 @@ function Result({
           )}
           <div className="flex flex-wrap gap-1.5">
             {r.keywords.map((k) => {
-              const kind = KIND[k.kind]
+              const chip = chipOf(k)
               return (
                 <Tooltip key={k.term}>
                   <TooltipTrigger asChild>
                     <span
                       className={cn(
                         "inline-flex h-6 cursor-default items-center gap-1 rounded-full border px-2 text-xs",
-                        kind.cls,
-                        !k.inCv && k.kind !== "gap" && "opacity-60",
+                        chip.cls,
                       )}
                     >
-                      <kind.icon className="size-3" />
+                      <chip.icon className="size-3" />
                       {k.term}
                     </span>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-64">
-                    {t.kinds[k.kind]} · {k.inCv ? t.inCv : t.notInCv}
+                    {k.evidence
+                      ? `${t.evidence} “${k.evidence}” · ${k.inCv ? t.inCv : t.notInCv}`
+                      : k.inCv && k.kind === "gap"
+                        ? t.byWording
+                        : `${t.kinds[k.kind]} · ${k.inCv ? t.inCv : t.notInCv}`}
                   </TooltipContent>
                 </Tooltip>
               )
@@ -374,6 +393,11 @@ function Result({
                 {t.openProfile}
               </Button>
             </div>
+          )}
+          {jobLanguage && jobLanguage !== cv.language && (
+            <p className="mt-3 text-xs text-pretty text-muted-foreground">
+              {t.languageNote(languageName(jobLanguage), languageName(cv.language))}
+            </p>
           )}
         </Section>
       )}
@@ -393,8 +417,11 @@ function Result({
 
       <Checks warnings={r.warnings} />
 
+      <Omitted omitted={r.omitted} />
+
       <Section
         title={t.preview}
+        hint={pageCount !== undefined ? t.pages(pageCount) : undefined}
         action={
           <div className="flex items-center gap-3">
             {r.marked.length > 0 && (
@@ -408,7 +435,9 @@ function Result({
         }
       >
         <div className="rounded-lg border bg-muted/40 p-4 sm:p-6">
-          <TailoredPage result={r} look={look} photoStyle={prefs.photoStyle} marks={marks} />
+          <FullPreview cv={cv} body={pdfBody} photoStyle={prefs.photoStyle} count={pageCount}>
+            <TailoredPage result={r} look={look} photoStyle={prefs.photoStyle} marks={marks} />
+          </FullPreview>
         </div>
       </Section>
     </div>
@@ -429,8 +458,12 @@ function Section({
   return (
     <section className="border-t px-6 py-5">
       <div className="mb-3 flex min-h-6 items-center justify-between gap-3">
-        <h4 className="text-[13px] font-semibold">{title}</h4>
-        {hint && <span className="text-xs text-muted-foreground tabular-nums">{hint}</span>}
+        {/* With an action on the right, the hint goes next to the title. */}
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h4 className="text-[13px] font-semibold">{title}</h4>
+          {hint && action && <span className="text-xs text-muted-foreground tabular-nums">{hint}</span>}
+        </div>
+        {hint && !action && <span className="text-xs text-muted-foreground tabular-nums">{hint}</span>}
         {action}
       </div>
       {children}
@@ -482,28 +515,117 @@ function Checks({ warnings }: { warnings: TailoredCvResult["warnings"] }) {
   )
 }
 
-/** The template the CV is shown and downloaded in, for this posting only. */
-function TemplatePicker({ url, value }: { url: string; value: CvTemplate }) {
+/** What the profile holds and this CV doesn't print, folded: the length's doing, and how to
+ * get it back. */
+function Omitted({ omitted }: { omitted: TailoredCvResult["omitted"] }) {
   const all = useT()
-  const defaults = useCvPrefs()
-  const overrides = useCvSettings(url)
-  const save = useSaveCvSettings(url)
+  const t = all.cv.omitted
+  const names = all.profileView.sections
+  const [open, setOpen] = useState(false)
+  const n = omitted ? omitted.bullets.length + omitted.projects.length + omitted.skills.length : 0
+  if (!omitted || !n) return null
+  // The bullets under their role, in the profile's order of roles.
+  const roles = new Map<string, string[]>()
+  for (const b of omitted.bullets) {
+    const key = [b.role, b.company].filter(Boolean).join(" · ")
+    roles.set(key, [...(roles.get(key) ?? []), b.text])
+  }
   return (
-    <Select
-      value={value}
-      onValueChange={(style) => save.mutate({ ...overrides, style: style === defaults.style ? null : (style as CvTemplate) })}
-    >
-      <SelectTrigger size="sm" className="h-7 w-32 text-xs" aria-label={all.profileView.style}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent align="end">
-        {CV_TEMPLATES.map((id) => (
-          <SelectItem key={id} value={id} className="text-xs">
-            {all.cv.templates[id].name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Collapsible open={open} onOpenChange={setOpen} asChild>
+      <section className="border-t px-6 py-4">
+        <CollapsibleTrigger className="group flex w-full items-center gap-2 text-left">
+          <ListMinusIcon className="size-4 text-muted-foreground" />
+          <span className="text-[13px] font-semibold">{t.title}</span>
+          <span className="text-xs text-muted-foreground tabular-nums">{n}</span>
+          <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <p className="mt-2 text-xs text-pretty text-muted-foreground">{t.hint}</p>
+          <div className="mt-3 space-y-4">
+            {[...roles].map(([role, bullets]) => (
+              <div key={role} className="space-y-1.5">
+                <p className="text-xs font-medium">{role}</p>
+                <ul className="space-y-1.5">
+                  {bullets.map((b, i) => (
+                    // By position: the list never changes, and two bullets can read the same.
+                    <li key={i} className="flex gap-2 text-sm text-pretty text-muted-foreground">
+                      <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
+                      {plain(b)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {omitted.projects.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium">{names.projects}</p>
+                <p className="text-sm text-pretty text-muted-foreground">{omitted.projects.join(" · ")}</p>
+              </div>
+            )}
+            {omitted.skills.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium">{names.skills}</p>
+                <p className="text-sm text-pretty text-muted-foreground">{omitted.skills.join(" · ")}</p>
+              </div>
+            )}
+          </div>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
+  )
+}
+
+/** A bullet's text without its **emphasis** marks. */
+const plain = (text: string) => text.replaceAll("**", "")
+
+/**
+ * The tab's preview as the way into every page of the PDF: the first page here is instant and
+ * highlights the changes; the dialog shows the pages the server prints. Their images are asked
+ * when the dialog opens, or a moment before (on hover or focus).
+ */
+function FullPreview({
+  cv,
+  body,
+  photoStyle,
+  count,
+  children,
+}: {
+  cv: Cv
+  body: CvPdfRequest
+  photoStyle: CvPrefs["photoStyle"]
+  count: number | undefined
+  children: React.ReactNode
+}) {
+  const t = useT().cv
+  const client = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const prefetch = () => void client.prefetchQuery(cvPagesQuery(cv.id, body, photoStyle))
+  return (
+    <CvPagesDialog
+      open={open}
+      onOpenChange={setOpen}
+      cvId={cv.id}
+      body={body}
+      photoStyle={photoStyle}
+      count={count}
+      trigger={
+        <button
+          type="button"
+          aria-label={t.full.open}
+          onPointerEnter={prefetch}
+          onFocus={prefetch}
+          className="group/page relative mx-auto block w-full max-w-xl cursor-zoom-in rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {children}
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-sm bg-black/0 opacity-0 transition group-hover/page:bg-black/5 group-hover/page:opacity-100 group-focus-visible/page:bg-black/5 group-focus-visible/page:opacity-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm ring-1 ring-foreground/10">
+              <Maximize2Icon className="size-3.5" />
+              {t.full.open}
+            </span>
+          </span>
+        </button>
+      }
+    />
   )
 }
 
@@ -551,7 +673,7 @@ function TailoredPage({
     <CvPage
       html={preview.data?.pages[look.style]}
       format={look.format}
-      className="mx-auto max-w-xl rounded-sm shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_-8px_rgba(0,0,0,.18)]"
+      className="rounded-sm shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_-8px_rgba(0,0,0,.18)]"
     />
   )
 }

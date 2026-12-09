@@ -134,6 +134,12 @@ class Pool:
         if slot:
             slot.cancel(on_cancel)
 
+    def cancel_all(self, on_cancel: Callable[[int], None]) -> None:
+        with self._lock:
+            slots = list(self._slots.values())
+        for slot in slots:
+            slot.cancel(on_cancel)
+
     def done(self, key: str, slot: Slot, run_id: int) -> None:
         slot.done(run_id)
         with self._lock:
@@ -188,6 +194,13 @@ class PostingRuns:
             lambda run_id: self._update(
                 run_id, when_status="running", status="cancelled"
             ),
+        )
+
+    def cancel_all(self) -> None:
+        self._pool.cancel_all(
+            lambda run_id: self._update(
+                run_id, when_status="running", status="cancelled"
+            )
         )
 
     def _run(self, url, slot: Slot, run_id: int, provider, call, check) -> None:

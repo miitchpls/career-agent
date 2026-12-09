@@ -32,13 +32,15 @@ def jobs_feed(req: FeedRequest):
 class OpenLinkRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
     currency: str = Field("CHF", pattern=r"^[A-Z]{3}$")  # as Query.salary_currency
+    # Read to add an application or for one's sheet: not opened before applying.
+    for_application: bool = False
 
 
 @router.post("/api/jobs/open")
 def jobs_open(body: OpenLinkRequest):
     """One posting from a pasted link: from the database when saved, else read from the board."""
     try:
-        job, known = job_link.open_link(body.url, body.currency)
+        job, known = job_link.open_link(body.url, body.currency, body.for_application)
     except job_link.LinkError as e:
         raise HTTPException(e.status, str(e)) from e
     return {"job": job, "known": known}
@@ -73,6 +75,8 @@ def jobs_paste(body: PasteJobRequest):
         )
     except job_link.LinkError as e:
         raise HTTPException(e.status, str(e)) from e
+    # Pasted on the postings' page: opened.
+    job = {**job, "opened_at": db.mark_opened(job["url"])}
     return {"job": job, "known": known}
 
 
@@ -97,7 +101,9 @@ def dismissed_list():
 @router.post("/api/dismissed")
 def dismissed_add(body: DismissRequest):
     """Hide a posting from the results ("not interested"). Nothing is asked of the board."""
-    db.dismiss(body.url, _cut(body.site, 20), _cut(body.title, 300), _cut(body.company, 300))
+    db.dismiss(
+        body.url, _cut(body.site, 20), _cut(body.title, 300), _cut(body.company, 300)
+    )
     return {"ok": True}
 
 
