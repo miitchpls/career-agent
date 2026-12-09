@@ -320,8 +320,8 @@ def _opened_by_key() -> dict[str, dict]:
     """The postings opened in the app, by posting key (the first opened, for two with one)."""
     out: dict[str, dict] = {}
     for p in db.opened_postings():
-        if key := posting_key(p["url"]):
-            out.setdefault(key, p)
+        if p["key"]:
+            out.setdefault(p["key"], p)
     return out
 
 

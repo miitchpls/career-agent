@@ -211,9 +211,24 @@ def _v16_chat_by_posting(conn: sqlite3.Connection) -> None:
             )
 
 
+def _v17_jobs_key(conn: sqlite3.Connection) -> None:
+    """A saved posting gets its posting key (`links.posting_key` of its url, as an
+    application's), so it's found by it rather than by matching its url. Not unique: one
+    posting saved under two addresses stays two rows, none removed or merged."""
+    from .links import posting_key
+
+    conn.execute("ALTER TABLE jobs ADD COLUMN key TEXT")
+    urls = [r[0] for r in conn.execute("SELECT url FROM jobs")]
+    conn.executemany(
+        "UPDATE jobs SET key = ? WHERE url = ?", [(posting_key(u), u) for u in urls]
+    )
+    conn.execute("CREATE INDEX jobs_key ON jobs(key, first_seen)")
+
+
 MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     15: _v15_opened_at,
     16: _v16_chat_by_posting,
+    17: _v17_jobs_key,
 }
 
 

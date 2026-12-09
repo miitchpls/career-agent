@@ -396,3 +396,65 @@ def test_v16_a_conversation_is_keyed_by_its_posting(tmp_db):
     for s in (chat.resolve(url=INDEED), chat.resolve(application=3)):
         assert s.key == "posting:indeed:0123456789abcdef"
         assert [m["id"] for m in db.chat_messages(s.key)] == [7, 8, 9, 10]
+
+
+# --- v17: a saved posting's key -------------------------------------------------------------
+
+
+def test_v17_each_saved_posting_gets_its_key_and_none_is_merged(tmp_db):
+    load(next(f for f in FIXTURES if version_of(f) == 16), tmp_db)
+    conn = sqlite3.connect(tmp_db)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 16
+    cols = "url, site, title, work_mode, first_seen, last_seen"
+    with conn:
+        # The fixture's Indeed posting again, under another country's domain and saved
+        # earlier; and a saved address that isn't a board's posting.
+        conn.execute(
+            f"INSERT INTO jobs ({cols}) VALUES (?, 'indeed', 'SRE', 'remote', ?, ?)",
+            (
+                "https://de.indeed.com/viewjob?jk=0123456789abcdef",
+                "2026-10-30T08:00:00+00:00",
+                "2026-10-30T08:00:00+00:00",
+            ),
+        )
+        conn.execute(
+            f"INSERT INTO jobs ({cols}) VALUES (?, 'linkedin', 'Dev', 'unknown', 't', 't')",
+            ("https://www.linkedin.com/jobs/search/?currentJobId=",),
+        )
+    before = rows(tmp_db)["jobs"]
+    conn.close()
+    db.init()
+    conn = sqlite3.connect(tmp_db)
+    keys = dict(conn.execute("SELECT url, key FROM jobs"))
+    conn.close()
+    assert keys == {
+        f"{LINKEDIN}4100000001": "linkedin:4100000001",
+        f"{LINKEDIN}4100000002": "linkedin:4100000002",
+        INDEED: "indeed:0123456789abcdef",
+        "https://de.indeed.com/viewjob?jk=0123456789abcdef": "indeed:0123456789abcdef",
+        f"{LINKEDIN}4100000004": "linkedin:4100000004",
+        f"{LINKEDIN}4100000005": "linkedin:4100000005",
+        # Not a posting's address: the same fallback an application's key takes.
+        "https://www.linkedin.com/jobs/search/?currentJobId=": "linkedin.com/jobs/search",
+    }
+    after = rows(tmp_db)["jobs"]
+    assert [r[:-1] for r in after] == before  # every row as it was, with its key
+    # Found by its key, the first saved of the two; a LinkedIn one too.
+    assert db.find_job("indeed", "0123456789abcdef", "CHF")["url"] == (
+        "https://de.indeed.com/viewjob?jk=0123456789abcdef"
+    )
+    assert db.find_job("linkedin", "4100000004", "CHF")["title"] == "Data Engineer"
+    assert db.find_job("linkedin", "4199999999", "CHF") is None
+
+
+def test_a_posting_saved_from_now_on_has_its_key(tmp_db):
+    db.init()
+    db.save_job(
+        {
+            "url": "https://it.indeed.com/viewjob?jk=00000000000000aa",
+            "site": "indeed",
+            "title": "Backend",
+            "work_mode": "remote",
+        }
+    )
+    assert db.find_job("indeed", "00000000000000aa", "EUR")["title"] == "Backend"

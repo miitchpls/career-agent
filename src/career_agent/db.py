@@ -16,13 +16,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import datalock, fx
+from .links import posting_key
 from .query import Query
 
 log = logging.getLogger(__name__)
 
 DB_PATH = datalock.data_root() / "jobs.db"
 # A new version: its step in migrations.MIGRATIONS, and SCHEMA to match.
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 BUSY_SECONDS = 10.0  # how long a connection waits for another one's write
 
 # The schema of a new database. An existing one gets there through migrations.py.
@@ -45,8 +46,10 @@ CREATE TABLE IF NOT EXISTS jobs (
     last_seen   TEXT NOT NULL,
     places      TEXT,               -- ",geo:1,*,": where the searches that found it looked
     by_hand     INTEGER NOT NULL DEFAULT 0,  -- v14, unused since v15 (opened_at): never read or written
-    opened_at   TEXT                -- v15: when the user first opened it in the app; NULL: never (saved for an application)
+    opened_at   TEXT,               -- v15: when the user first opened it in the app; NULL: never (saved for an application)
+    key         TEXT                -- v17: links.posting_key(url); not unique, two addresses of one posting stay two rows
 );
+CREATE INDEX IF NOT EXISTS jobs_key ON jobs(key, first_seen);
 CREATE TABLE IF NOT EXISTS board_requests (
     site     TEXT NOT NULL,
     made_at  TEXT NOT NULL,         -- UTC ISO, when the search ended
@@ -300,7 +303,7 @@ def opened_postings() -> list[dict]:
     decision. One only saved for an application isn't among them."""
     with connect() as conn:
         rows = conn.execute(
-            "SELECT j.url, j.site, j.title, j.company, j.location, j.opened_at AS opened, "
+            "SELECT j.url, j.key, j.site, j.title, j.company, j.location, j.opened_at AS opened, "
             "(SELECT min(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
             "AS scored, "
             "(SELECT max(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
@@ -338,9 +341,10 @@ def save_job(job: dict, places: list[str] = ()) -> bool:
             )
             return False
         conn.execute(
-            f"INSERT INTO jobs ({', '.join(JOB_COLUMNS)}, first_seen, last_seen, places) "
-            f"VALUES ({', '.join('?' * (len(JOB_COLUMNS) + 3))})",
-            [job.get(c) for c in JOB_COLUMNS] + [now, now, _places_text(set(places))],
+            f"INSERT INTO jobs ({', '.join(JOB_COLUMNS)}, first_seen, last_seen, places, key) "
+            f"VALUES ({', '.join('?' * (len(JOB_COLUMNS) + 4))})",
+            [job.get(c) for c in JOB_COLUMNS]
+            + [now, now, _places_text(set(places)), posting_key(job["url"])],
         )
     return True
 
@@ -427,16 +431,13 @@ def _items(conn, rows, currency: str, rates: dict[str, float]) -> list[dict]:
 
 
 def find_job(site: str, key: str, currency: str) -> dict | None:
-    """A saved posting by its board id, as a jobs-list item: LinkedIn stores
-    linkedin.com/jobs/view/<id>, Indeed its country domain's /viewjob?jk=<id>."""
-    if site == "linkedin":
-        sql, arg = "url = ?", f"https://www.linkedin.com/jobs/view/{key}"
-    else:
-        sql, arg = "url LIKE ?", f"%/viewjob?jk={key}"  # key is hex: no LIKE wildcards
+    """A saved posting by its board and id (links.Link), as a jobs-list item: the first
+    saved, should one posting be saved under two addresses (two Indeed country domains)."""
     _, rates = fx.rates()
     with connect() as conn:
         rows = conn.execute(
-            f"SELECT * FROM jobs WHERE site = ? AND {sql} LIMIT 1", (site, arg)
+            "SELECT * FROM jobs WHERE key = ? ORDER BY first_seen, url LIMIT 1",
+            (f"{site}:{key}",),
         ).fetchall()
         items = _items(conn, rows, currency, rates)
     return items[0] if items else None

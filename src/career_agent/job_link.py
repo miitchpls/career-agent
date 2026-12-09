@@ -81,7 +81,7 @@ def open_link(
 def _saved(link: Link, currency: str) -> dict:
     """The posting just saved."""
     job = db.find_job(link.site, link.key, currency)
-    if job is None:  # saved under an address its board id doesn't find
+    if job is None:  # the board gave an address whose key isn't this link's
         raise LinkError(t("link_unreadable"), 404)
     return job
 
