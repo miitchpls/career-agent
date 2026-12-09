@@ -462,6 +462,16 @@ def get_job(url: str) -> dict | None:
     return dict(row) if row else None
 
 
+def get_job_by_key(key: str) -> dict | None:
+    """A saved posting's row by its posting key (links.posting_key): the first saved, should
+    one posting be saved under two addresses."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM jobs WHERE key = ? ORDER BY first_seen, url LIMIT 1", (key,)
+        ).fetchone()
+    return dict(row) if row else None
+
+
 def fill_job(url: str, **fields) -> None:
     """Fill a saved posting's text fields (a pasted description, for one the board left empty)."""
     assert fields and set(fields) <= {"description", "company", "location", "work_mode"}

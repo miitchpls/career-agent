@@ -351,3 +351,31 @@ def test_removing_an_application_keeps_the_conversation_of_a_saved_posting(
     _settled(application=a["id"])
     client.delete(f"/api/applications/{a['id']}")
     assert len(client.get("/api/chat", params={"url": URL}).json()["messages"]) == 2
+
+
+def test_a_posting_saved_under_another_address_is_the_same_conversation(monkeypatch):
+    """Added from one Indeed country's link, saved from another's search: one posting."""
+    _engine(monkeypatch)
+    jk = "0123456789abcdef"
+    a = client.post(
+        "/api/applications",
+        json={"url": f"https://de.indeed.com/viewjob?jk={jk}", "title": "Dev"},
+    ).json()["application"]
+    saved = f"https://ch.indeed.com/viewjob?jk={jk}"
+    db.save_job(
+        {
+            "url": saved,
+            "site": "indeed",
+            "title": "Dev",
+            "work_mode": "onsite",
+            "description": "Go.",
+        }
+    )
+    client.post("/api/chat", json={"url": saved, "text": "Q?"})
+    _settled(url=saved)
+    # The application's sheet shows it, and reads the saved posting.
+    mine = client.get("/api/chat", params={"application": a["id"]}).json()
+    assert len(mine["messages"]) == 2
+    # Removing the application keeps the saved posting's conversation.
+    assert client.delete(f"/api/applications/{a['id']}").status_code == 200
+    assert len(client.get("/api/chat", params={"url": saved}).json()["messages"]) == 2
