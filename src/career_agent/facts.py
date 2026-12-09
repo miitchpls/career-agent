@@ -143,6 +143,19 @@ class Corpus:
         )
 
 
+def prose(p: Profile) -> list[str]:
+    """The profile's sentences: what tells the language it's written in."""
+    out = [p.headline, p.summary]
+    for e in p.experiences:
+        out += [e.role, e.context, *e.bullets]
+    for d in p.education:
+        out += [d.degree, d.field, d.description, d.activities]
+    out += [x.description for x in p.projects]
+    for a in p.awards:
+        out += [a.title, a.description]
+    return [t for t in out if t]
+
+
 class Known:
     """The profile's words and numbers."""
 
@@ -153,7 +166,19 @@ class Known:
         self.words = norm(text)
         self.numbers = {n.replace(",", ".") for n in NUMBER.findall(text)}
         self.german = is_german(text)
-        self.language = lang.detect(text)[0]
+        # Its language, from its sentences: addresses ("...com") and tool names would vote.
+        self.prose = "\n".join(prose(p))
+        self.language = lang.detect(self.prose)[0]
+
+    def translated_to(self, language: str) -> bool:
+        """Surely written in another language than `language`: read as another one, and
+        `language` doesn't show in it either. When unsure, it isn't a translation, and the
+        stricter check applies: a true rewording may be undone, an invented fact never kept."""
+        return (
+            self.language is not None
+            and self.language != language
+            and not lang.shows(self.prose, language)
+        )
 
     def new_facts(
         self,

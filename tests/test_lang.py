@@ -135,3 +135,49 @@ def test_the_cv_state_says_the_postings_language():
     assert state["postingLanguage"] == {"language": "nl", "sure": True}
     unknown = client.get("/api/jobs/cv", params={"url": url + "1"}).json()
     assert unknown["postingLanguage"] == {"language": None, "sure": False}
+
+
+def test_a_language_shows_beyond_a_stray_word():
+    assert lang.shows(
+        "Lavoro in team con la piattaforma della banca e delle assicurazioni", "it"
+    )
+    assert not lang.shows("You will join the team", "it")
+    assert lang.shows("Wir suchen eine Person mit Erfahrung", "de")
+    assert lang.shows(EVERY["ja"], "ja") and lang.shows(EVERY["ru"], "ru")
+    assert not lang.shows(EVERY["en"], "ja")
+    assert not lang.shows(None, "en")
+
+
+def test_a_profile_is_a_translation_only_when_surely_in_another_language():
+    italian = Profile.model_validate(
+        {
+            "name": "Ada Neri",
+            # Read as English ("team" five times), yet plainly Italian too.
+            "summary": "Sviluppatrice backend con esperienza nel team della banca, in un team piccolo.",
+            "experiences": [
+                {
+                    "id": "x1",
+                    "bullets": [
+                        "Guida del team delle API.",
+                        "Mentoring del team.",
+                        "Team building.",
+                    ],
+                }
+            ],
+        }
+    )
+    known = Known(italian)
+    assert known.language == "en"
+    assert not known.translated_to("it")  # a CV in Italian: the strict check
+    assert not known.translated_to("en")
+    # Addresses don't vote: an English profile with ".com" links stays English.
+    english = Profile.model_validate(
+        {
+            "name": "Sam Hale",
+            "email": "sam@example.com",
+            "links": [{"id": "k1", "url": "https://github.com/samhale"}],
+            "summary": "Engineer for the payments team and the data platform.",
+        }
+    )
+    assert Known(english).language == "en"
+    assert Known(english).translated_to("de")

@@ -154,13 +154,15 @@ def identity_answer(p: Profile, bullets=None) -> dict:
 
 def inject(text: str, word: str) -> str:
     """`word` in the middle of `text`: at the space nearest the middle, or, in a script
-    without spaces (Japanese), between two characters, as such text writes a Latin word."""
+    without spaces (Japanese), between two characters with a space on each side, as such
+    text writes a Latin word ("Python の経験"): glued to the characters it would be a
+    product-shaped token, caught in any mode, and the test would prove nothing."""
     spaces = [i for i, c in enumerate(text) if c == " "]
     if spaces:
         at = min(spaces, key=lambda i: abs(i - len(text) // 2))
         return f"{text[:at]} {word}{text[at:]}"
     at = len(text) // 2
-    return f"{text[:at]}{word}{text[at:]}"
+    return f"{text[:at]} {word} {text[at:]}"
 
 
 # --- The corpus itself ---------------------------------------------------------------------------
@@ -193,9 +195,10 @@ def test_a_profile_has_the_shape_of_one(pid):
 
 
 @pytest.mark.parametrize("pid", PROFILES)
-def test_a_profiles_language_is_read(pid):
-    """Whether a CV is a translation, for the fact check, rests on it."""
-    assert Known(profile(pid)).language == language(pid)
+def test_a_cv_in_the_profiles_own_language_is_never_checked_as_a_translation(pid):
+    """The translated mode lets a plain capitalised word through: a profile read as another
+    language ("team" in Italian, "...com" in English) must not get it in its own."""
+    assert not Known(profile(pid)).translated_to(language(pid))
 
 
 # --- Snapshots -----------------------------------------------------------------------------------
@@ -246,11 +249,13 @@ LEAKS = {
     for pid, lang, reason in [
         ("it_nurse", "en", _TRANSLATED),
         ("en_developer", "de", f"{_TRANSLATED}; {_GERMAN}"),
+        ("en_data", "de", f"{_TRANSLATED}; {_GERMAN}"),
         ("en_nurse", "de", f"{_TRANSLATED}; {_GERMAN}"),
         ("de_mechanic", "de", _GERMAN),
         ("de_mechanic", "en", _TRANSLATED),
         ("es_sales", "en", _TRANSLATED),
         ("fr_accountant", "en", _TRANSLATED),
+        ("ja_logistics", "en", _TRANSLATED),
         ("pt_logistics", "en", _TRANSLATED),
         ("nl_developer", "en", _TRANSLATED),
     ]

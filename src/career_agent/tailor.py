@@ -568,7 +568,7 @@ class _Checker:
         self.german = language == "de"
         # Written in another language than the profile: a capitalised word may be a
         # translation, so only product-shaped names and the posting's own names count.
-        self.translated = known.language is not None and known.language != language
+        self.translated = known.translated_to(language)
         self.posting_names = _posting_names(job, self.german)
         self.gaps = gaps
         self.warnings: list[Check] = []

@@ -359,8 +359,9 @@ returns structured content and the server builds and checks the CV:
   role's line about the company that the AI reworded or translated is highlighted like a rewritten bullet. When
   the CV's language isn't the posting's, the CV tab says so: the keywords are the posting's own words. It says
   it only when the posting's language is plain from its text (its script, or enough of its common words). The
-  profile's language is read by the same rule: a CV in another language than the profile's is a translation, and
-  the fact check then lets a translated place or title through, as below.
+  profile's language is read by the same rule, from its sentences: a CV is a translation, and the fact check then
+  lets a translated place or title through, only when the profile is surely in another language (the CV's
+  language doesn't show in it either). When unsure, the stricter check applies.
 - It reads the posting's fit score when one was finished for this profile (career-ops tailors from its evaluation
   report), and the CV guidance.
 - A rewritten text that brings in a number or a name the profile doesn't hold goes back to the profile's wording

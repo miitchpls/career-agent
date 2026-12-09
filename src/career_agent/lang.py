@@ -95,6 +95,26 @@ def detect(text: str | None) -> tuple[CvLanguage | None, bool]:
     return best, hits >= SURE_HITS and hits / len(words) >= SURE_SHARE
 
 
+_SCRIPTS: dict[CvLanguage, tuple[tuple[int, int], ...]] = {
+    "ko": _HANGUL,
+    "ja": _KANA,
+    "zh": _HAN,
+    "ru": _CYRILLIC,
+}
+
+
+def shows(text: str | None, language: CvLanguage) -> bool:
+    """Whether `language` shows in `text` beyond a stray word: a tenth of its letters in the
+    language's script, or SURE_HITS of its common words. A text read as another language
+    may still be in this one ("team" in an Italian CV, an English one in few words)."""
+    text = text or ""
+    if language in _SCRIPTS:
+        letters = [c for c in text if _is_letter(c)]
+        return _share(letters, _SCRIPTS[language]) >= 0.1
+    common = COMMON_WORDS[language]
+    return sum(w in common for w in _words(text)) >= SURE_HITS
+
+
 def posting_language(text: str | None) -> dict:
     """The posting's language as the UI shows it: `language` None when nothing tells."""
     language, sure = detect(text)
