@@ -458,3 +458,28 @@ def test_a_posting_saved_from_now_on_has_its_key(tmp_db):
         }
     )
     assert db.find_job("indeed", "00000000000000aa", "EUR")["title"] == "Backend"
+
+
+def test_back_from_code_that_set_the_version_to_13(tmp_db):
+    """Code from before these migrations (main until they're merged) writes v13 on a v17
+    database and keeps its columns; a posting it saves meanwhile has no key nor opened_at."""
+    load(next(f for f in FIXTURES if version_of(f) == 17), tmp_db)
+    conn = sqlite3.connect(tmp_db)
+    with conn:
+        opened = dict(conn.execute("SELECT url, opened_at FROM jobs"))
+        subjects = dict(conn.execute("SELECT id, subject FROM chat_messages"))
+        conn.execute(
+            "INSERT INTO jobs (url, site, title, work_mode, first_seen, last_seen) "
+            "VALUES (?, 'linkedin', 'Dev', 'remote', 't1', 't1')",
+            (f"{LINKEDIN}4100000099",),
+        )
+        conn.execute("PRAGMA user_version = 13")
+    conn.close()
+    db.init()
+    conn = sqlite3.connect(tmp_db)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
+    after = dict(conn.execute("SELECT url, opened_at FROM jobs"))
+    assert after == {**opened, f"{LINKEDIN}4100000099": "t1"}  # opened, as v14 read it
+    assert dict(conn.execute("SELECT id, subject FROM chat_messages")) == subjects
+    conn.close()
+    assert db.find_job("linkedin", "4100000099", "CHF")["title"] == "Dev"

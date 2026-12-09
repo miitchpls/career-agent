@@ -108,11 +108,12 @@ def _run(conn: sqlite3.Connection, step: int, dangling: set, copy: Path) -> None
         conn.execute("ROLLBACK")
         if isinstance(e, MigrationError):
             raise MigrationError(
-                f"migration to v{step} failed, nothing changed: {e}"
+                f"migration to v{step} failed and changed nothing, the database is at "
+                f"v{step - 1}: {e}"
             ) from e
         raise MigrationError(
-            f"migration to v{step} failed, nothing changed (the copy from before is "
-            f"{copy}): {e!r}"
+            f"migration to v{step} failed and changed nothing, the database is at "
+            f"v{step - 1} (the copy from before migrating is {copy}): {e!r}"
         ) from e
 
 
@@ -177,14 +178,30 @@ def _backup(conn: sqlite3.Connection, path: Path, version: int) -> Path:
 # --- The steps: N takes a database at N - 1 to N, inside the transaction; never commits ----
 
 
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {r[1] for r in conn.execute(f'PRAGMA table_info("{table}")')}
+
+
+# A step may meet its own work again: code from before these migrations (main until they're
+# merged) sets the version back to 13 and keeps the columns. Then each step only fills in the
+# rows that code wrote since, which have no `key`.
+
+
 def _v15_opened_at(conn: sqlite3.Connection) -> None:
     """When the user opened a posting gets its own column. Until v14 it was `first_seen` for
     a posting not flagged `by_hand` (opening one saved by an add rewrote `first_seen` and
     cleared the flag); a flagged one was never opened. `first_seen` is the saving again."""
-    conn.execute("ALTER TABLE jobs ADD COLUMN opened_at TEXT")
-    conn.execute(
-        "UPDATE jobs SET opened_at = CASE WHEN by_hand THEN NULL ELSE first_seen END"
-    )
+    cols = _columns(conn, "jobs")
+    if "opened_at" not in cols:
+        conn.execute("ALTER TABLE jobs ADD COLUMN opened_at TEXT")
+        conn.execute(
+            "UPDATE jobs SET opened_at = CASE WHEN by_hand THEN NULL ELSE first_seen END"
+        )
+    elif "key" in cols:
+        conn.execute(
+            "UPDATE jobs SET opened_at = first_seen "
+            "WHERE opened_at IS NULL AND key IS NULL AND NOT by_hand"
+        )
 
 
 def _v16_chat_by_posting(conn: sqlite3.Connection) -> None:
@@ -199,6 +216,8 @@ def _v16_chat_by_posting(conn: sqlite3.Connection) -> None:
         r[0] for r in conn.execute("SELECT DISTINCT subject FROM chat_messages")
     ]
     for subject in subjects:
+        if subject.startswith("posting:"):  # already keyed
+            continue
         if subject.startswith("application:"):
             app_id = subject.removeprefix("application:")
             key = keys.get(int(app_id)) if app_id.isdigit() else None
@@ -217,12 +236,13 @@ def _v17_jobs_key(conn: sqlite3.Connection) -> None:
     posting saved under two addresses stays two rows, none removed or merged."""
     from .links import posting_key
 
-    conn.execute("ALTER TABLE jobs ADD COLUMN key TEXT")
-    urls = [r[0] for r in conn.execute("SELECT url FROM jobs")]
+    if "key" not in _columns(conn, "jobs"):
+        conn.execute("ALTER TABLE jobs ADD COLUMN key TEXT")
+    urls = [r[0] for r in conn.execute("SELECT url FROM jobs WHERE key IS NULL")]
     conn.executemany(
         "UPDATE jobs SET key = ? WHERE url = ?", [(posting_key(u), u) for u in urls]
     )
-    conn.execute("CREATE INDEX jobs_key ON jobs(key, first_seen)")
+    conn.execute("CREATE INDEX IF NOT EXISTS jobs_key ON jobs(key, first_seen)")
 
 
 MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {

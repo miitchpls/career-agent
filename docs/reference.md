@@ -511,7 +511,8 @@ file next to itself as `data/jobs.before-v<N>-<time>.db` (N the first version th
 three copies are kept). Each step of a migration and its version are written in one transaction, so a step
 that fails leaves the database as it was and the server doesn't start. A database newer than the code (written
 by a later version, then the code went back) stops the start too, untouched: run the code that wrote it, or put
-back the copy.
+back the copy. Code from before these migrations (up to v13) doesn't know that rule and writes v13 on
+any database: the next start of this code takes it forward again, filling in what that code saved meanwhile.
 
 To put a copy back: stop the server, `cp data/jobs.before-v<N>-<time>.db data/jobs.db`, and run the code from
 before version N.
