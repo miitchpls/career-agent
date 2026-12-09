@@ -498,6 +498,9 @@ def _keep_opened_jobs(conn: sqlite3.Connection, path: Path) -> None:
         )
     conn.execute("DROP TABLE IF EXISTS hits")
     conn.execute("DROP TABLE IF EXISTS board_searches")
+    # With its deletions: stopped before v14, a start doesn't run it again without `hits`
+    # (which would take postings opened from a link for unused ones).
+    conn.execute("PRAGMA user_version = 12")
     conn.execute("COMMIT")
 
 

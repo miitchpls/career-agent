@@ -285,6 +285,40 @@ def test_migration_keeps_only_the_postings_the_user_opened(tmp_db):
     assert db.get_job("pasted") is not None
 
 
+def test_stopped_after_v12_a_start_keeps_the_postings_opened_from_a_link(
+    tmp_db, monkeypatch
+):
+    tmp_db.unlink()
+    c = sqlite3.connect(tmp_db)
+    c.executescript(
+        """
+        CREATE TABLE jobs (url TEXT PRIMARY KEY, site TEXT NOT NULL, title TEXT NOT NULL, company TEXT,
+          location TEXT, work_mode TEXT NOT NULL, date_posted TEXT, min_amount REAL, max_amount REAL,
+          currency TEXT, description TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL);
+        CREATE TABLE hits (url TEXT NOT NULL, place TEXT NOT NULL, keyword TEXT NOT NULL, seen_at TEXT NOT NULL,
+          PRIMARY KEY (url, place, keyword));
+        INSERT INTO jobs VALUES ('found', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, '', 't', 't');
+        INSERT INTO jobs VALUES ('pasted', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, 'x', 't', 't');
+        INSERT INTO hits VALUES ('found', 'zurigo|ch', 'dev', 't');
+        INSERT INTO hits VALUES ('pasted', 'link', '', 't');
+        PRAGMA user_version = 11;
+        """
+    )
+    c.close()
+    keep = migrations._keep_opened_jobs
+
+    def then_stopped(conn, path):
+        keep(conn, path)
+        raise KeyboardInterrupt  # the process ends right after v12's commit
+
+    monkeypatch.setattr(migrations, "_keep_opened_jobs", then_stopped)
+    with pytest.raises(KeyboardInterrupt):
+        db.init()
+    monkeypatch.setattr(migrations, "_keep_opened_jobs", keep)
+    db.init()  # the next start
+    assert db.get_job("found") is None and db.get_job("pasted") is not None
+
+
 # --- v15: when a posting was opened -------------------------------------------------------
 
 LINKEDIN = "https://www.linkedin.com/jobs/view/"
