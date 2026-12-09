@@ -168,16 +168,17 @@ class Known:
         self.german = is_german(text)
         self.text = text
         # Its language, from its sentences: addresses ("...com") and tool names would vote.
-        self.language = lang.detect("\n".join(prose(p)))[0]
+        self.language, self.sure = lang.detect("\n".join(prose(p)))
 
     def translated_to(self, language: str) -> bool:
-        """A CV in `language` is a translation of this profile: it reads as another language,
+        """A CV in `language` is a translation of this profile: it reads plainly as another
+        language (a stray "Los Angeles" in a terse English profile doesn't make it Spanish),
         and nothing in it (sentences, schools, names, addresses) is a trace of `language`.
         The translated check lets a plain capitalised word through, so a CV in the profile's
         own language must never get it, however the language reads: when in doubt, the
         strict check, which may undo a true rewording but never keeps an invented fact."""
         return (
-            self.language is not None
+            self.sure
             and self.language != language
             and not lang.traces(self.text, language)
         )

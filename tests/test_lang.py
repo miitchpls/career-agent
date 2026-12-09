@@ -179,3 +179,21 @@ def test_a_profile_is_a_translation_only_when_surely_in_another_language():
     )
     assert Known(english).language == "en"
     assert Known(english).translated_to("de")
+
+
+def test_a_terse_profile_with_a_foreign_place_name_is_not_a_translation():
+    terse = Profile.model_validate(
+        {
+            "name": "Sam Hale",
+            "summary": "Data engineer. Spark, Kafka, Airflow.",
+            "experiences": [
+                {
+                    "id": "x1",
+                    "bullets": ["Built Spark ETL pipelines in Los Angeles office."],
+                }
+            ],
+        }
+    )
+    known = Known(terse)
+    assert known.language == "es"  # "los": a stray word, not plainly Spanish
+    assert not known.translated_to("en")

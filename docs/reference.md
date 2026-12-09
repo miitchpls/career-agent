@@ -360,7 +360,7 @@ returns structured content and the server builds and checks the CV:
   the CV's language isn't the posting's, the CV tab says so: the keywords are the posting's own words. It says
   it only when the posting's language is plain from its text (its script, or enough of its common words). The
   profile's language is read by the same rule, from its sentences. A CV is a translation, and the fact check then
-  lets a translated place or title through, only when the profile reads as another language and holds no trace
+  lets a translated place or title through, only when the profile reads plainly as another language and holds no trace
   of the CV's (not one of its common words, not one letter of its script). Otherwise the stricter check applies.
 - It reads the posting's fit score when one was finished for this profile (career-ops tailors from its evaluation
   report), and the CV guidance.

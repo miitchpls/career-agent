@@ -572,7 +572,7 @@ def test_a_translated_cv_keeps_translated_places_and_titles():
     profile = {
         **PROFILE,
         "headline": "Sviluppatore backend",
-        "summary": "Sviluppatore con 5 anni di esperienza su servizi Python per il mercato.",
+        "summary": "Sviluppatore con 5 anni di esperienza su servizi Python per il mercato. Mi occupo delle API e della qualità del codice nel lavoro di squadra.",
         "experiences": [
             {
                 "id": "x1",
@@ -978,7 +978,7 @@ def test_two_spellings_of_one_word_are_the_same_word():
 ITALIAN = {
     **PROFILE,
     "headline": "Sviluppatore backend",
-    "summary": "Sviluppatore con 5 anni di esperienza su servizi Python per il mercato.",
+    "summary": "Sviluppatore con 5 anni di esperienza su servizi Python per il mercato. Mi occupo delle API e della qualità del codice nel lavoro di squadra.",
     "experiences": [
         {
             "id": "x1",
