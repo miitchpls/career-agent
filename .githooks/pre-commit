@@ -12,7 +12,9 @@ terms="$(tr -d '\r' <"$patterns" | grep -v '^[[:space:]]*$' || true)"
 [ -n "$terms" ] || exit 0
 # Each added line with its file; plain text whatever the user's color settings.
 added="$(git diff --cached --no-color --no-ext-diff -U0 |
-  awk '/^\+\+\+ /{file = substr($0, 7); next} /^\+/{print file ": " substr($0, 2)}')"
+  awk '/^diff --git /{head = 1; next} /^@@/{head = 0; next}
+    head && /^\+\+\+ /{file = substr($0, 7); sub(/\t$/, "", file); next}
+    !head && /^\+/{print file ": " substr($0, 2)}')"
 if printf '%s\n' "$added" | grep -i -F -f <(printf '%s\n' "$terms"); then
   echo "pre-commit: personal data in the staged lines above; commit stopped" >&2
   exit 1
