@@ -341,13 +341,16 @@ returns structured content and the server builds and checks the CV:
   the server keeps that many from the top: a line that sets the scene (the product, a promotion) before the ones
   it introduces, a list of tools last. Projects' descriptions are tightened to about two lines; one that's still
   too long loses its last sentences, never half of one. Skills the AI leaves out as unrelated or repeated are
-  left out, except those the posting names or that back one of its keywords; when it keeps very few, all stay.
+  left out, except those the posting names or that back one of its keywords (by name, or in the quote that shows
+  the keyword); when it keeps very few, all stay.
   What isn't printed is listed under **Left out of this CV**, and stays in the profile. "Complete" prints all.
 - The summary and the bullets are written without pronouns and never in the third person, the way CVs are in the
   CV's language.
 - A CV in another language than the profile's also translates each role's line about the company, the skills that
-  are phrases (tools keep their names) and the names of the languages spoken, checked like any other text. When
-  the CV's language isn't the posting's, the CV tab says so: the keywords are the posting's own words.
+  are phrases (tools keep their names) and the names of the languages spoken, checked like any other text. A
+  role's line about the company that the AI reworded or translated is highlighted like a rewritten bullet. When
+  the CV's language isn't the posting's, the CV tab says so: the keywords are the posting's own words. It says
+  it only when the posting's language is plain from its text (its script, or enough of its common words).
 - It reads the posting's fit score when one was finished for this profile (career-ops tailors from its evaluation
   report), and the CV guidance.
 - A rewritten text that brings in a number or a name the profile doesn't hold goes back to the profile's wording
@@ -355,11 +358,12 @@ returns structured content and the server builds and checks the CV:
   no trace of. A headline that claims a seniority the profile doesn't show keeps the profile's. Every undone change
   is listed under **Fact check**. Locked sections are copied as they are, whatever the length.
 - The keywords are classified without AI, as career-ops' `jd-skill-gap.mjs` does: a skill you list, one your
-  profile's text shows, or a gap. Two spellings of one word are one word ("RESTful" and "REST"). A keyword made
-  of common words ("unit tests", "relational databases") that the profile shows in other words isn't a gap when
-  the AI quotes the profile's text that shows it and that quote is there: the chip shows the quote. A name (a
-  tool, a product, an acronym, any word the posting never writes in lowercase) is never backed that way: the
-  profile holds it or it doesn't. The coverage is how many of them the finished CV contains (`keyword-match.mjs`).
+  profile's text shows, or a gap. Two spellings of one word are one word ("RESTful" and "REST"). A keyword that
+  is a phrase of common words ("unit tests", "relational databases") and that the profile shows in other words
+  isn't a gap when the AI quotes the profile's text that shows it and that quote is there: the chip shows the
+  quote. A name (a tool, a product, an acronym, any word the posting never writes in lowercase) is never backed
+  that way, and neither is a single word, which can be a tool's own name even in lowercase ("pandas", "git"):
+  the profile holds it or it doesn't. The coverage is how many of them the finished CV contains (`keyword-match.mjs`).
   A phrase counts as present when all its words stand in one same sentence, so a gap can be in the CV in the CV's
   own words ("backend" and "engineer" in one sentence, never as one phrase in the profile). The chips' colour
   says whether the CV holds the keyword: green, yellow when only the profile's text (not the skills) backs it,

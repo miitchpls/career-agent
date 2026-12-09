@@ -187,6 +187,19 @@ def test_marked_texts_are_highlighted():
     assert "ca-changed" not in cv_render.render("modern", p, "en")
 
 
+def test_a_marked_context_line_is_highlighted():
+    p = cv_render.sample_profile()
+    first = p.experiences[0].model_copy(update={"context": "A payments **scale-up**."})
+    p = p.model_copy(update={"experiences": [first, *p.experiences[1:]]})
+    for template in cv_render.TEMPLATES:
+        out = cv_render.render(template, p, "en", marked=frozenset({first.context}))
+        # Printed as it is, emphasis marks and all, as before.
+        assert '<mark class="ca-changed">A payments **scale-up**.</mark>' in out, (
+            template
+        )
+        assert "ca-changed" not in cv_render.render(template, p, "en")
+
+
 def test_company_key_matches_the_ui():
     assert cv_render.company_key("Acme S.p.A.") == cv_render.company_key("ACME")
     assert cv_render.company_key("Société Générale SA") == "societe generale"

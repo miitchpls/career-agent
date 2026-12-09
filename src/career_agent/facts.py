@@ -211,7 +211,10 @@ class Known:
         """The name, an inflection of it ("APIs", "Kafka's"), the singular of one the profile
         writes in the plural ("API" for its "APIs": a translation's word, in Italian), or an
         acronym the profile holds in another language ("UE" for "EU", "KI" for "AI")."""
-        forms = [tok, re.sub(r"['\u2019]s$", "", tok), f"{tok}s"]
+        forms = [tok, re.sub(r"['\u2019]s$", "", tok)]
+        # Only a name shaped like one (API, WebSocket): "Excel" isn't the profile's "excels".
+        if any(c.isupper() for c in tok[1:]):
+            forms.append(f"{tok}s")
         if len(tok) > 2 and tok.endswith("s"):
             forms.append(tok[:-1])
         return any(has(self.words, f) for f in forms if f) or self._translated(tok)

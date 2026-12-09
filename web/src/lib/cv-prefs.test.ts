@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { DEFAULT_CV_PREFS, jobCountry, postingLanguage, resolveCv, STOPWORDS } from "@/lib/cv-prefs"
+import { DEFAULT_CV_PREFS, detectLanguage, jobCountry, postingLanguage, resolveCv, STOPWORDS } from "@/lib/cv-prefs"
 
 describe("cv preferences", () => {
   it("reads the country at the end of a board location", () => {
@@ -25,6 +25,23 @@ describe("cv preferences", () => {
     // An English posting with a Korean company name stays English.
     expect(postingLanguage("You will join 네이버 and work with our engineers on the team")).toBe("en")
     expect(postingLanguage(null)).toBe("en")
+  })
+
+  it("says a posting's language only when the text is plainly in it", () => {
+    expect(detectLanguage("You will join the team and work with our engineers")).toBe("en")
+    expect(detectLanguage("Cerchiamo una persona con esperienza che entri nel team della piattaforma")).toBe("it")
+    // Too little to go by: a title, a line.
+    expect(detectLanguage("Buscamos desarrollador de software de backend en Madrid")).toBeNull()
+    expect(detectLanguage("Мы ищем backend-разработчика с опытом работы на Python")).toBe("ru")
+    // A language no CV is written in, with the stray English word a posting has: unknown,
+    // though a CV matching it is still written in English.
+    const polish =
+      "Szukamy programisty do zespołu backendowego. Oferujemy pracę zdalną, prywatną opiekę medyczną oraz budżet " +
+      "szkoleniowy. Wymagamy znajomości Pythona, baz danych oraz dobrej organizacji pracy własnej w naszym team."
+    expect(detectLanguage(polish)).toBeNull()
+    expect(postingLanguage(polish)).toBe("en")
+    expect(detectLanguage(null)).toBeNull()
+    expect(detectLanguage("Python, FastAPI, PostgreSQL, Docker")).toBeNull()
   })
 
   it("resolves auto: Letter and no photo in the US, A4 and photo in Switzerland", () => {

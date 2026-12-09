@@ -633,7 +633,7 @@ export const fr: Messages = {
     runningHint: "En général une ou deux minutes. Vous pouvez fermer le panneau : cela continue.",
     cancel: "Annuler",
     failed: "Échec de la génération",
-    stale: "Votre profil, l'annonce ou les consignes du CV ont changé après cette version.",
+    stale: "Votre profil, l'annonce ou les réglages du CV ont changé après cette version.",
     otherLanguage: (was, wanted) => `Ce CV est en ${was.toLowerCase()} ; vos préférences demandent maintenant ${wanted.toLowerCase()}.`,
     languageNote: (posting, cv) =>
       `L'annonce est en ${posting.toLowerCase()}, ce CV en ${cv.toLowerCase()}. Les filtres et les recruteurs cherchent les mots de l'annonce, et cette correspondance ne compte que ceux-là.`,

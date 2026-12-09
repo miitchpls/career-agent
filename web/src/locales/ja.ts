@@ -630,7 +630,7 @@ export const ja: Messages = {
     runningHint: "通常1〜2分です。パネルを閉じても処理は続きます。",
     cancel: "キャンセル",
     failed: "作成に失敗しました",
-    stale: "このバージョンの後に、プロフィール、求人、または履歴書の指示が変わりました。",
+    stale: "このバージョンの後に、プロフィール、求人、または履歴書の設定が変わりました。",
     otherLanguage: (was, wanted) => `この履歴書は${was}です。現在の設定は${wanted}です。`,
     languageNote: (posting, cv) =>
       `求人は${posting}、この履歴書は${cv}です。選考システムや採用担当者は求人の言葉で探すため、この一致率はその言葉だけを数えています。`,

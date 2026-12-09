@@ -630,7 +630,7 @@ export const zh: Messages = {
     runningHint: "通常一两分钟。你可以关闭面板：工作会继续进行。",
     cancel: "取消",
     failed: "生成失败",
-    stale: "在此版本之后，个人资料、职位或简历指引发生了变化。",
+    stale: "在此版本之后，个人资料、职位或简历设置发生了变化。",
     otherLanguage: (was, wanted) => `这份简历是${was}；你的偏好现在要求${wanted}。`,
     languageNote: (posting, cv) =>
       `职位是${posting}，这份简历是${cv}。筛选系统和招聘人员按职位原文的用词查找，这里的匹配度只统计这些词。`,

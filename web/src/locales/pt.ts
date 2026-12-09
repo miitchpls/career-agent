@@ -633,7 +633,7 @@ export const pt: Messages = {
     runningHint: "Costuma levar um ou dois minutos. Você pode fechar o painel: continua sozinho.",
     cancel: "Cancelar",
     failed: "Falha na geração",
-    stale: "Seu perfil, o anúncio ou as orientações do currículo mudaram depois desta versão.",
+    stale: "Seu perfil, o anúncio ou os ajustes do currículo mudaram depois desta versão.",
     otherLanguage: (was, wanted) => `Este currículo está em ${was.toLowerCase()}; suas preferências agora pedem ${wanted.toLowerCase()}.`,
     languageNote: (posting, cv) =>
       `O anúncio está em ${posting.toLowerCase()} e este currículo em ${cv.toLowerCase()}. Filtros e recrutadores procuram as palavras do anúncio, e esta correspondência conta só essas.`,

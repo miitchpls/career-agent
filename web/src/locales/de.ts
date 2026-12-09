@@ -635,7 +635,7 @@ export const de: Messages = {
     runningHint: "Meist ein bis zwei Minuten. Du kannst das Fenster schließen: es läuft weiter.",
     cancel: "Abbrechen",
     failed: "Erstellung fehlgeschlagen",
-    stale: "Profil, Anzeige oder Hinweise für den Lebenslauf haben sich nach dieser Version geändert.",
+    stale: "Profil, Anzeige oder Einstellungen für den Lebenslauf haben sich nach dieser Version geändert.",
     otherLanguage: (was, wanted) => `Dieser Lebenslauf ist auf ${was}; deine Einstellungen verlangen jetzt ${wanted}.`,
     languageNote: (posting, cv) =>
       `Die Anzeige ist auf ${posting}, dieser Lebenslauf auf ${cv}. Filter und Recruiter suchen die Wörter der Anzeige, und nur die zählt dieser Abgleich.`,

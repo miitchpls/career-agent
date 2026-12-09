@@ -83,26 +83,45 @@ export const STOPWORDS: Record<"it" | "en" | "de" | "es" | "fr" | "pt" | "nl" | 
   id: ["yang", "untuk", "dengan", "kami", "anda", "pengalaman", "dalam", "akan", "kerja", "tim"],
 }
 
+// A text in one of these languages has its common words every few words; another language's
+// text has a stray one or two ("team", "and").
+const SURE_HITS = 3
+const SURE_SHARE = 0.03
+
 /**
- * The posting's language. Scripts first, as a share of its letters (postings mix in English
- * tool names): Hangul is Korean, kana Japanese, Han without kana Chinese, Cyrillic Russian.
- * Otherwise its most frequent common words; English when unclear.
+ * The language a text is written in, among those a CV can be in, and how sure that is. Scripts
+ * first, as a share of its letters (postings mix in English tool names): Hangul is Korean, kana
+ * Japanese, Han without kana Chinese, Cyrillic Russian. Otherwise its most frequent common
+ * words, sure when they are a fair share of the text: a posting in a language that isn't one
+ * of these still holds a stray "team" or "and".
  */
-export function postingLanguage(text: string | null): CvLanguage {
+function readLanguage(text: string | null): { language: CvLanguage; sure: boolean } | null {
   const letters = (text ?? "").match(/\p{L}/gu) ?? []
   const share = (script: RegExp) => letters.filter((c) => script.test(c)).length / (letters.length || 1)
-  if (share(/\p{Script=Hangul}/u) >= 0.3) return "ko"
+  const by = (language: CvLanguage) => ({ language, sure: true })
+  if (share(/\p{Script=Hangul}/u) >= 0.3) return by("ko")
   const kana = share(/[\p{Script=Hiragana}\p{Script=Katakana}]/u)
   const han = share(/\p{Script=Han}/u)
-  if (kana >= 0.1 && kana + han >= 0.3) return "ja"
-  if (han >= 0.3) return "zh"
-  if (share(/\p{Script=Cyrillic}/u) >= 0.3) return "ru"
+  if (kana >= 0.1 && kana + han >= 0.3) return by("ja")
+  if (han >= 0.3) return by("zh")
+  if (share(/\p{Script=Cyrillic}/u) >= 0.3) return by("ru")
   const words = (text ?? "").toLowerCase().match(/\p{L}+/gu) ?? []
   const counts = Object.fromEntries(Object.keys(STOPWORDS).map((l) => [l, 0])) as Record<keyof typeof STOPWORDS, number>
   for (const w of words)
     for (const lang of Object.keys(STOPWORDS) as (keyof typeof STOPWORDS)[]) if (STOPWORDS[lang].includes(w)) counts[lang]++
-  const best = (Object.entries(counts) as [keyof typeof STOPWORDS, number][]).sort((a, b) => b[1] - a[1])[0]
-  return best[1] > 0 ? best[0] : "en"
+  const [language, hits] = (Object.entries(counts) as [keyof typeof STOPWORDS, number][]).sort((a, b) => b[1] - a[1])[0]
+  return hits > 0 ? { language, sure: hits >= SURE_HITS && hits / words.length >= SURE_SHARE } : null
+}
+
+/** The language a CV matching the posting is written in: the posting's, English when unclear. */
+export function postingLanguage(text: string | null): CvLanguage {
+  return readLanguage(text)?.language ?? "en"
+}
+
+/** The posting's language when the text says so plainly; null when it can't be told. */
+export function detectLanguage(text: string | null): CvLanguage | null {
+  const read = readLanguage(text)
+  return read?.sure ? read.language : null
 }
 
 export interface ResolvedCv {

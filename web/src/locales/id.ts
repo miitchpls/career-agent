@@ -630,7 +630,7 @@ export const id: Messages = {
     runningHint: "Biasanya satu atau dua menit. Anda bisa menutup panel: prosesnya tetap berjalan.",
     cancel: "Batal",
     failed: "Pembuatan gagal",
-    stale: "Profil, lowongan, atau arahan CV berubah setelah versi ini.",
+    stale: "Profil, lowongan, atau pengaturan CV berubah setelah versi ini.",
     otherLanguage: (was, wanted) => `CV ini dalam bahasa ${was}; preferensi Anda kini meminta bahasa ${wanted}.`,
     languageNote: (posting, cv) =>
       `Lowongan ini dalam bahasa ${posting}, CV ini dalam bahasa ${cv}. Filter dan perekrut mencari kata-kata dari lowongan, dan kecocokan ini hanya menghitung kata-kata itu.`,

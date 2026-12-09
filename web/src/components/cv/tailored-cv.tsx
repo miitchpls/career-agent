@@ -29,7 +29,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { type CvPdfRequest, type CvPrefs, type Job, type TailoredCv as Cv, type TailoredCvResult } from "@/lib/api"
 import { useCvPreview } from "@/lib/cv-preview"
-import { postingLanguage, type ResolvedCv } from "@/lib/cv-prefs"
+import { detectLanguage, type ResolvedCv } from "@/lib/cv-prefs"
 import { CvSettings } from "@/components/cv/cv-settings"
 import { intlTag, languageName, useT } from "@/lib/i18n"
 import { shownScore, useScore } from "@/lib/job-score"
@@ -308,7 +308,8 @@ function Result({
   const inCv = r.keywords.filter((k) => k.inCv).length
   const otherLanguage = look.language !== cv.language
   // Written in another language than the posting's: its keywords are in the posting's.
-  const jobLanguage = postingLanguage(job.description)
+  // Null when the posting's language can't be told: no note then, rather than a wrong one.
+  const jobLanguage = detectLanguage(job.description)
 
   return (
     <div>
@@ -392,7 +393,7 @@ function Result({
               </Button>
             </div>
           )}
-          {jobLanguage !== cv.language && (
+          {jobLanguage && jobLanguage !== cv.language && (
             <p className="mt-3 text-xs text-pretty text-muted-foreground">
               {t.languageNote(languageName(jobLanguage), languageName(cv.language))}
             </p>
@@ -544,8 +545,9 @@ function Omitted({ omitted }: { omitted: TailoredCvResult["omitted"] }) {
               <div key={role} className="space-y-1.5">
                 <p className="text-xs font-medium">{role}</p>
                 <ul className="space-y-1.5">
-                  {bullets.map((b) => (
-                    <li key={b} className="flex gap-2 text-sm text-pretty text-muted-foreground">
+                  {bullets.map((b, i) => (
+                    // By position: the list never changes, and two bullets can read the same.
+                    <li key={i} className="flex gap-2 text-sm text-pretty text-muted-foreground">
                       <span className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground/60" />
                       {plain(b)}
                     </li>

@@ -218,9 +218,10 @@ for (skills, tools, methods, domain terms). Include ones the profile lacks.
 posting asks for "unit tests" and the profile says "test-driven development"; "relational \
 databases" and the profile lists PostgreSQL), the "keyword" and a "quote": the profile's \
 text that shows it, copied exactly as the profile writes it (a bullet, a skill's name, a \
-sentence). Only where the profile's text really means it. Never for a tool, a product, a \
-programming language or a certification the profile doesn't name: those stay missing. [] \
-when there is none.
+sentence). Only where the profile's text really means it, and only for a keyword of two or \
+more ordinary words. Never for a single word, nor for a tool, a product, a programming \
+language or a certification the profile doesn't name: those stay missing. [] when there \
+is none.
 
 3. headline: the person's professional title for this posting, at most 60 characters: a \
 job title plus two or three keywords. Use the posting's own title wording only when the \
@@ -502,11 +503,13 @@ def _common_words(job: dict) -> frozenset[str]:
 
 
 def _concept(term: str, common: frozenset[str]) -> bool:
-    """Whether a keyword is made of common words only ("unit tests", "relational
+    """Whether a keyword is a phrase of common words ("unit tests", "relational
     databases"): the profile can show such a thing in other words. A name (Kotlin, AWS,
-    GraphQL) it either holds or doesn't."""
+    GraphQL) it either holds or doesn't, and so does a single word: one the posting writes
+    in lowercase can still be a tool's own name ("pandas", "dbt", "git"), which nothing
+    here can tell from "mentoring"."""
     words = [w for w in TOKEN.findall(term) if w.casefold() not in _FILLER]
-    return bool(words) and all(
+    return len(words) >= 2 and all(
         not is_name(w, first=True, german=True) and stem(w.casefold()) in common
         for w in words
     )
@@ -515,8 +518,8 @@ def _concept(term: str, common: frozenset[str]) -> bool:
 def _evidence(
     raw: dict, kinds: dict[str, KeywordKind], job: dict, known: Known
 ) -> dict[str, str]:
-    """The gap keywords the AI backs with a quote of the profile: only common words, and
-    only a quote the profile holds. keyword -> quote."""
+    """The gap keywords the AI backs with a quote of the profile: only a phrase of common
+    words, and only a quote the profile holds. keyword -> quote."""
     common = _common_words(job)
     by_norm = {norm(k): k for k in kinds}
     out: dict[str, str] = {}
@@ -524,10 +527,13 @@ def _evidence(
         if not isinstance(item, dict):
             continue
         term = by_norm.get(norm(_text(item.get("keyword"), 80)))
-        quote = _text(item.get("quote"), MAX_QUOTE)
-        if term is None or term in out or kinds[term] != "gap":
+        whole = item.get("quote")
+        quote = _text(whole, MAX_QUOTE)
+        if term is None or term in out or kinds[term] != "gap" or not quote:
             continue
-        said = norm(plain(quote))
+        # Compared whole: a long bullet cut at MAX_QUOTE ends in half a word, which the
+        # profile doesn't hold.
+        said = norm(plain(whole))
         # A quote of the profile, with a word that says something in it.
         if not any(len(w) > 2 and w not in _FILLER for w in said.split()):
             continue
@@ -682,8 +688,8 @@ def _bullets(
 
 
 def _context(e: Experience, item: dict | None, c: _Checker) -> str:
-    """The role's context line as the AI wrote it (translated), unless it says more than
-    the profile's; a role without one gets none."""
+    """The role's context line as the AI wrote it (reworded or translated), unless it says
+    more than the profile's; a role without one gets none."""
     text = _text((item or {}).get("context"), MAX_BULLET)
     if not e.context or not text or text == e.context:
         return e.context
@@ -699,8 +705,19 @@ def _fit(text: str, limit: int) -> str:
     a first sentence that is too long stays whole."""
     if len(text) <= limit:
         return text
+    # A full stop that ends no sentence: after an abbreviation ("e.g.", "z.B."), or before a
+    # word in lowercase.
+    sentences: list[str] = []
+    for part in _sentences(text):
+        if sentences and (
+            re.search(r"(?:^|\W)(?:[^\W\d_]\.){2,}$", sentences[-1])
+            or part[:1].islower()
+        ):
+            sentences[-1] += f" {part}"
+        else:
+            sentences.append(part)
     kept: list[str] = []
-    for sentence in _sentences(text):
+    for sentence in sentences:
         if kept and len(" ".join([*kept, sentence])) > limit:
             break
         kept.append(sentence)
@@ -879,10 +896,11 @@ def to_result(
             omitted.bullets += [
                 OmittedBullet(role=e.role, company=e.company, text=b) for b in left
             ]
+            context = _context(e, items.get(k), c)
+            if context != e.context:
+                marked.append(context)  # reworded or translated: shown as a change
             experiences.append(
-                e.model_copy(
-                    update={"bullets": bullets, "context": _context(e, items.get(k), c)}
-                )
+                e.model_copy(update={"bullets": bullets, "context": context})
             )
 
     if "projects" in locked:
@@ -900,15 +918,18 @@ def to_result(
     if "skills" in locked:
         skills = p.skills
     else:
-        # Whatever the length, a skill the posting names, or that backs one of its keywords,
-        # is printed.
+        # Whatever the length, a skill the posting names, or that backs one of its keywords
+        # (by its name, or in the quote that shows the keyword), is printed.
+        quoted = [norm(plain(q)) for q in evidence.values()]
         keep = (
             None
             if LENGTHS[prefs.length] is None
             else {
                 x.name.casefold()
                 for x in p.skills
-                if has(posting, x.name) or any(has(norm(x.name), k) for k in terms)
+                if has(posting, x.name)
+                or any(has(norm(x.name), k) for k in terms)
+                or any(has(q, x.name) for q in quoted)
             }
         )
         skills, omitted.skills = _skills(raw, p, keep)

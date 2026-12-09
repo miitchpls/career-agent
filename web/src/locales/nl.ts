@@ -633,7 +633,7 @@ export const nl: Messages = {
     runningHint: "Meestal een tot twee minuten. Je kunt het paneel sluiten: het gaat door.",
     cancel: "Annuleren",
     failed: "Maken mislukt",
-    stale: "Je profiel, de vacature of de cv-richtlijnen zijn na deze versie gewijzigd.",
+    stale: "Je profiel, de vacature of de cv-instellingen zijn na deze versie gewijzigd.",
     otherLanguage: (was, wanted) => `Dit cv is in het ${was}; je voorkeuren vragen nu om ${wanted}.`,
     languageNote: (posting, cv) =>
       `De vacature is in het ${posting}, dit cv in het ${cv}. Filters en recruiters zoeken de woorden uit de vacature, en deze overeenkomst telt alleen die.`,

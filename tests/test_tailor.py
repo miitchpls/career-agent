@@ -951,6 +951,8 @@ def test_a_word_the_posting_never_writes_in_lowercase_is_a_name():
     assert _concept("unit tests", common) and _concept("relational databases", common)
     assert not _concept("Kotlin", common) and not _concept("Kubernetes", common)
     assert not _concept("REST APIs", common)  # an acronym is a name
+    # One word is a name of something even in lowercase: "tests" here, "pandas" elsewhere.
+    assert not _concept("tests", common) and not _concept("the tests", common)
     # German capitalises nouns: nothing there counts as a common word.
     german = {
         "title": "Entwickler",
@@ -1109,3 +1111,127 @@ def test_a_singular_of_the_profiles_plural_is_no_new_name():
         "Sviluppo di servizi Python e REST API per banche."
     ]
     assert not [w for w in r.warnings if w.kind == "bullet_restored"]
+
+
+def test_a_word_the_profile_writes_in_the_plural_is_no_tool_of_that_name():
+    """ "Excel" isn't the profile's "excels": only a name shaped like one has a plural."""
+    profile = {**PROFILE, "summary": "Backend engineer who excels at Python services."}
+    raw = answer(
+        experiences=[
+            {
+                "id": "e1",
+                "bullets": [{"index": 1, "text": "Ran the on-call rotation in Excel."}],
+            }
+        ]
+    )
+    r = result(raw, profile=profile)
+    assert r.profile["experiences"][0]["bullets"][0] == "Ran the on-call rotation."
+    (undone,) = [w for w in r.warnings if w.kind == "bullet_restored"]
+    assert undone.terms == ["Excel"]
+
+
+def test_a_long_quote_of_the_profile_still_backs_its_keyword():
+    bullet = "Wrote the checks first, " + "then the code, " * 25 + "for every service."
+    assert len(bullet) > tailor.MAX_QUOTE
+    p = Profile.model_validate(
+        {
+            **PROFILE,
+            "experiences": [
+                {
+                    "id": "x1",
+                    "role": "Developer",
+                    "company": "Lumen",
+                    "bullets": [bullet],
+                }
+            ],
+        }
+    )
+    raw = answer(
+        keywords=["unit tests"], evidence=[{"keyword": "unit tests", "quote": bullet}]
+    )
+    (k,) = to_result(raw, EVIDENCE_JOB, p, CvPrefs(), "en").keywords
+    assert k.kind == "supported" and k.evidence == bullet[: tailor.MAX_QUOTE]
+
+
+def test_a_skill_quoted_for_a_keyword_is_printed_even_when_the_ai_leaves_it_out():
+    p = Profile.model_validate(
+        {**SKILLED, "skills": [*SKILLED["skills"], {"name": "Oracle DB"}]}
+    )
+    raw = answer(
+        keywords=["relational databases"],
+        evidence=[{"keyword": "relational databases", "quote": "Oracle DB"}],
+        skills=[
+            {
+                "category": "Backend",
+                "names": ["Go", "Kafka", "PostgreSQL", "Bash", "Jira", "Figma"],
+            }
+        ],
+    )
+    r = to_result(raw, EVIDENCE_JOB, p, CvPrefs(), "en")
+    assert "Oracle DB" in [x["name"] for x in r.profile["skills"]]
+    assert "Oracle DB" not in r.omitted.skills and "Shell" in r.omitted.skills
+
+
+def test_a_description_is_not_cut_after_an_abbreviation():
+    from career_agent.tailor import _fit
+
+    text = (
+        "A job queue on PostgreSQL. It retries what fails, e.g. "
+        "Emails and reports, and approx. ten other kinds of work. " + "More. " * 60
+    )
+    # "e.g." would fit, the sentence it's in doesn't: the cut is before the sentence.
+    assert _fit(text.strip(), 60) == "A job queue on PostgreSQL."
+    assert _fit(text.strip(), 115) == (
+        "A job queue on PostgreSQL. It retries what fails, e.g. "
+        "Emails and reports, and approx. ten other kinds of work."
+    )
+
+
+def test_a_single_word_is_never_backed_by_a_quote():
+    """A tool the posting writes in lowercase is still a tool: the profile holds it or not."""
+    job = {
+        **JOB,
+        "description": JOB["description"] + "\nPipelines with pandas and dbt.",
+    }
+    raw = answer(
+        keywords=["pandas", "Python"],
+        evidence=[
+            {"keyword": "pandas", "quote": "Built REST APIs in Python for 3M users."}
+        ],
+        experiences=[
+            {
+                "id": "e1",
+                "bullets": [
+                    {
+                        "index": 0,
+                        "text": "Built REST APIs in Python with pandas for 3M users.",
+                    }
+                ],
+            }
+        ],
+    )
+    r = to_result(raw, job, Profile.model_validate(PROFILE), CvPrefs(), "en")
+    by = {k.term: k for k in r.keywords}
+    assert by["pandas"].kind == "gap" and by["pandas"].evidence is None
+    assert (
+        "Built REST APIs in Python for 3M users."
+        in r.profile["experiences"][0]["bullets"]
+    )
+    (undone,) = [w for w in r.warnings if w.kind == "bullet_restored"]
+    assert undone.terms == ["pandas"]
+
+
+def test_a_reworded_context_is_shown_as_a_change():
+    first, *rest = PROFILE["experiences"]
+    profile = {
+        **PROFILE,
+        "experiences": [{**first, "context": "A payments scale-up."}, *rest],
+    }
+    raw = answer()
+    raw["experiences"][0]["context"] = "A scale-up in payments."
+    r = result(raw, profile=profile)
+    assert r.profile["experiences"][0]["context"] == "A scale-up in payments."
+    assert "A scale-up in payments." in r.marked
+    # Left as it was: nothing to show.
+    raw["experiences"][0]["context"] = "A payments scale-up."
+    assert "A payments scale-up." not in result(raw, profile=profile).marked

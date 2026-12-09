@@ -633,7 +633,7 @@ export const en: Messages = {
     runningHint: "Usually a minute or two. You can close the sheet: it carries on.",
     cancel: "Cancel",
     failed: "Generation failed",
-    stale: "Your profile, the posting or the CV guidance changed after this version.",
+    stale: "Your profile, the posting or the CV settings changed after this version.",
     otherLanguage: (was, wanted) => `This CV is in ${was}; your preferences now ask for ${wanted}.`,
     languageNote: (posting, cv) =>
       `The posting is in ${posting}, this CV in ${cv}. Filters and recruiters look for the posting's own words, and this match counts only those.`,

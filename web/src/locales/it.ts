@@ -637,7 +637,7 @@ export const it = {
     runningHint: "Di solito uno o due minuti. Puoi chiudere la scheda: continua da solo.",
     cancel: "Annulla",
     failed: "Generazione non riuscita",
-    stale: "Il profilo, l'annuncio o le indicazioni per il CV sono cambiati dopo questa versione.",
+    stale: "Il profilo, l'annuncio o le impostazioni del CV sono cambiati dopo questa versione.",
     otherLanguage: (was: string, wanted: string) => `Questo CV è in ${was.toLowerCase()}; le preferenze ora chiedono ${wanted.toLowerCase()}.`,
     languageNote: (posting: string, cv: string) =>
       `L'annuncio è in ${posting.toLowerCase()}, questo CV in ${cv.toLowerCase()}. Filtri e selezionatori cercano le parole dell'annuncio, e questa corrispondenza conta solo quelle.`,

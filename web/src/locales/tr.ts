@@ -630,7 +630,7 @@ export const tr: Messages = {
     runningHint: "Genellikle bir iki dakika. Paneli kapatabilirsiniz: devam eder.",
     cancel: "İptal",
     failed: "Oluşturma başarısız",
-    stale: "Bu sürümden sonra profiliniz, ilan veya özgeçmiş yönergeleri değişti.",
+    stale: "Bu sürümden sonra profiliniz, ilan veya özgeçmiş ayarları değişti.",
     otherLanguage: (was, wanted) => `Bu özgeçmiş ${was} dilinde; tercihleriniz artık ${wanted} istiyor.`,
     languageNote: (posting, cv) =>
       `İlan ${posting} dilinde, bu özgeçmiş ${cv} dilinde. Filtreler ve işe alım uzmanları ilanın kendi kelimelerini arar; bu eşleşme yalnızca onları sayar.`,

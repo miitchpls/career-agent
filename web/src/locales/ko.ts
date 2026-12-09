@@ -632,7 +632,7 @@ export const ko: Messages = {
     runningHint: "보통 1~2분 걸립니다. 창을 닫아도 계속 진행됩니다.",
     cancel: "취소",
     failed: "생성 실패",
-    stale: "이 버전 이후 프로필, 공고 또는 이력서 지침이 바뀌었습니다.",
+    stale: "이 버전 이후 프로필, 공고 또는 이력서 설정이 바뀌었습니다.",
     otherLanguage: (was, wanted) => `이 이력서는 ${was}로 작성되었습니다. 지금 환경설정은 ${wanted}입니다.`,
     languageNote: (posting, cv) =>
       `공고는 ${posting}로, 이 이력서는 ${cv}로 작성되었습니다. 필터와 채용 담당자는 공고에 쓰인 단어로 찾으며, 이 일치율은 그 단어만 셉니다.`,

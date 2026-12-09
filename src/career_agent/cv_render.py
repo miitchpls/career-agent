@@ -676,7 +676,9 @@ def _with_class(entry: str, cls: str) -> str:
     return entry.replace('class="', f'class="{cls} ', 1)
 
 
-def _experience(p: Profile, part: Partial, lang: str, mark, group: bool = True) -> str:
+def _experience(
+    p: Profile, part: Partial, lang: str, mark, group: bool = True, mark_plain=esc
+) -> str:
     """Roles as the template lays them out. With `group`, consecutive roles at one employer
     show the company once, with its whole span, and each role with its own dates; the later
     roles' headers are hidden by the sheet's CSS (`.ca-role`), so their text stays in order."""
@@ -705,9 +707,9 @@ def _experience(p: Profile, part: Partial, lang: str, mark, group: bool = True) 
             if grouped and period:
                 role += f' <span class="ca-role-period">· {period}</span>'
             # The employer's line belongs to the company: once, on its first role.
-            context = esc(e.context) if i == 0 or not grouped else ""
+            context = mark_plain(e.context) if i == 0 or not grouped else ""
             if grouped and i == 0 and not context:
-                context = next((esc(r.context) for r in g if r.context), "")
+                context = next((mark_plain(r.context) for r in g if r.context), "")
             fields = {
                 "COMPANY": esc(e.company),
                 "PERIOD": esc(_period(*_span(g), lang))
@@ -914,8 +916,8 @@ def render(
     footer: str = "",
     photo_style: PhotoStyle = "circle",
 ) -> str:
-    """The CV as an HTML document. Texts in `marked` (bullets, the summary, a project's
-    description) are highlighted: the parts a tailored CV changed. `competencies` are a
+    """The CV as an HTML document. Texts in `marked` (bullets, a role's context line, the
+    summary, a project's description) are highlighted: the parts a tailored CV changed. `competencies` are a
     tailored CV's keyword tags; `footer` is a line printed at the bottom (a consent, a permit)."""
 
     def mark(text: str) -> str:
@@ -923,6 +925,14 @@ def render(
             f'<mark class="ca-changed">{rich(text)}</mark>'
             if text in marked
             else rich(text)
+        )
+
+    def mark_plain(text: str) -> str:
+        """The same for a text printed as it is, without emphasis."""
+        return (
+            f'<mark class="ca-changed">{esc(text)}</mark>'
+            if text and text in marked
+            else esc(text)
         )
 
     path = TEMPLATES[template]
@@ -935,7 +945,7 @@ def render(
 
     sections = {
         "EXPERIENCE": _experience(
-            p, parts["experience"], lang, mark, group=template != "ats"
+            p, parts["experience"], lang, mark, template != "ats", mark_plain
         ),
         "PROJECTS": _projects(p, parts["projects"], mark),
         "EDUCATION": _education(p, parts["education"], lang),
