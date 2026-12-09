@@ -137,15 +137,13 @@ def test_the_cv_state_says_the_postings_language():
     assert unknown["postingLanguage"] == {"language": None, "sure": False}
 
 
-def test_a_language_shows_beyond_a_stray_word():
-    assert lang.shows(
-        "Lavoro in team con la piattaforma della banca e delle assicurazioni", "it"
-    )
-    assert not lang.shows("You will join the team", "it")
-    assert lang.shows("Wir suchen eine Person mit Erfahrung", "de")
-    assert lang.shows(EVERY["ja"], "ja") and lang.shows(EVERY["ru"], "ru")
-    assert not lang.shows(EVERY["en"], "ja")
-    assert not lang.shows(None, "en")
+def test_a_trace_of_a_language_is_one_common_word_or_one_letter_of_its_script():
+    assert lang.traces("Università degli Studi", "it")
+    assert not lang.traces("You will join the team", "it")
+    assert lang.traces("Kubernetes und Go", "de")
+    assert lang.traces("Python の経験", "ja") and lang.traces("Опыт", "ru")
+    assert not lang.traces(EVERY["en"], "ja")
+    assert not lang.traces(None, "en")
 
 
 def test_a_profile_is_a_translation_only_when_surely_in_another_language():

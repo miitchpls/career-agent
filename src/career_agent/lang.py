@@ -103,16 +103,15 @@ _SCRIPTS: dict[CvLanguage, tuple[tuple[int, int], ...]] = {
 }
 
 
-def shows(text: str | None, language: CvLanguage) -> bool:
-    """Whether `language` shows in `text` beyond a stray word: a tenth of its letters in the
-    language's script, or SURE_HITS of its common words. A text read as another language
-    may still be in this one ("team" in an Italian CV, an English one in few words)."""
+def traces(text: str | None, language: CvLanguage) -> bool:
+    """Whether `text` holds any trace of `language`: one letter of its script, or one of its
+    common words. No threshold: a text with none is surely not in it, whatever else it is."""
     text = text or ""
     if language in _SCRIPTS:
-        letters = [c for c in text if _is_letter(c)]
-        return _share(letters, _SCRIPTS[language]) >= 0.1
+        ranges = _SCRIPTS[language]
+        return any(_is_letter(c) and _share([c], ranges) for c in text)
     common = COMMON_WORDS[language]
-    return sum(w in common for w in _words(text)) >= SURE_HITS
+    return any(w in common for w in _words(text))
 
 
 def posting_language(text: str | None) -> dict:

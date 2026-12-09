@@ -166,18 +166,20 @@ class Known:
         self.words = norm(text)
         self.numbers = {n.replace(",", ".") for n in NUMBER.findall(text)}
         self.german = is_german(text)
+        self.text = text
         # Its language, from its sentences: addresses ("...com") and tool names would vote.
-        self.prose = "\n".join(prose(p))
-        self.language = lang.detect(self.prose)[0]
+        self.language = lang.detect("\n".join(prose(p)))[0]
 
     def translated_to(self, language: str) -> bool:
-        """Surely written in another language than `language`: read as another one, and
-        `language` doesn't show in it either. When unsure, it isn't a translation, and the
-        stricter check applies: a true rewording may be undone, an invented fact never kept."""
+        """A CV in `language` is a translation of this profile: it reads as another language,
+        and nothing in it (sentences, schools, names, addresses) is a trace of `language`.
+        The translated check lets a plain capitalised word through, so a CV in the profile's
+        own language must never get it, however the language reads: when in doubt, the
+        strict check, which may undo a true rewording but never keeps an invented fact."""
         return (
             self.language is not None
             and self.language != language
-            and not lang.shows(self.prose, language)
+            and not lang.traces(self.text, language)
         )
 
     def new_facts(

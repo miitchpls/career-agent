@@ -359,9 +359,9 @@ returns structured content and the server builds and checks the CV:
   role's line about the company that the AI reworded or translated is highlighted like a rewritten bullet. When
   the CV's language isn't the posting's, the CV tab says so: the keywords are the posting's own words. It says
   it only when the posting's language is plain from its text (its script, or enough of its common words). The
-  profile's language is read by the same rule, from its sentences: a CV is a translation, and the fact check then
-  lets a translated place or title through, only when the profile is surely in another language (the CV's
-  language doesn't show in it either). When unsure, the stricter check applies.
+  profile's language is read by the same rule, from its sentences. A CV is a translation, and the fact check then
+  lets a translated place or title through, only when the profile reads as another language and holds no trace
+  of the CV's (not one of its common words, not one letter of its script). Otherwise the stricter check applies.
 - It reads the posting's fit score when one was finished for this profile (career-ops tailors from its evaluation
   report), and the CV guidance.
 - A rewritten text that brings in a number or a name the profile doesn't hold goes back to the profile's wording
@@ -590,6 +590,7 @@ What a change must keep true; a review checks a change against this list.
 | Which conversation a message belongs to | `chat_messages.subject`: `posting:<posting key>`, or `application:<id>` without a link; never changes | `chat.subject_key` |
 | A posting's key | `links.posting_key` (`applications.key` and `jobs.key` store it; `jobs.key` isn't unique: a posting saved under two addresses stays two rows, the first saved is the one found) | `links.py`; `web/src/lib/job-link.ts` `postingKey` is the same rule, for addresses only |
 | When an application was sent; where it came from; where a posting without one stopped | `sentAt`, `origin` (`GET /api/applications`), `exit` (`GET /api/applications/selection`) | `applications.py`; the chart and the export read them |
+| A CV in the profile's own language gets the strict fact check | `facts.Known.translated_to` | The translated check only when the profile holds no trace of the CV's language (`lang.traces`), however its language reads |
 | The language a posting or a profile is written in | Read from the text each time, never stored | `lang.detect`: a CV "in the posting's language", the note under a CV in another one, whether a CV is a translation for the fact check |
 | Which applications an export holds, how many, and how each cell reads | The request (`ExportRequest`) | `export.py`: the file and the dialog's preview (`POST /api/applications/export/preview`) come from the same selection and cell writer |
 | A background run's state (`running` → `ready`, `failed` or `cancelled`) | The run's row (`job_scores`, `job_cvs`, `chat_messages`, `profile_drafts`, `profile_reviews`) | The run's own thread, each write conditional on the state it expects (`db._update_run`); the server's start marks every `running` one `failed` |
