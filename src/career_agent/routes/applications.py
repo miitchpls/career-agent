@@ -68,6 +68,18 @@ def applications_move_event(app_id: int, event_id: int, body: applications.Event
     return app_
 
 
+@router.delete("/api/applications/{app_id}/events/{event_id}")
+def applications_remove_event(app_id: int, event_id: int):
+    """Take a status out of the history (one set by mistake); never the only one."""
+    try:
+        app_ = applications.remove_event(app_id, event_id)
+    except applications.DateError as e:
+        raise HTTPException(422, t(e.key)) from e
+    if app_ is None:
+        raise HTTPException(404, t("application_not_found"))
+    return app_
+
+
 @router.delete("/api/applications/{app_id}")
 def applications_delete(app_id: int):
     if applications.get(app_id) is None:

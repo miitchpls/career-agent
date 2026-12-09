@@ -13,6 +13,7 @@ import {
   MessagesSquareIcon,
   NotebookPenIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react"
 
 import { DatePicker } from "@/components/applications/date-picker"
@@ -32,13 +33,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { api, type Job } from "@/lib/api"
-import { cvName, SELECTION_KEY, useDeleteApplication, useMoveEvent, useUpdateApplication, type Application } from "@/lib/applications"
+import { cvName, SELECTION_KEY, useDeleteApplication, useMoveEvent, useRemoveEvent, useUpdateApplication, type Application } from "@/lib/applications"
 import { DEFAULT_CURRENCY } from "@/lib/currencies"
 import { intlTag, useT } from "@/lib/i18n"
 import { DECISION_DOT, formatScore } from "@/lib/job-score"
@@ -201,6 +203,9 @@ function Progress({ app }: { app: Application }) {
   const all = useT()
   const t = all.applications
   const move = useMoveEvent()
+  const remove = useRemoveEvent()
+  // The status asked to be removed, until confirmed or cancelled.
+  const [removing, setRemoving] = useState<Application["events"][number] | null>(null)
   return (
     <div className="space-y-6 px-6 py-6">
       {app.cv && (
@@ -220,7 +225,7 @@ function Progress({ app }: { app: Application }) {
           })
           .reverse()
           .map(({ e, min, max }, i) => (
-            <li key={e.id || `new-${e.at}`} className="relative">
+            <li key={e.id || `new-${e.at}`} className="group/status relative">
               <span className="absolute top-1.5 -left-[23.5px] grid size-2 place-items-center rounded-full bg-background ring-4 ring-background">
                 <StatusDot status={e.status} className={cn("size-2", i > 0 && "opacity-60")} />
               </span>
@@ -239,9 +244,44 @@ function Progress({ app }: { app: Application }) {
                   move.mutate({ id: app.id, event: e.id, at: onDay(d, new Date(e.at), min, max ?? new Date()).toISOString() })
                 }
               />
+              {/* One set by mistake; an application always keeps a status. */}
+              {app.events.length > 1 && !!e.id && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`${t.removeStatus}: ${t.statuses[e.status]}`}
+                      disabled={remove.isPending}
+                      onClick={() => setRemoving(e)}
+                      className="absolute top-0 right-0 text-muted-foreground/50 hover:text-foreground focus-visible:text-foreground group-hover/status:text-muted-foreground"
+                    >
+                      <XIcon />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t.removeStatus}</TooltipContent>
+                </Tooltip>
+              )}
             </li>
           ))}
       </ol>
+      <AlertDialog open={!!removing} onOpenChange={(open) => !open && setRemoving(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{removing && t.removeStatusTitle(t.statuses[removing.status])}</AlertDialogTitle>
+            <AlertDialogDescription>{t.removeStatusHint}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{all.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => removing && remove.mutate({ id: app.id, event: removing.id })}
+            >
+              {all.common.remove}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

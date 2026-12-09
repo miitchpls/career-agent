@@ -60,7 +60,7 @@ class EventPatch(BaseModel):
 
 
 class DateError(ValueError):
-    """A date the history can't take; `key` names its message (i18n)."""
+    """A change the history can't take (a date, a removal); `key` names its message (i18n)."""
 
     def __init__(self, key: str):
         super().__init__(key)
@@ -244,6 +244,34 @@ def move_event(app_id: int, event_id: int, at: datetime) -> dict | None:
             raise DateError("date_out_of_order")
         conn.execute(
             "UPDATE application_events SET at = ? WHERE id = ?", (stamp, event_id)
+        )
+        conn.execute(
+            "UPDATE applications SET updated_at = ? WHERE id = ?", (_now(), app_id)
+        )
+    return get(app_id)
+
+
+def remove_event(app_id: int, event_id: int) -> dict | None:
+    """Take a status out of the history, as if it was never reached (one set by mistake).
+    Two statuses left next to each other that are the same become one, with the earlier date:
+    the history never holds a status twice in a row. None when the application or the status
+    is gone; DateError when it's the only one (an application always has a status)."""
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT id, status FROM application_events WHERE application_id = ? ORDER BY id",
+            (app_id,),
+        ).fetchall()
+        ids = [r["id"] for r in rows]
+        if event_id not in ids:
+            return None
+        if len(rows) == 1:
+            raise DateError("event_only")
+        i = ids.index(event_id)
+        gone = [event_id]
+        if 0 < i < len(rows) - 1 and rows[i - 1]["status"] == rows[i + 1]["status"]:
+            gone.append(rows[i + 1]["id"])
+        conn.executemany(
+            "DELETE FROM application_events WHERE id = ?", [(x,) for x in gone]
         )
         conn.execute(
             "UPDATE applications SET updated_at = ? WHERE id = ?", (_now(), app_id)

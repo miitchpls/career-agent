@@ -235,6 +235,48 @@ def test_a_status_can_be_dated_again_within_its_neighbours():
     assert r.status_code == 404
 
 
+def test_a_status_set_by_mistake_can_be_taken_out_of_the_history():
+    a = add(status="applied", at="2026-03-02T09:00:00Z").json()["application"]
+    for status in ("offer", "applied", "interview"):
+        a = client.patch(f"/api/applications/{a['id']}", json={"status": status}).json()
+    sent, offer, _again, interview = a["events"]
+    remove = lambda e, app=a: client.delete(
+        f"/api/applications/{app['id']}/events/{e['id']}"
+    )
+
+    # Without the offer, the two "applied" around it are one: the earlier.
+    r = remove(offer)
+    assert r.status_code == 200
+    assert [(e["id"], e["status"]) for e in r.json()["events"]] == [
+        (sent["id"], "applied"),
+        (interview["id"], "interview"),
+    ]
+    assert r.json()["events"][0]["at"] == "2026-03-02T09:00:00+00:00"
+    assert remove(offer).status_code == 404  # gone already
+    # The latest one: the application is back at the status before it.
+    r = remove(interview)
+    assert [e["status"] for e in r.json()["events"]] == ["applied"]
+    # An application always has a status.
+    r = remove(sent)
+    assert r.status_code == 422 and "unico stato" in r.json()["detail"]
+    assert len(client.get("/api/applications").json()[0]["events"]) == 1
+
+    other = add(title="Other").json()["application"]
+    assert remove(sent, other).status_code == 404  # another application's status
+    assert client.delete("/api/applications/999/events/1").status_code == 404
+
+
+def test_removing_the_first_or_last_status_merges_nothing():
+    a = add(status="saved").json()["application"]
+    for status in ("applied", "saved", "applied"):
+        a = client.patch(f"/api/applications/{a['id']}", json={"status": status}).json()
+    first, *_rest, last = a["events"]
+    r = client.delete(f"/api/applications/{a['id']}/events/{first['id']}")
+    assert [e["status"] for e in r.json()["events"]] == ["applied", "saved", "applied"]
+    r = client.delete(f"/api/applications/{a['id']}/events/{last['id']}")
+    assert [e["status"] for e in r.json()["events"]] == ["applied", "saved"]
+
+
 def test_an_application_that_isn_t_there_can_t_be_deleted(monkeypatch):
     stopped = []
     monkeypatch.setattr(chatter, "stop", stopped.append)

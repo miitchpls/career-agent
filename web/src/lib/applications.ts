@@ -223,6 +223,16 @@ export function useUpdateApplication() {
   })
 }
 
+/** A status taken out of the history (one set by mistake); the server's answer replaces it. */
+export function useRemoveEvent() {
+  const replace = useReplace()
+  return useMutation({
+    mutationFn: ({ id, event }: { id: number; event: number }) => api.applications.removeEvent(id, event),
+    onSuccess: replace,
+    onError: (e) => toast.error(msgs().applications.saveFailed, { description: e.message }),
+  })
+}
+
 /** A status of the history dated again, shown at once; put back if the server refuses. */
 export function useMoveEvent() {
   const client = useQueryClient()

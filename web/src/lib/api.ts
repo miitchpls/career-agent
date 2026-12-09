@@ -599,6 +599,8 @@ export const api = {
     /** A status of the history dated again. */
     moveEvent: (id: number, event: number, at: string) =>
       request<Application>(`/api/applications/${id}/events/${event}`, { method: "PATCH", body: JSON.stringify({ at }) }),
+    /** A status taken out of the history (never the only one). */
+    removeEvent: (id: number, event: number) => del<Application>(`/api/applications/${id}/events/${event}`),
     remove: (id: number) => del<{ ok: true }>(`/api/applications/${id}`),
     /** The applications asked for as an Excel or CSV file, and the name the server gives it. */
     export: (body: ExportRequest) => download("/api/applications/export", body, "export.xlsx"),

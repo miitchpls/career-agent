@@ -275,6 +275,12 @@ MESSAGES: dict[str, dict[Locale, str]] = {
         "de": "Das Datum muss zwischen dem des vorherigen und dem des nächsten Status liegen.",
         "ko": "날짜는 이전 상태와 다음 상태의 날짜 사이여야 합니다.",
     },
+    "event_only": {
+        "it": "È l'unico stato della candidatura: non si può togliere.",
+        "en": "It's the application's only status: it can't be removed.",
+        "de": "Das ist der einzige Status der Bewerbung: Er lässt sich nicht entfernen.",
+        "ko": "지원의 유일한 상태라서 삭제할 수 없습니다.",
+    },
     "chat_busy": {
         "it": "Sta già arrivando una risposta su questa offerta",
         "en": "An answer about this posting is already on its way",

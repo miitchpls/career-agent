@@ -71,6 +71,17 @@ uv run career-agent api PATCH /api/applications/<id>/events/<event_id> '{"at": "
 The date must fall between the statuses before and after it and not be in the future (422 otherwise: report the
 message).
 
+A status set by mistake ("I marked it as an offer by accident"): setting another status doesn't undo it, it adds
+one after it, and the chart and the numbers count every status an application went through. Take it out of the
+history instead, with the `id` of its event. Ask first, naming the status and its date:
+
+```bash
+uv run career-agent api DELETE /api/applications/<id>/events/<event_id>
+```
+
+The answer is the application as it is now. Two same statuses left next to each other become one; an
+application's only status can't be removed (422: report the message).
+
 `DELETE /api/applications/<id>` removes one with its history and notes: ask first.
 
 ## Export them

@@ -171,7 +171,11 @@ form of its link. Each application keeps:
 - its history of statuses (to send, sent, first contact, interview, offer, rejected, no reply, withdrawn), changed
   in place from the list or its sheet. A status is dated when it's set; **Add** takes an earlier date for the
   first one (an application tracked after it was sent), and each date in the sheet's history can be changed
-  later, never past today and always between the statuses before and after it, so the history keeps its order;
+  later, never past today and always between the statuses before and after it, so the history keeps its order.
+  A status set by mistake can be removed from the sheet's history (after a confirmation): the application then
+  reads as if it never reached it, the chart and the numbers included, since both count every status an
+  application went through and not only the one it has now. Removing the latest puts it back at the one before;
+  two same statuses left next to each other become one, with the earlier date; the only status stays;
 - a **copy of the posting's text**, taken when it's added (from the text pasted, or the saved posting): it
   survives the posting being taken down and the saved postings being cleared;
 - your notes, saved as you type;
@@ -577,6 +581,7 @@ tests/
 | `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `site`, `title`, `company`, `location`, `opened`, first `scored` and `lastScored`, the latest `decision` and `score`) and those hidden (`url`, `at`) |
 | `POST /api/applications/export` | The applications as a file (`{"columns": [...], "format": "xlsx"\|"csv", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "tz": "Europe/Rome", "statuses": [...], "q": "", "history": false}`): sent within the days (in `tz`), current status in `statuses` (every one but `saved` if missing), matching `q`; 404 when none does, 422 when `from` is after `to` |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
+| `DELETE /api/applications/{id}/events/{event_id}` | Take a status out of the history (one set by mistake); the application comes back. 422 for its only status |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |
 | `GET/PUT /api/score/preferences` | What the fit score reads whatever the search: dealbreakers and a note |
 | `POST /api/jobs/match` | How a saved posting meets each condition of a search |
