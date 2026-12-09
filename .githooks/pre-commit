@@ -6,7 +6,14 @@ uvx ruff check src tests
 uvx ruff format --check src tests
 # --git-path: in a linked worktree too, info/ is the main repository's.
 patterns="$(git rev-parse --git-path info/personal-patterns)"
-if [ -s "$patterns" ] && git diff --cached -U0 | grep '^+' | grep -n -i -F -f "$patterns"; then
-  echo "pre-commit: personal data in the staged diff (see the lines above); commit stopped" >&2
+[ -s "$patterns" ] || exit 0
+# Blank lines would match everything, and a Windows line end nothing.
+terms="$(tr -d '\r' <"$patterns" | grep -v '^[[:space:]]*$' || true)"
+[ -n "$terms" ] || exit 0
+# Each added line with its file; plain text whatever the user's color settings.
+added="$(git diff --cached --no-color --no-ext-diff -U0 |
+  awk '/^\+\+\+ /{file = substr($0, 7); next} /^\+/{print file ": " substr($0, 2)}')"
+if printf '%s\n' "$added" | grep -i -F -f <(printf '%s\n' "$terms"); then
+  echo "pre-commit: personal data in the staged lines above; commit stopped" >&2
   exit 1
 fi
