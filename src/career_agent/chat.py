@@ -57,10 +57,11 @@ def subject_key(url: str | None = None, app: dict | None = None) -> str:
 def resolve(url: str | None = None, application: int | None = None) -> Subject:
     """The conversation about a saved posting, or an application's: the same one for both
     when they're the same posting, whatever address each has (two Indeed country domains).
-    The AI reads the saved posting when there is one, else the application's copy.
-    LookupError when there's no such posting or application."""
+    The AI reads the saved posting when there is one (the one at that address, else the
+    first saved with its key), else the application's copy. LookupError when there's no such
+    posting or application."""
     if url:
-        job = db.get_job_by_key(posting_key(url))
+        job = db.get_job(url) or db.get_job_by_key(posting_key(url))
         if job is None:
             raise LookupError(t("score_no_job"))
         return _of_job(job, subject_key(url=job["url"]))
@@ -68,7 +69,9 @@ def resolve(url: str | None = None, application: int | None = None) -> Subject:
     if app is None:
         raise LookupError(t("application_not_found"))
     key = subject_key(app=app)
-    job = db.get_job_by_key(app["key"]) if app["key"] else None
+    job = (db.get_job(app["url"]) if app["url"] else None) or (
+        db.get_job_by_key(app["key"]) if app["key"] else None
+    )
     if job:
         return _of_job(job, key)
     return Subject(

@@ -379,3 +379,25 @@ def test_a_posting_saved_under_another_address_is_the_same_conversation(monkeypa
     # Removing the application keeps the saved posting's conversation.
     assert client.delete(f"/api/applications/{a['id']}").status_code == 200
     assert len(client.get("/api/chat", params={"url": saved}).json()["messages"]) == 2
+
+
+def test_a_posting_saved_under_two_addresses_is_read_at_the_one_asked(monkeypatch):
+    calls = _engine(monkeypatch)
+    jk = "0123456789abcdef"
+    first, second = (f"https://{c}.indeed.com/viewjob?jk={jk}" for c in ("de", "ch"))
+    for url, text in ((first, "Erster Text."), (second, "Second text.")):
+        db.save_job(
+            {
+                "url": url,
+                "site": "indeed",
+                "title": "Dev",
+                "work_mode": "onsite",
+                "description": text,
+            }
+        )
+    client.post("/api/chat", json={"url": second, "text": "Q?"})
+    _settled(url=second)
+    assert "Second text." in calls[0]["prompt"]
+    assert client.get("/api/chat", params={"url": first}).json()["subject"] == (
+        f"posting:indeed:{jk}"
+    )  # one conversation for both
