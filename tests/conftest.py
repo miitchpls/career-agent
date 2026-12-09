@@ -10,6 +10,12 @@ def pytest_addoption(parser):
         default=False,
         help="rewrite tests/corpus/cases/*/expected.json from the current results",
     )
+    parser.addoption(
+        "--update-contract",
+        action="store_true",
+        default=False,
+        help="rewrite tests/contract/*.json from the server's current answers",
+    )
 
 
 @pytest.fixture(autouse=True)

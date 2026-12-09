@@ -557,6 +557,13 @@ that let it through today are `xfail`, each with its cause, and a case's `known`
 A change to the heuristics adds its case first; `uv run pytest tests/test_corpus.py --update-corpus` writes the
 snapshots again, and each changed line is explained in the commit.
 
+The answers the UI reads most (applications, the selection, the export preview, a conversation, a score, a CV,
+the search results) are kept as examples in `tests/contract/*.json`, made by `tests/test_contract.py` from
+invented data with the clock fixed. `web/src/lib/contract.test.ts` gives them to the UI's types, so a field the
+server renames, removes or sends as another type fails `pytest` and then `tsc -b`. After a change on purpose,
+`uv run pytest tests/test_contract.py --update-contract` writes them again, and the UI's types follow. A refused
+request reaches the UI as an `ApiError`: the server's message and the HTTP status.
+
 ### Invariants
 
 What a change must keep true; a review checks a change against this list.

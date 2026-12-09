@@ -363,6 +363,24 @@ export interface UploadedFile {
   mime: string
 }
 
+/** The server's refusal: its message, in the UI's language, and the HTTP status (409: busy or
+ * paused, 404: not found, 400 and 422: a request it won't take). */
+export class ApiError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = "ApiError"
+    this.status = status
+  }
+}
+
+/** A refused answer's error: the server's message, or a generic one when it has none (a 422's
+ * `detail` is a list of fields). */
+function refusal(res: Response, body: unknown): ApiError {
+  const detail = (body as { detail?: unknown } | null)?.detail
+  return new ApiError(typeof detail === "string" ? detail : msgs().common.invalidRequest, res.status)
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // FormData sets its own multipart Content-Type.
   const json = !(init?.body instanceof FormData)
@@ -380,10 +398,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(msgs().common.serverDown)
   })
   const body = await res.json().catch(() => null)
-  if (!res.ok) {
-    const detail = body?.detail
-    throw new Error(typeof detail === "string" ? detail : msgs().common.invalidRequest)
-  }
+  if (!res.ok) throw refusal(res, body)
   return body as T
 }
 
@@ -409,10 +424,7 @@ async function download(path: string, body: unknown, fallback: string): Promise<
   }).catch(() => {
     throw new Error(msgs().common.serverDown)
   })
-  if (!res.ok) {
-    const detail = (await res.json().catch(() => null))?.detail
-    throw new Error(typeof detail === "string" ? detail : msgs().common.invalidRequest)
-  }
+  if (!res.ok) throw refusal(res, await res.json().catch(() => null))
   return { blob: await res.blob(), filename: attachmentName(res.headers.get("content-disposition")) ?? fallback }
 }
 
@@ -431,7 +443,7 @@ export interface ChatMessage {
 }
 
 export interface ChatState {
-  /** The conversation's key: the posting's link, or "application:<id>". */
+  /** The conversation's key: "posting:<posting key>", or "application:<id>" for one without a link. */
   subject: string
   messages: ChatMessage[]
   running: boolean
