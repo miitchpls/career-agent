@@ -3,6 +3,7 @@
 import base64
 import re
 import unicodedata
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
@@ -28,8 +29,8 @@ router = APIRouter()
 
 class CvRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
-    # The CV's language: the UI resolves "the posting's language" before asking.
-    language: cv_render.CvLanguage
+    # The CV's language; "job": the posting's (lang.cv_language), resolved here.
+    language: cv_render.CvLanguage | Literal["job"]
 
 
 @router.get("/api/jobs/cv")

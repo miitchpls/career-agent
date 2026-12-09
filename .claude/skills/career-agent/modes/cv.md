@@ -38,6 +38,9 @@ guidance apply from the next CV written; the others only to the PDF.
 uv run career-agent api POST /api/jobs/cv '{"url": "<link>", "language": "de"}' --wait --lang it
 ```
 
+`language` is a code, or `job` for the posting's own: the server reads it from the text (English when it can't
+tell) and `GET "/api/jobs/cv?url=<encoded>"` says which it reads (`postingLanguage`).
+
 A few minutes. The final state is `{"cv": ..., "earlier": ...}`; with `cv.status` `ready`, `cv.result` holds:
 
 - `changes`: what tailoring did, in a few lines. Pass them on.

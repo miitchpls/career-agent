@@ -2,5 +2,5 @@
   "profile": "nl_developer",
   "language": "nl",
   "length": "focused",
-  "known": "The invented tool 'Redis' stays: the profile's language is guessed as 'de' (Dutch 'die'), so a Dutch CV runs in the translated mode, where a plain capitalised word isn't a name (false negative)."
+  "known": "The invented tool 'Redis' is caught: the profile is read as Dutch, so a Dutch CV gets the strict check. 'Scrum-teams' trims an honest summary sentence: the profile holds 'Scrum' and 'teams', but a capital before a hyphen makes the compound a name it doesn't hold (false positive)."
 }

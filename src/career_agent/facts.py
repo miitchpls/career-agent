@@ -9,6 +9,7 @@ import itertools
 import re
 import unicodedata
 
+from . import lang
 from .profile import Profile
 
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
@@ -49,33 +50,6 @@ def texts(value) -> list[str]:
     if isinstance(value, int | float) and not isinstance(value, bool):
         return [str(value)]
     return []
-
-
-_COMMON = {
-    "it": frozenset(
-        ["il", "della", "per", "che", "con", "sono", "nel", "delle", "una", "dei"]
-    ),
-    "en": frozenset(
-        ["the", "and", "with", "for", "from", "that", "our", "into", "was", "were"]
-    ),
-    "de": frozenset(
-        ["und", "der", "die", "das", "mit", "für", "ist", "von", "bei", "wir"]
-    ),
-}
-
-
-def guess_language(text: str) -> str | None:
-    """ "ko" when most letters are Hangul, else the language whose common words are most
-    frequent; None when there's nothing to go by."""
-    letters = [c for c in text if c.isalpha()]
-    if letters and sum("\uac00" <= c <= "\ud7a3" for c in letters) >= 0.3 * len(
-        letters
-    ):
-        return "ko"
-    words = norm(text).split()
-    counts = {lang: sum(w in common for w in words) for lang, common in _COMMON.items()}
-    best = max(counts, key=lambda lang: counts[lang])
-    return best if counts[best] else None
 
 
 def is_german(text: str) -> bool:
@@ -179,7 +153,7 @@ class Known:
         self.words = norm(text)
         self.numbers = {n.replace(",", ".") for n in NUMBER.findall(text)}
         self.german = is_german(text)
-        self.language = guess_language(text)
+        self.language = lang.detect(text)[0]
 
     def new_facts(
         self,

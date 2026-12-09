@@ -168,5 +168,9 @@
     "version": 1,
     "stale": false
   },
-  "earlier": null
+  "earlier": null,
+  "postingLanguage": {
+    "language": "en",
+    "sure": true
+  }
 }

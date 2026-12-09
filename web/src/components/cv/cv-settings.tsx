@@ -16,7 +16,7 @@ import { CV_LANGUAGES, CV_LENGTHS, CV_TEMPLATES, LOCKED_SECTIONS, type CvOverrid
 import { footerApplies, jobCountry, resolveCv, useCvPrefs } from "@/lib/cv-prefs"
 import { intlTag, languageName, useT } from "@/lib/i18n"
 import { useProfile } from "@/lib/profile"
-import { NO_OVERRIDES, overrideCount, useCvSettings, useSaveCvSettings } from "@/lib/tailored-cv"
+import { NO_OVERRIDES, overrideCount, useCvSettings, useSaveCvSettings, useTailoredCv } from "@/lib/tailored-cv"
 import { cn } from "@/lib/utils"
 
 type Choice = "language" | "format" | "style" | "photo" | "length"
@@ -25,13 +25,16 @@ type Choice = "language" | "format" | "style" | "photo" | "length"
  * The choices of each CV setting, labelled; "auto" ones say what they come to for `job` when
  * given ("The posting's (English)").
  */
-export function useCvChoices(job?: Pick<Job, "location" | "description">) {
+export function useCvChoices(job?: Pick<Job, "url" | "location">) {
   const all = useT()
   const t = all.profileView
   const prefs = useCvPrefs()
   const { profile } = useProfile()
+  const posting = useTailoredCv(job?.url ?? "", !!job).data?.postingLanguage.language ?? null
   // What "auto" resolves to here, whatever the other settings.
-  const auto = job ? resolveCv({ ...prefs, language: "job", format: "auto", photo: "auto" }, job, true) : null
+  const auto = job
+    ? resolveCv({ ...prefs, language: "job", format: "auto", photo: "auto" }, job, true, posting)
+    : null
   const yes = (on: boolean) => (on ? all.cv.settings.yes : all.cv.settings.no)
   const withAuto = (label: string, value: string | null) => (value ? `${label} (${value})` : label)
   return {

@@ -38,7 +38,7 @@ from typing import Literal, NamedTuple
 
 from pydantic import Field
 
-from . import ai, db, runs
+from . import ai, db, lang, runs
 from .cv_render import CvLanguage, plain
 from .facts import _FILLER, TOKEN, Corpus, Known, has, is_name, norm, stem
 from .i18n import LOCALE, t
@@ -1009,12 +1009,15 @@ class Tailorer:
     def idle(self) -> bool:
         return self._runs.idle()
 
-    def start(self, url: str, language: CvLanguage) -> None:
+    def start(self, url: str, language: CvLanguage | Literal["job"]) -> None:
+        """`language` "job": the posting's (lang.cv_language)."""
         job = db.get_job(url)
         if job is None:
             raise LookupError(t("score_no_job"))
         if not (job.get("description") or "").strip():
             raise ValueError(t("cv_no_description"))
+        if language == "job":
+            language = lang.cv_language(job["description"])
         saved = db.latest_profile()
         if not saved:
             raise ValueError(t("cv_no_profile"))
@@ -1062,7 +1065,8 @@ class Tailorer:
 
 def state(url: str) -> dict:
     """The posting's latest CV and, while a new one runs or after it fails, the last finished
-    one. `stale`: the profile, the posting or the CV settings changed since."""
+    one. `stale`: the profile, the posting or the CV settings changed since.
+    `postingLanguage`: the posting's language (lang.detect), for "the posting's language"."""
     latest = db.latest_cv(url)
     if latest and latest["error"] == db.CV_INTERRUPTED:
         latest["error"] = t(db.CV_INTERRUPTED)
@@ -1076,4 +1080,8 @@ def state(url: str) -> dict:
             c["stale"] = c["inputs"] != now or (
                 profile is None or c["revision_id"] != profile["id"]
             )
-    return {"cv": latest, "earlier": earlier}
+    return {
+        "cv": latest,
+        "earlier": earlier,
+        "postingLanguage": lang.posting_language(job and job.get("description")),
+    }

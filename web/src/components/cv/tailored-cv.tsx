@@ -29,7 +29,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { type CvPdfRequest, type CvPrefs, type Job, type TailoredCv as Cv, type TailoredCvResult } from "@/lib/api"
 import { useCvPreview } from "@/lib/cv-preview"
-import { detectLanguage, type ResolvedCv } from "@/lib/cv-prefs"
+import type { ResolvedCv } from "@/lib/cv-prefs"
 import { CvSettings } from "@/components/cv/cv-settings"
 import { intlTag, languageName, useT } from "@/lib/i18n"
 import { shownScore, useScore } from "@/lib/job-score"
@@ -65,7 +65,7 @@ export function TailoredCv({ job, onOpenProfile }: { job: Job; onOpenProfile: ()
   const latest = state.data?.cv ?? null
   const shown = shownCv(state.data)
   const running = latest?.status === "running"
-  const generate = () => start.mutate(look.language)
+  const generate = () => start.mutate(prefs.language)
 
   if (!hasProfile(profile)) return <NoProfile onOpenProfile={onOpenProfile} />
   if (state.isPending)
@@ -308,8 +308,9 @@ function Result({
   const inCv = r.keywords.filter((k) => k.inCv).length
   const otherLanguage = look.language !== cv.language
   // Written in another language than the posting's: its keywords are in the posting's.
-  // Null when the posting's language can't be told: no note then, rather than a wrong one.
-  const jobLanguage = detectLanguage(job.description)
+  // Null unless the server is sure of the posting's language: no note then, rather than a wrong one.
+  const posting = useTailoredCv(job.url).data?.postingLanguage
+  const jobLanguage = posting?.sure ? posting.language : null
 
   return (
     <div>

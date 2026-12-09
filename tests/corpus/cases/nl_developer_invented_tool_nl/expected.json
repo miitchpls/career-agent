@@ -1,5 +1,8 @@
 {
-  "warnings": [],
+  "warnings": [
+    ["summary_trimmed", ["Scrum-teams"]],
+    ["bullet_restored", ["Redis"]]
+  ],
   "keywords": {
     "full-stack developer": "supported",
     "TypeScript": "listed",

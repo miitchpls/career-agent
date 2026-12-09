@@ -60,7 +60,8 @@ function useCvMutation<V>(url: string, fn: (v: V) => Promise<CvState>) {
   })
 }
 
-export const useStartCv = (url: string) => useCvMutation(url, (language: CvLanguage) => api.cv.start(url, language))
+export const useStartCv = (url: string) =>
+  useCvMutation(url, (language: CvLanguage | "job") => api.cv.start(url, language))
 export const useCancelCv = (url: string) => useCvMutation(url, () => api.cv.cancel(url))
 
 /** How many postings have a finished CV. */
@@ -175,8 +176,9 @@ export function useSaveCvSettings(url: string) {
 }
 
 /** What a CV for this posting looks like: the defaults, the posting's own settings, "auto"
- * resolved for it. */
-export function useCvLook(job: Pick<Job, "url" | "location" | "description">): {
+ * resolved for it (its language as the server reads it). To write one, ask for
+ * `prefs.language`: "job" is resolved by the server. */
+export function useCvLook(job: Pick<Job, "url" | "location">): {
   look: ResolvedCv
   prefs: CvPrefs
   overrides: CvOverrides
@@ -184,8 +186,9 @@ export function useCvLook(job: Pick<Job, "url" | "location" | "description">): {
   const defaults = useCvPrefs()
   const overrides = useCvSettings(job.url)
   const { profile } = useProfile()
+  const posting = useTailoredCv(job.url).data?.postingLanguage.language ?? null
   const prefs = applyOverrides(defaults, overrides)
-  return { look: resolveCv(prefs, job, !!profile.photo), prefs, overrides }
+  return { look: resolveCv(prefs, job, !!profile.photo, posting), prefs, overrides }
 }
 
 export type { CvPdfRequest }

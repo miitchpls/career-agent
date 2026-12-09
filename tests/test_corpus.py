@@ -50,7 +50,7 @@ def profile(pid: str) -> Profile:
 
 
 def language(pid: str) -> str:
-    """The language a profile is written in: its id's prefix (`Known` only guesses it)."""
+    """The language a profile is written in: its id's prefix (`Known` reads it, lang.detect)."""
     return pid.split("_")[0]
 
 
@@ -192,6 +192,12 @@ def test_a_profile_has_the_shape_of_one(pid):
     assert not any(known.holds_name(w) for w in ("Zentrix", "Corvanta", "Group"))
 
 
+@pytest.mark.parametrize("pid", PROFILES)
+def test_a_profiles_language_is_read(pid):
+    """Whether a CV is a translation, for the fact check, rests on it."""
+    assert Known(profile(pid)).language == language(pid)
+
+
 # --- Snapshots -----------------------------------------------------------------------------------
 
 
@@ -234,13 +240,6 @@ _GERMAN = (
 )
 
 
-def _misguessed(guess: str) -> str:
-    return (
-        f"profile language guessed as {guess}, so a CV in the profile's own language runs in "
-        "the translated mode, which lets a plain capitalised word through"
-    )
-
-
 LEAKS = {
     (pid, kind, lang): reason
     for kind in ("tool", "employer")
@@ -250,11 +249,9 @@ LEAKS = {
         ("en_nurse", "de", f"{_TRANSLATED}; {_GERMAN}"),
         ("de_mechanic", "de", _GERMAN),
         ("de_mechanic", "en", _TRANSLATED),
-        ("es_sales", "es", _misguessed("it")),
         ("es_sales", "en", _TRANSLATED),
-        ("pt_logistics", "pt", _misguessed("de (Portuguese 'das')")),
+        ("fr_accountant", "en", _TRANSLATED),
         ("pt_logistics", "en", _TRANSLATED),
-        ("nl_developer", "nl", _misguessed("de (Dutch 'die')")),
         ("nl_developer", "en", _TRANSLATED),
     ]
 }

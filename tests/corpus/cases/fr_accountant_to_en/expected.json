@@ -1,6 +1,6 @@
 {
   "warnings": [
-    ["headline_kept", ["Accountant", "Month-end", "VAT"]],
+    ["headline_kept", ["VAT"]],
     ["summary_trimmed", ["VAT", "VAT returns"]],
     ["bullet_restored", ["VAT", "VAT returns"]]
   ],

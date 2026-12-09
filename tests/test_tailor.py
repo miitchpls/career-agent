@@ -1263,3 +1263,18 @@ def test_a_shortened_description_keeps_its_line_breaks():
     # One sentence too long for the limit stays whole; a text that fits is untouched.
     assert _fit("A queue " + "y" * 80 + ". More.", 20) == "A queue " + "y" * 80 + "."
     assert _fit(text, 500) == text
+
+
+def test_a_cv_in_the_postings_language_is_resolved_by_the_server(monkeypatch):
+    german = (
+        "Wir suchen eine Person mit Erfahrung für das Team: Go, Kafka und Kubernetes."
+    )
+    db.save_job(JOB | {"description": german})
+    client.put("/api/profile", json={"profile": PROFILE})
+    calls = _engine(monkeypatch, answer())
+    r = client.post("/api/jobs/cv", json={"url": URL, "language": "job"})
+    assert r.status_code == 202
+    assert _settled()["language"] == "de"
+    assert "German" in calls[0]["system"] or "Deutsch" in calls[0]["system"]
+    bad = client.post("/api/jobs/cv", json={"url": URL, "language": "xx"})
+    assert bad.status_code == 422

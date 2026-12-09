@@ -233,7 +233,7 @@ function JobDetails({
 }) {
   const all = useT()
   const t = all.jobs
-  const { look } = useCvLook(job)
+  const { prefs: cvPrefs } = useCvLook(job)
   const cvState = useTailoredCv(job.url).data
   const cv = shownCv(cvState)
   const writing = cvState?.cv?.status === "running"
@@ -255,7 +255,7 @@ function JobDetails({
     setTab("cv")
     // What's missing (profile, engine, text) the tab says.
     if (canTailor && !writing && !startCv.isPending)
-      startCv.mutate(look.language)
+      startCv.mutate(cvPrefs.language)
   }
   // Gone to the board's page: on coming back, ask whether the user applied. Only once the page
   // was really left (another tab or window) and is back: a posting opened in a background tab

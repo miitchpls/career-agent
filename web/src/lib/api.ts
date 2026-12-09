@@ -319,6 +319,9 @@ export interface TailoredCv {
 export interface CvState {
   cv: TailoredCv | null
   earlier: TailoredCv | null
+  /** The posting's language (career_agent.lang): null when it can't be told; `sure` when the
+   * text is plainly in it. A CV "in the posting's language" is in English when it's null. */
+  postingLanguage: { language: CvLanguage | null; sure: boolean }
 }
 
 /** One posting's own CV settings: each one set (not null) replaces the default for it only. */
@@ -670,7 +673,8 @@ export const api = {
     savePrefs: (prefs: CvPrefs) => put<CvPrefs>("/api/cv/preferences", prefs),
     preview: (body: CvPreviewRequest) => post<{ pages: Partial<Record<CvTemplate, string>>; sample: boolean }>("/api/cv/preview", body),
     get: (url: string) => request<CvState>(`/api/jobs/cv?url=${encodeURIComponent(url)}`),
-    start: (url: string, language: CvLanguage) => post<CvState>("/api/jobs/cv", { url, language }),
+    /** `language` "job": the posting's, as the server reads it. */
+    start: (url: string, language: CvLanguage | "job") => post<CvState>("/api/jobs/cv", { url, language }),
     cancel: (url: string) => del<CvState>(`/api/jobs/cv?url=${encodeURIComponent(url)}`),
     count: () => request<{ postings: number }>("/api/jobs/cv/count"),
     settings: (url: string) => request<CvOverrides>(`/api/jobs/cv/settings?url=${encodeURIComponent(url)}`),
