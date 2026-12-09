@@ -15,6 +15,7 @@ uv run career-agent                               # http://127.0.0.1:8000
 |---|---|---|
 | `HOST` | `127.0.0.1` | `0.0.0.0` exposes the app on the local network. There is no login: anyone on the network can use it. |
 | `PORT` | `8000` | |
+| `CAREER_AGENT_DATA` | `data` | The data folder, relative to the working directory. Another one holds a copy, to try a migration on |
 
 Data goes to `data/` in the working directory (see [Data on disk](#data-on-disk)).
 
@@ -494,6 +495,28 @@ Profile tables:
 | `job_cvs` | Tailored CVs, one row per run: the CV's content as a profile, keywords, checks, and the AI's raw answer |
 | `chat_messages` | Conversations about a posting: questions and answers, with each answer's status and the AI's raw answer |
 
+### Upgrades
+
+The database carries its schema version. A server whose code is newer migrates it at start, after copying the
+file next to itself as `data/jobs.before-v<N>-<time>.db` (N the first version the migration writes; the last
+three copies are kept). Each step of a migration and its version are written in one transaction, so a step
+that fails leaves the database as it was and the server doesn't start. A database newer than the code (written
+by a later version, then the code went back) stops the start too, untouched: run the code that wrote it, or put
+back the copy.
+
+To put a copy back: stop the server, `cp data/jobs.before-v<N>-<time>.db data/jobs.db`, and run the code from
+before version N.
+
+To try a migration on a copy before the real database meets it:
+
+```bash
+mkdir -p /tmp/ca-copy && cp data/jobs.db /tmp/ca-copy/
+CAREER_AGENT_DATA=/tmp/ca-copy uv run python -m career_agent.migrations --check
+```
+
+It prints the rows of each table before and after, the version reached and SQLite's integrity check. It refuses
+the default folder and one a running server holds. The copy holds your data: delete it afterwards.
+
 **Start over** on the profile page deletes the profile, drafts, reviews, CVs, attachments and the conversations
 about postings. Postings and saved searches
 are unaffected.
@@ -534,6 +557,7 @@ What a change must keep true; a review checks a change against this list.
 
 | Fact or rule | Where it lives | Its only writer or owner |
 |---|---|---|
+| The schema's version | `PRAGMA user_version` | `migrations.py`: one step per version, never edited once merged, never backwards |
 | An application's status | The last row of `application_events` | `applications.py` |
 | A background run's state (`running` → `ready`, `failed` or `cancelled`) | The run's row (`job_scores`, `job_cvs`, `chat_messages`, `profile_drafts`, `profile_reviews`) | The run's own thread, each write conditional on the state it expects (`db._update_run`); the server's start marks every `running` one `failed` |
 
@@ -553,6 +577,7 @@ src/career_agent/
   boards.py    LinkedIn and Indeed through JobSpy: one list page per request; one posting by its id
   job_link.py  Opening a posting (from the list or a link) within the boards' limits: what stores it
   db.py        SQLite schema and queries
+  migrations.py  Schema versions: the frozen base up to v14, one step per version after it, copies, checks
   geo.py       City autocomplete and English names for the boards
   fx.py        ECB exchange rates
   profile.py   Profile model, CV reading, import pipeline, CV preferences

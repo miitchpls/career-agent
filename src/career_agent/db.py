@@ -8,13 +8,17 @@ from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from . import fx
+from . import datalock, fx
 from .query import Query
 
 log = logging.getLogger(__name__)
 
-DB_PATH = Path("data/jobs.db")
-SCHEMA_VERSION = 14
+DB_PATH = datalock.data_root() / "jobs.db"
+SCHEMA_VERSION = (
+    14  # a new version: its step in migrations.MIGRATIONS, and SCHEMA to match
+)
+
+# The schema of a new database. An existing one gets there through migrations.py.
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -220,76 +224,11 @@ def connect():
 
 
 def init() -> None:
-    with connect() as conn:
-        version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if version < 2:
-            # v1 had an incompatible layout and only ever held throwaway test data.
-            conn.executescript("DROP TABLE IF EXISTS hits; DROP TABLE IF EXISTS jobs;")
-        conn.executescript(SCHEMA)
-        hit_columns = {r["name"] for r in conn.execute("PRAGMA table_info(hits)")}
-        if hit_columns and "label" not in hit_columns:  # v2 -> v3 (gone since v12)
-            conn.execute("ALTER TABLE hits ADD COLUMN label TEXT")
-        job_columns = {r["name"] for r in conn.execute("PRAGMA table_info(jobs)")}
-        if "job_type" not in job_columns:  # v3 -> v4
-            conn.execute("ALTER TABLE jobs ADD COLUMN job_type TEXT")
-        if "places" not in job_columns:  # v11 -> v12
-            conn.execute("ALTER TABLE jobs ADD COLUMN places TEXT")
-        if "by_hand" not in job_columns:  # v13 -> v14
-            conn.execute(
-                "ALTER TABLE jobs ADD COLUMN by_hand INTEGER NOT NULL DEFAULT 0"
-            )
-        pause_columns = {
-            r["name"] for r in conn.execute("PRAGMA table_info(board_pauses)")
-        }
-        if "strikes" not in pause_columns:  # v10 -> v11
-            conn.execute(
-                "ALTER TABLE board_pauses ADD COLUMN strikes INTEGER NOT NULL DEFAULT 1"
-            )
-        if 2 <= version < 12:
-            _keep_opened_jobs(conn)
-        if version < 14:
-            # Saved by adding their application before the flag: within the same request.
-            # After the v12 copy, which can't be taken with this write pending.
-            conn.execute(
-                "UPDATE jobs SET by_hand = 1 WHERE EXISTS (SELECT 1 FROM applications a "
-                "WHERE a.url = jobs.url AND abs(julianday(a.created_at) - "
-                "julianday(jobs.first_seen)) * 86400 <= 2)"
-            )
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+    """The database at this code's schema version (migrations.py): created, or migrated
+    after a copy; a newer one stops the start."""
+    from . import migrations
 
-
-def _keep_opened_jobs(conn: sqlite3.Connection) -> None:
-    """v11 -> v12: `jobs` held every posting a search found; now only those the user opened.
-
-    Kept: postings opened from a link, scored, with a CV, or tracked as an application. The
-    database is copied next to itself first (jobs.before-v12.db), since this deletes rows.
-    """
-    tables = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master")}
-    used = [
-        "SELECT url FROM job_scores",
-        "SELECT url FROM job_cvs",
-        "SELECT url FROM applications",
-    ]
-    if "hits" in tables:
-        used.append("SELECT url FROM hits WHERE place = 'link'")
-    unused = f"FROM jobs WHERE url NOT IN ({' UNION '.join(used)})"
-    gone = conn.execute(f"SELECT count(*) {unused}").fetchone()[0]
-    if gone:
-        backup = DB_PATH.with_name(f"{DB_PATH.stem}.before-v12{DB_PATH.suffix}")
-        copy = sqlite3.connect(backup)
-        try:
-            conn.backup(copy)
-        finally:
-            copy.close()
-        conn.execute(f"DELETE {unused}")
-        log.warning("removed %d postings never opened; a copy is in %s", gone, backup)
-    if "hits" in tables:  # where the kept postings were found, before the table goes
-        conn.execute(
-            "UPDATE jobs SET places = (SELECT ',' || group_concat(DISTINCT place) || ',' "
-            "FROM hits WHERE hits.url = jobs.url AND place != 'link')"
-        )
-    conn.execute("DROP TABLE IF EXISTS hits")
-    conn.execute("DROP TABLE IF EXISTS board_searches")
+    migrations.migrate(DB_PATH)
 
 
 def dismiss(url: str, site: str | None, title: str | None, company: str | None) -> None:
