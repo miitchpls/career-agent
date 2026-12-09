@@ -132,7 +132,7 @@ def select(req: ExportRequest) -> list[dict]:
     out = []
     for a in applications.all_():
         day = _local(sent_at(a), zone).date()
-        if req.since and day < req.since or req.until and day > req.until:
+        if (req.since and day < req.since) or (req.until and day > req.until):
             continue
         if a["events"][-1]["status"] not in wanted or not matches(a, req.q):
             continue

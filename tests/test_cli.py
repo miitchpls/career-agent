@@ -99,7 +99,7 @@ def test_the_import_form_reaches_the_server(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "waiter", lambda *a: None)
     from career_agent.app import importer
 
-    monkeypatch.setattr(importer, "start", lambda doc_id: starts.append(doc_id))
+    monkeypatch.setattr(importer, "start", starts.append)
     cv = tmp_path / "cv.md"
     cv.write_text("Jane Roe\nBackend Engineer at Lumen, 2020-2024.")
     code, out, _ = call(capsys, "POST", "/api/profile/import", "--text-file", str(cv))

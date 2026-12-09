@@ -31,6 +31,14 @@ dev = [
     "pytest>=9.2.0",
 ]
 
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "UP", "SIM", "RUF", "PLE", "PLW"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # "ambiguous" characters: wanted, the app speaks 13 languages
+    "E731",  # a lambda named for one use reads better than a def here
+    "PLW0603",  # module caches (fx, boards) are globals on purpose
+    "PLW2901",  # normalising the loop variable in place
+]
 
 [tool.ruff.lint.per-file-ignores]
 # Pydantic models (through schema.Model, which ruff can't follow across modules): their

@@ -170,7 +170,7 @@ def page(site: Site, args: dict, order: Order, start: Cursor) -> Result:
         else:
             posts, result.next = _indeed_page(scraper, order, start)
         result.rows = [to_row(p) for p in posts]
-    except Exception as e:  # noqa: BLE001 - a board failure must still count its requests
+    except Exception as e:  # a board failure must still count its requests
         log.warning("%s page failed: %s", site, e)
         result.error = str(e)
     if site == "indeed":
@@ -205,7 +205,7 @@ def _linkedin_page(scraper: _LinkedIn, start: int) -> tuple[list[JobPost], Curso
             continue
         try:
             posts.append(scraper._process_job(card, job_id))
-        except Exception as e:  # noqa: BLE001 - one odd card shouldn't lose the page
+        except Exception as e:  # one odd card shouldn't lose the page
             log.warning("linkedin card %s skipped: %s", job_id, e)
     following = start + LINKEDIN_PAGE
     full = len(cards) >= LINKEDIN_PAGE and following < LINKEDIN_MAX_RESULTS
@@ -288,7 +288,7 @@ def _indeed_ask(
             continue
         try:
             posts.append(scraper._process_job(r.job))
-        except Exception as e:  # noqa: BLE001 - one odd posting shouldn't lose the page
+        except Exception as e:  # one odd posting shouldn't lose the page
             log.warning("indeed posting skipped: %s", e)
     following = search.nextCursor if search.results else None
     sort = "date" if by_date else "relevance"
@@ -321,7 +321,7 @@ def open_linkedin(job_id: str) -> Result:
     result = Result()
     try:
         response = scraper.session.get(url)
-    except Exception as e:  # noqa: BLE001 - network failures are reported, never raised
+    except Exception as e:  # network failures are reported, never raised
         result.error = str(e)
     else:
         if scraper.blocked or response.status_code != 200:
@@ -486,7 +486,7 @@ def open_indeed(host: str, key: str) -> Result:
                 Indeed.api_url, json={"query": shape.format(key=key, fields=fields)}
             )
             data = response.json() if response.status_code == 200 else {}
-        except Exception as e:  # noqa: BLE001 - network failures are reported, never raised
+        except Exception as e:  # network failures are reported, never raised
             result.error = str(e)
             break
         if scraper.blocked or response.status_code != 200:
@@ -506,7 +506,7 @@ def open_indeed(host: str, key: str) -> Result:
         if jobs:
             try:
                 result.rows.append(to_row(scraper._process_job(jobs[0])))
-            except Exception as e:  # noqa: BLE001 - an answer JobSpy can't parse is unreadable
+            except Exception as e:  # an answer JobSpy can't parse is unreadable
                 result.error = f"unreadable posting: {e}"[:300]
         break
     result.requests = scraper.requests

@@ -1,3 +1,4 @@
+import contextlib
 import json
 import time
 
@@ -601,10 +602,8 @@ def test_encrypted_and_broken_pdfs():
     # Whatever pypdf raises on a broken file is "can't read", never a 500
     truncated = _pdf(words)[:-60]
     for data in (truncated, b"%PDF-1.7\n" + b"\x00" * 400):
-        try:
+        with contextlib.suppress(ValueError):
             profile.read_upload("bad.pdf", data)
-        except ValueError:
-            pass
 
 
 def test_pdf_reader_crash_is_a_readable_error(monkeypatch):
@@ -736,7 +735,8 @@ def test_cv_preferences_are_saved():
     )
     db.set_setting("cv_prefs", '{"style": "removed-style"}')  # unreadable: defaults
     assert client.get("/api/cv/preferences").json()["style"] == "standard"
-    db.set_setting("cv_prefs", '{"photo_style": "rounded"}')  # a shape no longer offered
+    # A shape no longer offered
+    db.set_setting("cv_prefs", '{"photo_style": "rounded"}')
     assert client.get("/api/cv/preferences").json()["photoStyle"] == "circle"
     bad = {**prefs, "footerCountries": ["Italy"]}
     assert client.put("/api/cv/preferences", json=bad).status_code == 422

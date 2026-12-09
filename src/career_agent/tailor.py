@@ -603,7 +603,7 @@ class _Checker:
 
 def _headline(raw: dict, p: Profile, c: _Checker) -> str:
     text = _text(raw["headline"], 200)
-    if not text or not p.headline and not p.experiences:
+    if not text or (not p.headline and not p.experiences):
         return p.headline
     bad = c.problems(text, p.headline)
     if len(text) > MAX_HEADLINE:
