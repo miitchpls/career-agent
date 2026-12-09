@@ -673,6 +673,14 @@ export const ja: Messages = {
     },
     preview: "プレビュー",
     highlight: "変更を強調",
+    pages: (n) => `${n}ページ`,
+    full: {
+      open: "全体プレビューを開く",
+      title: "全体プレビュー",
+      hint: "ダウンロードされるPDFの全ページです。",
+      alt: (n, total) => `CVの${total}ページ中${n}ページ目`,
+      cut: (shown, total) => `全${total}ページのうち、最初の${shown}ページを表示しています。`,
+    },
     mark: "この求人用に作成した履歴書",
     settings: {
       yes: "はい",

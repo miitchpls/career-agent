@@ -69,4 +69,14 @@ uv run career-agent api POST /api/jobs/cv/pdf \
 It prints the last finished CV with the settings from step 1 (`template` is the style). `503`: no Chromium-family
 browser was found; tell the user to install Chrome or Chromium. Give the user the file's path; `data/` is
 private and never committed. The UI shows the CV, with its changes highlighted, at
-`http://127.0.0.1:8000/jobs/<site>-<id>/cv`.
+`http://127.0.0.1:8000/jobs/<site>-<id>/cv`; clicking its preview shows every page of the PDF.
+
+How many pages the PDF has (tell the user with the path): the same body plus `"images": false`.
+
+```bash
+uv run career-agent api POST /api/jobs/cv/pages \
+  '{"url": "<link>", "template": "standard", "format": "a4", "photo": true, "footer": "", "images": false}'
+```
+
+It answers `{"count": 2, ...}`, with the same errors as the PDF. Leave `images` out only for the UI: the pages
+come back as images, about 250 KB each.

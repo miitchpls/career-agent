@@ -676,6 +676,14 @@ export const nl: Messages = {
     },
     preview: "Voorbeeld",
     highlight: "Wijzigingen markeren",
+    pages: (n) => (n === 1 ? "1 pagina" : `${n} pagina's`),
+    full: {
+      open: "Volledig voorbeeld openen",
+      title: "Volledig voorbeeld",
+      hint: "Alle pagina's van de pdf, zoals je hem downloadt.",
+      alt: (n, total) => `Cv-pagina ${n} van ${total}`,
+      cut: (shown, total) => `De eerste ${shown} van ${total} pagina's worden getoond.`,
+    },
     mark: "Cv gemaakt voor deze vacature",
     settings: {
       yes: "ja",

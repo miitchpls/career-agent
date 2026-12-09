@@ -678,6 +678,14 @@ export const de: Messages = {
     },
     preview: "Vorschau",
     highlight: "Änderungen hervorheben",
+    pages: (n) => (n === 1 ? "1 Seite" : `${n} Seiten`),
+    full: {
+      open: "Vollständige Vorschau öffnen",
+      title: "Vollständige Vorschau",
+      hint: "Alle Seiten des PDFs, so wie du es herunterlädst.",
+      alt: (n, total) => `Lebenslauf, Seite ${n} von ${total}`,
+      cut: (shown, total) => `Gezeigt werden die ersten ${shown} von ${total} Seiten.`,
+    },
     mark: "Lebenslauf für diese Stelle erstellt",
     settings: {
       yes: "ja",

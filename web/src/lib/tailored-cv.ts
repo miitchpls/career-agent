@@ -2,10 +2,20 @@
  * Tailored CVs, written by the server with the user's AI CLI (`career_agent.tailor`): one per
  * posting, polled while it's being written, downloaded as a PDF the server prints.
  */
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { api, type CvLanguage, type CvOverrides, type CvPdfRequest, type CvPrefs, type CvState, type Job, type TailoredCv } from "@/lib/api"
+import {
+  api,
+  type CvLanguage,
+  type CvOverrides,
+  type CvPagesRequest,
+  type CvPdfRequest,
+  type CvPrefs,
+  type CvState,
+  type Job,
+  type TailoredCv,
+} from "@/lib/api"
 import { resolveCv, useCvPrefs, type ResolvedCv } from "@/lib/cv-prefs"
 import { msgs } from "@/lib/i18n"
 import { hasProfile, useProfile } from "@/lib/profile"
@@ -71,6 +81,35 @@ export function useDownloadCv() {
     onSuccess: ({ blob, filename }) => saveFile(blob, filename),
     onError: (e) => toast.error(msgs().cv.pdfFailed, { description: e.message }),
   })
+}
+
+/**
+ * The PDF's real pages, as the server prints them: the count alone (`images: false`, small) or
+ * the page images too (about 250 KB a page). The key holds all the PDF depends on: the CV's
+ * id (a new version is a new CV), the request, and the photo's shape, which the server reads
+ * from the settings. The same key is the same PDF, so it stays fresh; the images leave the
+ * cache a few minutes after nothing shows them.
+ */
+export const cvPagesQuery = (cvId: number, body: CvPagesRequest, photoStyle: CvPrefs["photoStyle"]) => ({
+  queryKey: [
+    "cv-pages",
+    cvId,
+    body.url,
+    body.template,
+    body.format,
+    body.photo,
+    body.footer,
+    body.images ?? true,
+    photoStyle,
+  ],
+  queryFn: () => api.cv.pages(body),
+  staleTime: Infinity,
+  gcTime: 5 * 60_000,
+  retry: false,
+})
+
+export function useCvPages(cvId: number, body: CvPagesRequest, photoStyle: CvPrefs["photoStyle"], enabled = true) {
+  return useQuery({ ...cvPagesQuery(cvId, body, photoStyle), enabled, placeholderData: keepPreviousData })
 }
 
 // --- One posting's own settings -------------------------------------------------------------

@@ -367,6 +367,13 @@ returns structured content and the server builds and checks the CV:
 - **Download PDF** prints the CV in the chosen template with a Chromium-family browser found on the computer
   (Chrome, Chromium, Edge, Brave, or Playwright's Chromium), headless, without network: the same engine career-ops
   prints with.
+- **Preview** shows the CV's first page at once, drawn from its HTML, with the rewritten and moved texts
+  highlighted, and next to its title how many pages the PDF has. Clicking it opens the **full preview**: every page
+  of the PDF the download makes, one under the other, with the template picker and the Download button. Those pages
+  are the PDF printed as above and drawn as images (PDFium), so the page breaks are the real ones; they carry no
+  highlights. The count is asked when the tab shows the CV, the images when the full preview opens (or a moment
+  before, when the pointer or focus reaches the preview). The server keeps nothing; the UI keeps each answer until
+  the CV, the template, the format, the photo, its shape or the footer change.
 
 **Settings** in the CV tab change the CV settings for that posting only (language, format, style, photo, length,
 footer, fixed sections, plus guidance added to the default one); the defaults stay as set on the profile page. Language,
@@ -553,6 +560,7 @@ tests/
 | `GET /api/jobs/cv?url=` · `POST /api/jobs/cv` · `DELETE /api/jobs/cv?url=` | A posting's tailored CV (and the last finished one) · start (`language`) · cancel |
 | `GET/PUT /api/jobs/cv/settings` | A posting's own CV settings (each one set replaces the default for it only) |
 | `POST /api/jobs/cv/pdf` · `GET /api/jobs/cv/count` | The last finished CV as a PDF, in a template and format · postings with a CV |
+| `POST /api/jobs/cv/pages` | The same PDF's pages: `count`, and with `images` (default true) the first 12 as PNG data URLs (`pages`, 1600 px wide) and the first one's `width`/`height`. Same body and errors as the PDF |
 | `POST /api/cv/preview` | CV templates filled with a profile (or the sample) as HTML, several per request; optional highlighted texts |
 | `GET/PUT/DELETE /api/profile` | Profile and open draft · save · delete everything |
 | `POST /api/profile/import` | Start an import (multipart: `file` or `text`) |

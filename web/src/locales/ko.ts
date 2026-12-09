@@ -675,6 +675,14 @@ export const ko: Messages = {
     },
     preview: "미리보기",
     highlight: "변경 사항 강조",
+    pages: (n) => `${n}페이지`,
+    full: {
+      open: "전체 미리보기 열기",
+      title: "전체 미리보기",
+      hint: "다운로드될 PDF의 모든 페이지입니다.",
+      alt: (n, total) => `CV ${total}페이지 중 ${n}페이지`,
+      cut: (shown, total) => `전체 ${total}페이지 중 처음 ${shown}페이지만 표시합니다.`,
+    },
     mark: "이 채용공고용으로 생성된 이력서",
     settings: {
       yes: "예",

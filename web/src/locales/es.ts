@@ -676,6 +676,14 @@ export const es: Messages = {
     },
     preview: "Vista previa",
     highlight: "Resaltar cambios",
+    pages: (n) => (n === 1 ? "1 página" : `${n} páginas`),
+    full: {
+      open: "Abrir la vista previa completa",
+      title: "Vista previa completa",
+      hint: "Todas las páginas del PDF, tal como lo descargarás.",
+      alt: (n, total) => `Página ${n} de ${total} del CV`,
+      cut: (shown, total) => `Se muestran las primeras ${shown} de ${total} páginas.`,
+    },
     mark: "CV generado para esta oferta",
     settings: {
       yes: "sí",

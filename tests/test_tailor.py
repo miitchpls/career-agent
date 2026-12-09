@@ -1,3 +1,4 @@
+import base64
 import time
 
 import pytest
@@ -427,6 +428,103 @@ def test_pdf_of_the_last_cv(monkeypatch):
 
     monkeypatch.setattr(pdf, "html_to_pdf", none)
     assert client.post("/api/jobs/cv/pdf", json=body).status_code == 503
+
+
+def _two_pages() -> bytes:
+    """A two-page A4 PDF with a line of text on each page, built by hand."""
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
+    ]
+    for n, text in ((4, b"Giulia Ferri"), (6, b"Lumen Analytics")):
+        stream = b"BT /F1 24 Tf 72 750 Td (" + text + b") Tj ET"
+        objects += [
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents %d 0 R "
+            b"/Resources << /Font << /F1 7 0 R >> >> >>" % n,
+            b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        ]
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    out, offsets = b"%PDF-1.4\n", []
+    for i, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objects) + 1,
+        xref,
+    )
+    return out
+
+
+def _png_width(png: bytes) -> int:
+    return int.from_bytes(png[16:20], "big")
+
+
+def test_pdf_pages_as_images():
+    data = _two_pages()
+    assert pdf.page_count(data) == 2
+    images = pdf.pdf_to_images(data)
+    assert len(images) == 2
+    assert all(x.startswith(b"\x89PNG") for x in images)
+    assert [_png_width(x) for x in images] == [pdf.PAGE_PX, pdf.PAGE_PX]
+    assert _png_width(pdf.pdf_to_images(data, width=400)[0]) == 400
+    with pytest.raises(pdf.PdfError):
+        pdf.pdf_to_images(b"%PDF-1.7 not a pdf")
+    with pytest.raises(pdf.PdfError):
+        pdf.page_count(b"garbage")
+
+
+def test_pdf_pages_stop_at_the_limit(monkeypatch):
+    monkeypatch.setattr(pdf, "MAX_PAGES", 1)
+    assert len(pdf.pdf_to_images(_two_pages())) == 1
+    assert pdf.page_count(_two_pages()) == 2
+
+
+def test_pages_of_the_last_cv(monkeypatch):
+    db.save_job(JOB)
+    client.put("/api/profile", json={"profile": PROFILE})
+    body = {"url": URL, "template": "standard", "format": "a4"}
+    assert client.post("/api/jobs/cv/pages", json=body).status_code == 404
+    _engine(monkeypatch, answer())
+    client.post("/api/jobs/cv", json={"url": URL, "language": "en"})
+    _settled()
+    seen = {}
+
+    def fake(html, browser=None):
+        seen["html"] = html
+        return _two_pages()
+
+    monkeypatch.setattr(pdf, "html_to_pdf", fake)
+    r = client.post("/api/jobs/cv/pages", json={**body, "footer": "GDPR consent."})
+    assert r.status_code == 200
+    got = r.json()
+    assert got["count"] == 2 and len(got["pages"]) == 2
+    assert (
+        got["width"] == pdf.PAGE_PX and abs(got["height"] - pdf.PAGE_PX * 842 / 595) < 2
+    )
+    for url in got["pages"]:
+        head, data = url.split(",", 1)
+        assert head == "data:image/png;base64"
+        assert base64.b64decode(data).startswith(b"\x89PNG")
+    assert "GDPR" in seen["html"]
+
+    r = client.post("/api/jobs/cv/pages", json={**body, "images": False})
+    assert r.json() == {"count": 2, "width": 0, "height": 0, "pages": []}
+
+    monkeypatch.setattr(
+        pdf, "html_to_pdf", lambda html, browser=None: b"%PDF-1.7 broken"
+    )
+    r = client.post("/api/jobs/cv/pages", json=body)
+    assert r.status_code == 503 and r.json()["detail"]
+
+    def none(html, browser=None):
+        raise pdf.PdfError("no browser")
+
+    monkeypatch.setattr(pdf, "html_to_pdf", none)
+    r = client.post("/api/jobs/cv/pages", json=body)
+    assert r.status_code == 503 and r.json()["detail"] == "no browser"
 
 
 def test_pdf_names():

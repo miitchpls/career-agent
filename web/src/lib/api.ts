@@ -343,6 +343,19 @@ export interface CvPdfRequest {
   footer: string
 }
 
+/** The PDF's pages: `images: false` asks for the count only. */
+export type CvPagesRequest = CvPdfRequest & { images?: boolean }
+
+export interface CvPages {
+  /** How many pages the PDF has: more than `pages` holds past the server's limit. */
+  count: number
+  /** The first image's size in pixels; 0 without images. */
+  width: number
+  height: number
+  /** PNG data URLs, in order. */
+  pages: string[]
+}
+
 export interface UploadedFile {
   id: string
   url: string
@@ -648,6 +661,8 @@ export const api = {
     saveSettings: (url: string, settings: CvOverrides) => put<CvOverrides>("/api/jobs/cv/settings", { url, settings }),
     /** The PDF file and the name the server gives it. */
     pdf: (body: CvPdfRequest) => download("/api/jobs/cv/pdf", body, "CV.pdf"),
+    /** The PDF's pages as images, and how many there are. */
+    pages: (body: CvPagesRequest) => post<CvPages>("/api/jobs/cv/pages", body),
   },
   profile: {
     get: () => request<ProfileState>("/api/profile"),

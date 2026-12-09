@@ -681,6 +681,14 @@ export const it = {
     },
     preview: "Anteprima",
     highlight: "Evidenzia le modifiche",
+    pages: (n: number) => (n === 1 ? "1 pagina" : `${n} pagine`),
+    full: {
+      open: "Apri l'anteprima completa",
+      title: "Anteprima completa",
+      hint: "Tutte le pagine del PDF, come lo scaricherai.",
+      alt: (n: number, total: number) => `Pagina ${n} di ${total} del CV`,
+      cut: (shown: number, total: number) => `Sono mostrate le prime ${shown} pagine su ${total}.`,
+    },
     mark: "CV generato per questa offerta",
     settings: {
       yes: "sì",

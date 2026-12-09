@@ -8,23 +8,26 @@ import {
   FilePenLineIcon,
   FileUserIcon,
   LoaderCircleIcon,
+  Maximize2Icon,
   RefreshCwIcon,
   Settings2Icon,
   ShieldCheckIcon,
   XIcon,
 } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { AnimatePresence, motion } from "motion/react"
 
 import { CvPage } from "@/components/cv/cv-page"
+import { CvPagesDialog } from "@/components/cv/cv-pages"
+import { TemplatePicker } from "@/components/cv/template-picker"
 import { LinkButton } from "@/components/link-button"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Progress } from "@/components/ui/progress"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { CV_TEMPLATES, type CvPrefs, type CvTemplate, type Job, type TailoredCv as Cv, type TailoredCvResult } from "@/lib/api"
+import { type CvPdfRequest, type CvPrefs, type Job, type TailoredCv as Cv, type TailoredCvResult } from "@/lib/api"
 import { useCvPreview } from "@/lib/cv-preview"
 import { postingLanguage, type ResolvedCv } from "@/lib/cv-prefs"
 import { CvSettings } from "@/components/cv/cv-settings"
@@ -33,17 +36,17 @@ import { shownScore, useScore } from "@/lib/job-score"
 import { openPreferences } from "@/lib/preferences"
 import { hasProfile, useProfile } from "@/lib/profile"
 import {
+  cvPagesQuery,
   overrideCount,
   shownCv,
   useCancelCv,
   useCvLook,
+  useCvPages,
   useCvSettings,
   useDownloadCv,
-  useSaveCvSettings,
   useStartCv,
   useTailoredCv,
 } from "@/lib/tailored-cv"
-import { useCvPrefs } from "@/lib/cv-prefs"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
 import { cn } from "@/lib/utils"
 
@@ -295,6 +298,11 @@ function Result({
   const t = all.cv
   const download = useDownloadCv()
   const [marks, setMarks] = useState(true)
+  // What the download prints: the large preview shows the same PDF.
+  const pdfBody: CvPdfRequest = { url: job.url, template: look.style, format: look.format, photo: look.photo, footer: look.footer }
+  // How many pages the PDF has: the count alone is small and quick, so it's asked at once.
+  const counted = useCvPages(cv.id, { ...pdfBody, images: false }, prefs.photoStyle)
+  const pageCount = counted.isSuccess && !counted.isPlaceholderData ? counted.data.count : undefined
   const when = new Date(cv.created_at).toLocaleString(intlTag(), { dateStyle: "medium", timeStyle: "short" })
   const gaps = r.keywords.filter((k) => k.kind === "gap" && !k.inCv)
   const inCv = r.keywords.filter((k) => k.inCv).length
@@ -331,9 +339,7 @@ function Result({
         <Button
           size="sm"
           disabled={download.isPending}
-          onClick={() =>
-            download.mutate({ url: job.url, template: look.style, format: look.format, photo: look.photo, footer: look.footer })
-          }
+          onClick={() => download.mutate(pdfBody)}
         >
           {download.isPending ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
           {t.download}
@@ -413,6 +419,7 @@ function Result({
 
       <Section
         title={t.preview}
+        hint={pageCount !== undefined ? t.pages(pageCount) : undefined}
         action={
           <div className="flex items-center gap-3">
             {r.marked.length > 0 && (
@@ -426,7 +433,9 @@ function Result({
         }
       >
         <div className="rounded-lg border bg-muted/40 p-4 sm:p-6">
-          <TailoredPage result={r} look={look} photoStyle={prefs.photoStyle} marks={marks} />
+          <FullPreview cv={cv} body={pdfBody} photoStyle={prefs.photoStyle} count={pageCount}>
+            <TailoredPage result={r} look={look} photoStyle={prefs.photoStyle} marks={marks} />
+          </FullPreview>
         </div>
       </Section>
     </div>
@@ -447,8 +456,12 @@ function Section({
   return (
     <section className="border-t px-6 py-5">
       <div className="mb-3 flex min-h-6 items-center justify-between gap-3">
-        <h4 className="text-[13px] font-semibold">{title}</h4>
-        {hint && <span className="text-xs text-muted-foreground tabular-nums">{hint}</span>}
+        {/* With an action on the right, the hint goes next to the title. */}
+        <div className="flex min-w-0 items-baseline gap-2">
+          <h4 className="text-[13px] font-semibold">{title}</h4>
+          {hint && action && <span className="text-xs text-muted-foreground tabular-nums">{hint}</span>}
+        </div>
+        {hint && !action && <span className="text-xs text-muted-foreground tabular-nums">{hint}</span>}
         {action}
       </div>
       {children}
@@ -562,28 +575,54 @@ function Omitted({ omitted }: { omitted: TailoredCvResult["omitted"] }) {
 /** A bullet's text without its **emphasis** marks. */
 const plain = (text: string) => text.replaceAll("**", "")
 
-/** The template the CV is shown and downloaded in, for this posting only. */
-function TemplatePicker({ url, value }: { url: string; value: CvTemplate }) {
-  const all = useT()
-  const defaults = useCvPrefs()
-  const overrides = useCvSettings(url)
-  const save = useSaveCvSettings(url)
+/**
+ * The tab's preview as the way into every page of the PDF: the first page here is instant and
+ * highlights the changes; the dialog shows the pages the server prints. Their images are asked
+ * when the dialog opens, or a moment before (on hover or focus).
+ */
+function FullPreview({
+  cv,
+  body,
+  photoStyle,
+  count,
+  children,
+}: {
+  cv: Cv
+  body: CvPdfRequest
+  photoStyle: CvPrefs["photoStyle"]
+  count: number | undefined
+  children: React.ReactNode
+}) {
+  const t = useT().cv
+  const client = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const prefetch = () => void client.prefetchQuery(cvPagesQuery(cv.id, body, photoStyle))
   return (
-    <Select
-      value={value}
-      onValueChange={(style) => save.mutate({ ...overrides, style: style === defaults.style ? null : (style as CvTemplate) })}
-    >
-      <SelectTrigger size="sm" className="h-7 w-32 text-xs" aria-label={all.profileView.style}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent align="end">
-        {CV_TEMPLATES.map((id) => (
-          <SelectItem key={id} value={id} className="text-xs">
-            {all.cv.templates[id].name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <CvPagesDialog
+      open={open}
+      onOpenChange={setOpen}
+      cvId={cv.id}
+      body={body}
+      photoStyle={photoStyle}
+      count={count}
+      trigger={
+        <button
+          type="button"
+          aria-label={t.full.open}
+          onPointerEnter={prefetch}
+          onFocus={prefetch}
+          className="group/page relative mx-auto block w-full max-w-xl cursor-zoom-in rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {children}
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-sm bg-black/0 opacity-0 transition group-hover/page:bg-black/5 group-hover/page:opacity-100 group-focus-visible/page:bg-black/5 group-focus-visible/page:opacity-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm ring-1 ring-foreground/10">
+              <Maximize2Icon className="size-3.5" />
+              {t.full.open}
+            </span>
+          </span>
+        </button>
+      }
+    />
   )
 }
 
@@ -631,7 +670,7 @@ function TailoredPage({
     <CvPage
       html={preview.data?.pages[look.style]}
       format={look.format}
-      className="mx-auto max-w-xl rounded-sm shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_-8px_rgba(0,0,0,.18)]"
+      className="rounded-sm shadow-[0_1px_2px_rgba(0,0,0,.06),0_8px_24px_-8px_rgba(0,0,0,.18)]"
     />
   )
 }

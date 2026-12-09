@@ -110,9 +110,8 @@ def _pdf_name(name: str, company: str | None) -> str:
     return f"{stem or 'CV'}.pdf"
 
 
-@router.post("/api/jobs/cv/pdf")
-def cv_pdf(body: CvPdfRequest):
-    """The posting's last finished CV as a PDF, in the template and page format asked."""
+def _cv_pdf(body: CvPdfRequest) -> tuple[bytes, Profile]:
+    """The posting's last finished CV printed to PDF, and the profile it shows."""
     cv = db.last_ready_cv(body.url)
     if cv is None:
         raise HTTPException(404, t("cv_not_found"))
@@ -132,9 +131,15 @@ def cv_pdf(body: CvPdfRequest):
     except ValueError as e:
         raise HTTPException(500, t("cv_render_failed")) from e
     try:
-        data = pdf.html_to_pdf(page)
+        return pdf.html_to_pdf(page), profile
     except pdf.PdfError as e:
         raise HTTPException(503, str(e)) from e
+
+
+@router.post("/api/jobs/cv/pdf")
+def cv_pdf(body: CvPdfRequest):
+    """The posting's last finished CV as a PDF, in the template and page format asked."""
+    data, profile = _cv_pdf(body)
     job = db.get_job(body.url)
     name = _pdf_name(profile.name, job.get("company") if job else None)
     return Response(
@@ -142,6 +147,33 @@ def cv_pdf(body: CvPdfRequest):
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )
+
+
+class CvPagesRequest(CvPdfRequest):
+    # False: only the page count, without drawing the pages.
+    images: bool = True
+
+
+@router.post("/api/jobs/cv/pages")
+def cv_pages(body: CvPagesRequest):
+    """The PDF's pages as PNG images (data URLs, at most pdf.MAX_PAGES) and how many there
+    are: what the download holds, page by page. Nothing is kept: the UI caches the answer."""
+    data, _ = _cv_pdf(body)
+    try:
+        if not body.images:
+            return {"count": pdf.page_count(data), "width": 0, "height": 0, "pages": []}
+        count = pdf.page_count(data)
+        images = pdf.pdf_to_images(data)
+    except pdf.PdfError as e:
+        raise HTTPException(503, str(e)) from e
+    width, height = _png_size(images[0]) if images else (0, 0)
+    pages = [f"data:image/png;base64,{base64.b64encode(x).decode()}" for x in images]
+    return {"count": count, "width": width, "height": height, "pages": pages}
+
+
+def _png_size(png: bytes) -> tuple[int, int]:
+    """A PNG's width and height, from its header (IHDR comes first)."""
+    return int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
 
 
 @router.get("/api/cv/preferences")

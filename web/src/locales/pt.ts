@@ -676,6 +676,14 @@ export const pt: Messages = {
     },
     preview: "Prévia",
     highlight: "Destacar alterações",
+    pages: (n) => (n === 1 ? "1 página" : `${n} páginas`),
+    full: {
+      open: "Abrir a prévia completa",
+      title: "Prévia completa",
+      hint: "Todas as páginas do PDF, como você vai baixá-lo.",
+      alt: (n, total) => `Página ${n} de ${total} do currículo`,
+      cut: (shown, total) => `Mostrando as primeiras ${shown} de ${total} páginas.`,
+    },
     mark: "Currículo gerado para esta vaga",
     settings: {
       yes: "sim",

@@ -673,6 +673,14 @@ export const id: Messages = {
     },
     preview: "Pratinjau",
     highlight: "Sorot perubahan",
+    pages: (n) => `${n} halaman`,
+    full: {
+      open: "Buka pratinjau lengkap",
+      title: "Pratinjau lengkap",
+      hint: "Semua halaman PDF, persis seperti yang akan Anda unduh.",
+      alt: (n, total) => `Halaman ${n} dari ${total} CV`,
+      cut: (shown, total) => `Menampilkan ${shown} halaman pertama dari ${total}.`,
+    },
     mark: "CV dibuat untuk lowongan ini",
     settings: {
       yes: "ya",

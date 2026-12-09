@@ -673,6 +673,14 @@ export const tr: Messages = {
     },
     preview: "Önizleme",
     highlight: "Değişiklikleri vurgula",
+    pages: (n) => `${n} sayfa`,
+    full: {
+      open: "Tam önizlemeyi aç",
+      title: "Tam önizleme",
+      hint: "PDF'in tüm sayfaları, indireceğiniz haliyle.",
+      alt: (n, total) => `CV, sayfa ${n} / ${total}`,
+      cut: (shown, total) => `${total} sayfanın yalnızca ilk ${shown} sayfası gösteriliyor.`,
+    },
     mark: "Bu ilan için oluşturulan özgeçmiş",
     settings: {
       yes: "evet",

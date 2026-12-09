@@ -676,6 +676,14 @@ export const en: Messages = {
     },
     preview: "Preview",
     highlight: "Highlight changes",
+    pages: (n) => (n === 1 ? "1 page" : `${n} pages`),
+    full: {
+      open: "Open the full preview",
+      title: "Full preview",
+      hint: "Every page of the PDF, as you'll download it.",
+      alt: (n, total) => `CV page ${n} of ${total}`,
+      cut: (shown, total) => `Showing the first ${shown} of ${total} pages.`,
+    },
     mark: "CV generated for this job",
     settings: {
       yes: "yes",

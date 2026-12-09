@@ -8,16 +8,25 @@ holds everything it needs: the photo is inlined), and the browser is given a tim
 """
 
 import glob
+import io
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
+
+import pypdfium2 as pdfium
 
 from .i18n import t
 
 TIMEOUT_S = 60
+# Page images: this many pixels wide (sharp on a high-density screen), at most this many pages.
+PAGE_PX = 1600
+MAX_PAGES = 12
+# PDFium is not thread-safe, and the routes run in a thread pool.
+_PDFIUM = threading.Lock()
 
 _NAMES = (
     "google-chrome",
@@ -121,3 +130,52 @@ def html_to_pdf(html: str, browser: str | None = None) -> bytes:
             why = lines[-1][:200] if lines else f"exit {res.returncode}"
             raise PdfError(t("pdf_failed", why=why))
         return data
+
+
+def _open(data: bytes) -> pdfium.PdfDocument:
+    """The PDF, opened by PDFium: hold _PDFIUM while using it."""
+    try:
+        return pdfium.PdfDocument(data)
+    # PdfiumError, or whatever else the library raises on input it can't read.
+    except Exception as e:
+        raise PdfError(t("pdf_failed", why=str(e)[:200])) from e
+
+
+def page_count(data: bytes) -> int:
+    """How many pages a PDF has. Raises PdfError."""
+    with _PDFIUM:
+        doc = _open(data)
+        try:
+            return len(doc)
+        finally:
+            doc.close()
+
+
+def pdf_to_images(data: bytes, width: int = PAGE_PX) -> list[bytes]:
+    """Each page of a PDF as a PNG, `width` pixels wide: the first MAX_PAGES pages.
+    Raises PdfError."""
+    images: list[bytes] = []
+    with _PDFIUM:
+        doc = _open(data)
+        try:
+            for i in range(min(len(doc), MAX_PAGES)):
+                page = doc[i]
+                try:
+                    bitmap = page.render(scale=width / page.get_size()[0])
+                    try:
+                        img = bitmap.to_pil()
+                        # PDFium rounds the size up: 1601 pixels for 1600.
+                        if img.width > width:
+                            img = img.crop((0, 0, width, img.height))
+                        buf = io.BytesIO()
+                        img.convert("RGB").save(buf, "PNG")
+                        images.append(buf.getvalue())
+                    finally:
+                        bitmap.close()
+                finally:
+                    page.close()
+        except Exception as e:
+            raise PdfError(t("pdf_failed", why=str(e)[:200])) from e
+        finally:
+            doc.close()
+    return images

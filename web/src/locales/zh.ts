@@ -673,6 +673,14 @@ export const zh: Messages = {
     },
     preview: "预览",
     highlight: "高亮改动",
+    pages: (n) => `${n} 页`,
+    full: {
+      open: "打开完整预览",
+      title: "完整预览",
+      hint: "PDF 的每一页，与下载的文件一致。",
+      alt: (n, total) => `简历第 ${n} 页，共 ${total} 页`,
+      cut: (shown, total) => `仅显示前 ${shown} 页，共 ${total} 页。`,
+    },
     mark: "为该职位生成的简历",
     settings: {
       yes: "是",

@@ -676,6 +676,14 @@ export const fr: Messages = {
     },
     preview: "Aperçu",
     highlight: "Surligner les modifications",
+    pages: (n) => (n === 1 ? "1 page" : `${n} pages`),
+    full: {
+      open: "Ouvrir l'aperçu complet",
+      title: "Aperçu complet",
+      hint: "Toutes les pages du PDF, tel que vous le téléchargerez.",
+      alt: (n, total) => `Page ${n} sur ${total} du CV`,
+      cut: (shown, total) => `Seules les ${shown} premières pages sur ${total} sont affichées.`,
+    },
     mark: "CV généré pour cette offre",
     settings: {
       yes: "oui",
