@@ -512,8 +512,30 @@ cd web && npm run dev          # UI with hot reload on :5173, proxies /api to :8
 | Format | `uvx ruff format src tests` | — |
 | Types | — | `npx tsc -b` |
 
+`scripts/check.sh` runs all of them, as CI does on every pull request (`.github/workflows/ci.yml`). The
+`.githooks/pre-commit` hook (turned on with `git config core.hooksPath .githooks`) runs the backend lint and
+format checks and stops a commit whose added lines hold a term listed in `.git/info/personal-patterns`, a file
+git never commits: your name, email, employers, one per line.
+
 The backend tests never call the boards, the geocoding API, the ECB or the AI CLIs, and each test gets its own
 database.
+
+### Invariants
+
+What a change must keep true; a review checks a change against this list.
+
+- **Every fact has one column and one writer.** A fact two pieces of code write, or that one column stands for
+  until another one changes it, is a bug waiting for its race.
+- **Every rule has one owner.** The browser shows what the server decides; it doesn't work the same rule out
+  again in TypeScript.
+- **A read, decide, write sequence runs in one transaction**, never on two connections.
+- **Heuristics refuse when unsure.** A fact check that lets an invented fact through is the defect; one that
+  undoes a true rewording is a nuisance.
+
+| Fact or rule | Where it lives | Its only writer or owner |
+|---|---|---|
+| An application's status | The last row of `application_events` | `applications.py` |
+| A background run's state (`running` → `ready`, `failed` or `cancelled`) | The run's row (`job_scores`, `job_cvs`, `chat_messages`, `profile_drafts`, `profile_reviews`) | The run's own thread, each write conditional on the state it expects (`db._update_run`); the server's start marks every `running` one `failed` |
 
 ### Layout
 

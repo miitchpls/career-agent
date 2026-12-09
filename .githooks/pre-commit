@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Turned on with `git config core.hooksPath .githooks`. The fast checks, and personal data:
+# the terms to stop are in .git/info/personal-patterns (one per line), a file git never commits.
+set -euo pipefail
+uvx ruff check src tests
+uvx ruff format --check src tests
+patterns="$(git rev-parse --git-dir)/info/personal-patterns"
+if [ -s "$patterns" ] && git diff --cached -U0 | grep '^+' | grep -n -i -F -f "$patterns"; then
+  echo "pre-commit: personal data in the staged diff (see the lines above); commit stopped" >&2
+  exit 1
+fi
