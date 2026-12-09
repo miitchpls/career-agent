@@ -21,7 +21,7 @@ function subjectsOf(route: Route, apps: Application[]): string[] {
   if (route.page === "profile" || !route.item) return []
   const app = route.page === "applications" ? findApplication(apps, route.item) : undefined
   const url = app?.url ?? postingUrl(route.item)?.url
-  // A posting's conversation may still be under its application's key (an answer on its way).
+  // A posting's conversation is also asked for by its application's id (from its sheet).
   const tracked = url ? apps.filter((a) => a.url && sameSubject(a.url, url)) : []
   return [...(url ? [url] : []), ...new Set([app, ...tracked].filter((a) => !!a).map((a) => `application:${a.id}`))]
 }

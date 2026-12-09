@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Response
 
-from .. import applications, export, job_link
+from .. import applications, chat, db, export, job_link
 from ..i18n import t
 from ..workers import chatter
 
@@ -81,9 +81,15 @@ def applications_remove_event(app_id: int, event_id: int):
 
 @router.delete("/api/applications/{app_id}")
 def applications_delete(app_id: int):
-    if applications.get(app_id) is None:
-        raise HTTPException(404, t("application_not_found"))
-    chatter.stop(f"application:{app_id}")  # its own conversation goes with it
+    try:
+        s = chat.resolve(application=app_id)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from e
+    # Its conversation goes with it, unless its posting is saved: then it's the posting's.
+    if s.url is None:
+        chatter.stop(s.key)
     if not applications.delete(app_id):
         raise HTTPException(404, t("application_not_found"))
+    if s.url is None:
+        db.clear_chat(s.key)
     return {"ok": True}

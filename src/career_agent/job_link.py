@@ -12,60 +12,11 @@ posting's text instead: it's saved under the same link, as if the board had retu
 
 import re
 import time
-from dataclasses import dataclass
-from typing import Literal
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 from . import boards, db, feed, scraper
 from .i18n import t
-
-LinkSite = Literal["linkedin", "indeed"]
-
-_LINKEDIN_ID = re.compile(r"(?:^|-)(\d{6,12})/?$")
-
-
-@dataclass(frozen=True)
-class Link:
-    site: LinkSite
-    key: str  # LinkedIn job id, or Indeed's "jk"
-    url: str  # the canonical address the boards' rows use
-
-
-def parse(raw: str) -> Link | None:
-    """The posting a LinkedIn or Indeed link points at; None for anything else.
-
-    LinkedIn: /jobs/view/<id>, /jobs/view/<slug>-<id>, or a list page with ?currentJobId=<id>,
-    on any country subdomain. Indeed: any page with ?jk=<id> (viewjob, a search's side panel).
-    """
-    text = raw.strip()
-    if not re.match(r"https?://", text, re.IGNORECASE):
-        text = "https://" + text
-    try:
-        u = urlparse(text)
-    except ValueError:
-        return None
-    host = (u.hostname or "").lower()
-    query = parse_qs(u.query)
-    if host == "linkedin.com" or host.endswith(".linkedin.com"):
-        job_id = next(iter(query.get("currentJobId", [])), None)
-        if not job_id:
-            path = re.sub(r"^/comm", "", u.path)
-            if path.startswith("/jobs/view/"):
-                m = _LINKEDIN_ID.search(path.removeprefix("/jobs/view/"))
-                job_id = m[1] if m else None
-        if job_id and job_id.isdigit():
-            return Link(
-                "linkedin", job_id, f"https://www.linkedin.com/jobs/view/{job_id}"
-            )
-    if re.search(r"(^|\.)indeed\.[a-z.]+$", host):
-        jk = next(iter(query.get("jk", [])), None) or next(
-            iter(query.get("vjk", [])), None
-        )
-        if jk and re.fullmatch(r"[0-9a-f]{8,32}", jk):
-            # The US site answers on both; JobSpy's rows say www.
-            host = "www.indeed.com" if host == "indeed.com" else host
-            return Link("indeed", jk, f"https://{host}/viewjob?jk={jk}")
-    return None
+from .links import Link, parse
 
 
 class LinkError(Exception):

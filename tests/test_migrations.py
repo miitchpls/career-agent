@@ -366,3 +366,33 @@ def test_v15_paths_from_the_fixture(tmp_db):
             "at": "2026-11-05T11:00:00+00:00",
         },
     ]
+
+
+# --- v16: one key per conversation --------------------------------------------------------
+
+
+def test_v16_a_conversation_is_keyed_by_its_posting(tmp_db):
+    load(V14, tmp_db)
+    db.init()
+    conn = sqlite3.connect(tmp_db)
+    subjects = dict(conn.execute("SELECT id, subject FROM chat_messages"))
+    conn.close()
+    assert subjects == {
+        1: "posting:linkedin:4100000001",  # a saved posting's url
+        2: "posting:linkedin:4100000001",
+        3: "posting:careers.example.org/jobs/77",  # an application with a link
+        4: "posting:careers.example.org/jobs/77",
+        5: "application:4",  # one without a link keeps its own
+        6: "application:4",
+        7: "posting:indeed:0123456789abcdef",  # both of one posting: one, in order
+        8: "posting:indeed:0123456789abcdef",
+        9: "posting:indeed:0123456789abcdef",
+        10: "posting:indeed:0123456789abcdef",
+        11: "application:9",  # its application removed: left as it was
+    }
+    # Either sheet shows the one conversation, oldest first.
+    from career_agent import chat
+
+    for s in (chat.resolve(url=INDEED), chat.resolve(application=3)):
+        assert s.key == "posting:indeed:0123456789abcdef"
+        assert [m["id"] for m in db.chat_messages(s.key)] == [7, 8, 9, 10]

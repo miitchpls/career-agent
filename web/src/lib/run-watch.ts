@@ -12,7 +12,7 @@ export type RunKind = "score" | "cv" | "chat"
 
 export interface RunEnd {
   kind: RunKind
-  /** The posting's link, or "application:<id>": the query's, as `useRunningRuns` names it. */
+  /** The posting's link, or "application:<id>": the query's key, as `useRunningRuns` names it. */
   subject: string
   /** The score's, the CV's or the answer's id. */
   run: number
@@ -20,8 +20,9 @@ export interface RunEnd {
 }
 
 const listeners = new Set<(e: RunEnd) => void>()
-// One conversation can be cached under two keys (the application's and its posting's), both
-// polled: its answer is announced once.
+// One conversation is cached under two query keys (its posting's sheet asks by link, its
+// application's by id; the server answers both with the same one), both polled while an answer
+// runs: it's announced once.
 const announced = new Set<string>()
 
 export function runEnded(e: RunEnd) {

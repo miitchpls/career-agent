@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 DB_PATH = datalock.data_root() / "jobs.db"
 # A new version: its step in migrations.MIGRATIONS, and SCHEMA to match.
-SCHEMA_VERSION = 15
+SCHEMA_VERSION = 16
 BUSY_SECONDS = 10.0  # how long a connection waits for another one's write
 
 # The schema of a new database. An existing one gets there through migrations.py.
@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS job_cvs (
 CREATE INDEX IF NOT EXISTS job_cvs_url ON job_cvs(url, id);
 CREATE TABLE IF NOT EXISTS chat_messages (   -- v14: conversations about a posting
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    subject     TEXT NOT NULL,      -- a saved posting's url, or "application:<id>" for one without
+    subject     TEXT NOT NULL,      -- v16: "posting:<posting key>", or "application:<id>" for one without a link
     role        TEXT NOT NULL,      -- user | assistant | summary (what the AI keeps of the earlier messages)
     text        TEXT NOT NULL,      -- an assistant's: '' until ready
     status      TEXT NOT NULL,      -- user: ready; assistant: running | ready | failed | cancelled
@@ -971,22 +971,6 @@ def chat_messages(subject: str) -> list[dict]:
 def clear_chat(subject: str) -> None:
     with connect() as conn:
         conn.execute("DELETE FROM chat_messages WHERE subject = ?", (subject,))
-
-
-def move_chat(old: str, new: str) -> bool:
-    """A conversation joins another subject (an application's, once its posting is saved),
-    unless an answer is on its way in it: False then, and nothing moves. One statement, so a
-    question asked at the same moment is either moved whole or keeps it where it is."""
-    with connect() as conn:
-        conn.execute(
-            "UPDATE chat_messages SET subject = ? WHERE subject = ? AND NOT EXISTS "
-            "(SELECT 1 FROM chat_messages WHERE subject = ? AND status = 'running')",
-            (new, old, old),
-        )
-        return not conn.execute(
-            "SELECT 1 FROM chat_messages WHERE subject = ? AND status = 'running' LIMIT 1",
-            (old,),
-        ).fetchone()
 
 
 def fail_running_chats(error: str = CHAT_INTERRUPTED) -> None:

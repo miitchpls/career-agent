@@ -187,8 +187,33 @@ def _v15_opened_at(conn: sqlite3.Connection) -> None:
     )
 
 
+def _v16_chat_by_posting(conn: sqlite3.Connection) -> None:
+    """A conversation's key stops changing: `posting:<posting key>` for a saved posting's
+    (until v15 its url) and an application's with a link (until v15 `application:<id>`
+    while its posting wasn't saved). The two of one posting become one, in the order they
+    were written; an application without a link, or one removed, keeps its key."""
+    from .links import posting_key
+
+    keys = dict(conn.execute("SELECT id, key FROM applications").fetchall())
+    subjects = [
+        r[0] for r in conn.execute("SELECT DISTINCT subject FROM chat_messages")
+    ]
+    for subject in subjects:
+        if subject.startswith("application:"):
+            app_id = subject.removeprefix("application:")
+            key = keys.get(int(app_id)) if app_id.isdigit() else None
+            new = f"posting:{key}" if key else subject
+        else:
+            new = f"posting:{posting_key(subject)}"
+        if new != subject:
+            conn.execute(
+                "UPDATE chat_messages SET subject = ? WHERE subject = ?", (new, subject)
+            )
+
+
 MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
     15: _v15_opened_at,
+    16: _v16_chat_by_posting,
 }
 
 

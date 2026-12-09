@@ -427,8 +427,11 @@ Text wrapped in `**…**` is bold.
 A posting's sheet, and its application's, has a **Chat** tab: questions about the posting (a technology it asks
 for, how the profile meets it, how to prepare), answered by the AI engine with the posting, the profile (without
 name, contact details or links) and the posting's last fit score in front of it, plus the conversation so far
-(its latest messages). There is one conversation per posting, the same from either sheet; an application whose
-posting isn't saved has its own, on the posting's copy it keeps, until the posting is saved.
+(its latest messages). There is one conversation per posting, the same from either sheet, before and after the
+posting is saved (its key is the posting's, `posting:linkedin:<id>`, never its address); one for an application
+without a link is that application's. The AI reads the saved posting when there is one, else the application's
+copy. Removing an application removes its conversation, unless its posting is saved: then it stays with the
+posting.
 
 The AI runs like a score: without any tool, so it can't look anything up on the web (it says so when asked about
 anything recent) and the posting's text can't make it do anything but answer; it never changes the profile, the
@@ -564,6 +567,8 @@ What a change must keep true; a review checks a change against this list.
 | An application's status | The last row of `application_events` | `applications.py` |
 | When a posting was first opened in the app | `jobs.opened_at` (NULL: only saved for an application) | `db.mark_opened`, called when a posting is opened (not for an application) or pasted on the postings' page |
 | When a posting was saved | `jobs.first_seen`, never rewritten | `db.save_job` |
+| Which conversation a message belongs to | `chat_messages.subject`: `posting:<posting key>`, or `application:<id>` without a link; never changes | `chat.subject_key` |
+| A posting's key | `links.posting_key` (`applications.key` stores it) | `links.py`; `web/src/lib/job-link.ts` `postingKey` is the same rule, for addresses only |
 | When an application was sent; where it came from; where a posting without one stopped | `sentAt`, `origin` (`GET /api/applications`), `exit` (`GET /api/applications/selection`) | `applications.py`; the chart and the export read them |
 | A background run's state (`running` → `ready`, `failed` or `cancelled`) | The run's row (`job_scores`, `job_cvs`, `chat_messages`, `profile_drafts`, `profile_reviews`) | The run's own thread, each write conditional on the state it expects (`db._update_run`); the server's start marks every `running` one `failed` |
 
@@ -593,7 +598,8 @@ src/career_agent/
   tailor.py    CV tailored to a posting: prompt, schema, fact and keyword checks
   facts.py     What the profile says: tells a rephrasing from a new number or name
   pdf.py       HTML to PDF with a local Chromium-family browser
-  applications.py  Applications: posting keys, history, notes, posting copies
+  links.py     What a posting's link says: its board and id, its key (no database, no request)
+  applications.py  Applications: history, notes, posting copies, when sent, where each came from
   export.py    The applications as an Excel or CSV file: which ones, the columns asked
   runs.py      Background AI runs (import, review, score, CV), one per kind or per posting, cancellable
   cv_render.py career-ops CV templates filled with the profile
@@ -629,7 +635,7 @@ tests/
 | `POST /api/profile/files` · `GET /api/profile/files/{id}` | Photos and attachments |
 | `GET/POST/DELETE /api/profile/review` · `PATCH /api/profile/review/suggestions/{id}` | Latest AI review · start · cancel · mark a suggestion applied or dismissed |
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
-| `GET/POST/DELETE /api/chat` · `POST /api/chat/compact` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body, with `text` to ask) · ask (202: the answer runs; `running` until it's in) · clear · compact (202: a `summary` message runs; 400 with nothing new to summarize) · stop the answer |
+| `GET/POST/DELETE /api/chat` · `POST /api/chat/compact` · `DELETE /api/chat/answer` | A posting's conversation, the same for a posting and its application (`subject`: its key) (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body, with `text` to ask) · ask (202: the answer runs; `running` until it's in) · clear · compact (202: a `summary` message runs; 400 with nothing new to summarize) · stop the answer |
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications, each with `sentAt` (when sent, else added) and `origin` (`opened`: its posting opened in the app by then; `scored`: and scored by then; neither: added by hand) · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
 | `GET /api/applications/selection` | The postings opened in the app and never tracked (`url`, `site`, `title`, `company`, `location`, the latest `score` and `decision`), each with where it stopped (`exit`: `dismissed`, `undecided` or `unscored`), whether it was ever `scored`, and the date that puts it in a period (`at`: hidden, else last scored, else opened) |
 | `POST /api/applications/export` | The applications as a file (`{"columns": [...], "format": "xlsx"\|"csv", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "tz": "Europe/Rome", "statuses": [...], "q": "", "history": false}`): sent within the days (in `tz`), current status in `statuses` (every one but `saved` if missing), matching `q`; 404 when none does, 422 when `from` is after `to` |

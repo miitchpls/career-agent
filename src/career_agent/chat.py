@@ -1,9 +1,9 @@
 """A conversation about one posting: the user asks, the AI answers with the posting, the
 profile and the posting's fit score in front of it.
 
-One conversation per posting: a saved posting's (its link), shared by its sheet and its
-application's; an application whose posting isn't saved has its own, on the posting's copy
-it keeps, and hands it to the posting once that's saved.
+One conversation per posting, under a key that never changes (`subject_key`): its posting's
+sheet and its application's show the same one, before and after the posting is saved. An
+application without a link has its own.
 
 The AI runs like a score: the user's CLI, headless, without any tool, so the posting's text
 can't make it do anything but answer, and nothing is fetched: it can't look anything up, and
@@ -11,12 +11,12 @@ says so when asked about anything recent. It never changes the profile, the CV o
 """
 
 import json
-from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import pairwise
 
 from . import ai, applications, db, runs
 from .i18n import LOCALE, t
+from .links import posting_key
 from .profile import Profile
 from .schema import LANGUAGE_NAMES, obj
 
@@ -43,41 +43,35 @@ class Subject:
     url: str | None
 
 
-def resolve(
-    url: str | None = None,
-    application: int | None = None,
-    running: Callable[[str], bool] = lambda _key: False,
-) -> Subject:
-    """The conversation for a saved posting, or for an application (its posting's, once
-    saved). LookupError when there's no such posting or application. An application's own
-    conversation moves to its posting's once that's saved, but not while an answer is on
-    its way under its own key (`running`): it moves at the next look after, and until then
-    the posting's sheet shows that one, so a second answer can't start beside it."""
+def subject_key(url: str | None = None, app: dict | None = None) -> str:
+    """The key a conversation is stored under, the same before and after its posting is
+    saved: `posting:<posting key>` for a posting or an application with a link, and
+    `application:<id>` for one without (its link can't change: it never gets one)."""
+    if url:
+        return f"posting:{posting_key(url)}"
+    if app is None:
+        raise ValueError("a posting's link or an application")
+    return f"posting:{app['key']}" if app["key"] else f"application:{app['id']}"
+
+
+def resolve(url: str | None = None, application: int | None = None) -> Subject:
+    """The conversation about a saved posting, or an application's: the same one for both
+    when they're the same posting. The AI reads the saved posting when there is one, else
+    the application's copy. LookupError when there's no such posting or application."""
     if url:
         job = db.get_job(url)
         if job is None:
             raise LookupError(t("score_no_job"))
-        # Its applications' own conversations, from before it was saved, are its own now.
-        waiting = None
-        for app_id in applications.ids_for(job["url"]):
-            own = f"application:{app_id}"
-            # Not moved while an answer is on its way there, even one that started just now.
-            if running(own) or not db.move_chat(own, job["url"]):
-                waiting = waiting or own
-        s = _of_job(job)
-        return Subject(**{**s.__dict__, "key": waiting}) if waiting else s
+        return _of_job(job, subject_key(url=job["url"]))
     app = applications.get(application) if application is not None else None
     if app is None:
         raise LookupError(t("application_not_found"))
-    own = f"application:{app['id']}"
+    key = subject_key(app=app)
     job = db.get_job(app["url"]) if app["url"] else None
-    # One conversation per posting.
-    if job and not running(own) and db.move_chat(own, job["url"]):
-        return _of_job(job)
     if job:
-        return Subject(**{**_of_job(job).__dict__, "key": own})
+        return _of_job(job, key)
     return Subject(
-        key=own,
+        key=key,
         posting={
             "title": app["title"],
             "company": app["company"] or None,
@@ -88,9 +82,9 @@ def resolve(
     )
 
 
-def _of_job(job: dict) -> Subject:
+def _of_job(job: dict, key: str) -> Subject:
     return Subject(
-        key=job["url"],
+        key=key,
         posting={
             "title": job["title"],
             "company": job.get("company"),

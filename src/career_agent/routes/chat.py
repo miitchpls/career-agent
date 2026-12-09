@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from .. import ai, applications, chat, db
+from .. import ai, chat, db
 from ..i18n import t
 from ..workers import chatter
 
@@ -22,7 +22,7 @@ def _subject(url: str | None, application: int | None) -> chat.Subject:
     if bool(url) == (application is not None):
         raise HTTPException(400, t("chat_subject"))
     try:
-        return chat.resolve(url or None, application, chatter.running)
+        return chat.resolve(url or None, application)
     except LookupError as e:
         raise HTTPException(404, str(e)) from e
 
@@ -87,16 +87,8 @@ def chat_stop(
 def chat_clear(
     url: str | None = Query(None, max_length=2000), application: int | None = None
 ):
-    """Delete the conversation (stopping an answer on its way). For an application, both its
-    own and its saved posting's: one may still be under its own key while an answer runs."""
+    """Delete the conversation (stopping an answer on its way)."""
     s = _subject(url, application)
-    keys = {s.key}
-    if s.url:
-        keys.add(s.url)
-        keys |= {f"application:{i}" for i in applications.ids_for(s.url)}
-    if application is not None:
-        keys.add(f"application:{application}")
-    for key in keys:
-        chatter.stop(key)
-        db.clear_chat(key)
-    return _state(chat.resolve(url or None, application, chatter.running))
+    chatter.stop(s.key)
+    db.clear_chat(s.key)
+    return _state(s)

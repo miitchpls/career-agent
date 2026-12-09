@@ -8,11 +8,11 @@ and path for any other site; one added without a link has no key.
 
 from datetime import UTC, datetime, timedelta
 from typing import Literal
-from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
 
 from . import db, job_link
+from .links import posting_key
 
 Status = Literal[
     "saved",
@@ -81,19 +81,6 @@ def _stamp(at: datetime) -> str:
     if at > now + _SKEW:
         raise DateError("date_in_future")
     return min(at, now).isoformat(timespec="seconds")
-
-
-def posting_key(url: str) -> str | None:
-    """One key per posting (mirrors web/src/lib/job-link.ts postingKey); None without a link."""
-    url = url.strip()
-    if not url:
-        return None
-    link = job_link.parse(url)
-    if link:
-        return f"{link.site}:{link.key}"
-    u = urlparse(url if "://" in url else f"https://{url}")
-    host = (u.hostname or "").lower().removeprefix("www.")
-    return f"{host}{u.path.rstrip('/')}" if host else url
 
 
 def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
@@ -287,25 +274,13 @@ def _instant(iso: str) -> datetime:
 
 
 def delete(app_id: int) -> bool:
-    """Remove an application with its history, notes and its own conversation (one about a
-    saved posting stays with the posting)."""
+    """Remove an application with its history and notes (its conversation is the caller's:
+    one about a saved posting stays with the posting)."""
     with db.connect() as conn:
-        gone = (
+        return (
             conn.execute("DELETE FROM applications WHERE id = ?", (app_id,)).rowcount
             > 0
         )
-    if gone:
-        db.clear_chat(f"application:{app_id}")
-    return gone
-
-
-def ids_for(url: str) -> list[int]:
-    """The applications tracking a posting by its (canonical) link."""
-    with db.connect() as conn:
-        return [
-            r["id"]
-            for r in conn.execute("SELECT id FROM applications WHERE url = ?", (url,))
-        ]
 
 
 def get(app_id: int) -> dict | None:
@@ -414,6 +389,7 @@ def _rows(where: str, params: tuple) -> list[dict]:
     out = [
         {
             "id": r["id"],
+            "key": r["key"],
             "url": r["url"],
             "site": r["site"],
             "title": r["title"],
