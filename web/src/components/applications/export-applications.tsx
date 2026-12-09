@@ -109,6 +109,8 @@ function ExportForm({
   })
   const shown = preview.data
   const count = shown?.count ?? 0
+  // The count on the button is the current choices' only once their answer is in.
+  const settled = asked === request && !preview.isPlaceholderData && !preview.isFetching
 
   const pickRange = (k: RangeKey) => {
     setRangeKey(k)
@@ -299,7 +301,7 @@ function ExportForm({
           <Button variant="outline" size="sm" onClick={onDone}>
             {msgs().common.cancel}
           </Button>
-          <Button size="sm" disabled={!count || !columns.length || run.isPending} onClick={start}>
+          <Button size="sm" disabled={!settled || !count || !columns.length || run.isPending} onClick={start}>
             {run.isPending ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
             {t.submit(count)}
           </Button>
