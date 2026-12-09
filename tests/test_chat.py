@@ -254,6 +254,23 @@ def test_a_posting_saved_while_its_application_s_answer_runs_takes_no_second_one
     assert [m["role"] for m in s["messages"]] == ["user", "assistant"]
 
 
+def test_a_question_asked_as_the_posting_is_looked_at_isnt_moved_away(monkeypatch):
+    """The run's slot taken just after the look checked it: its rows are written, and the
+    move must leave them where the answer will be written."""
+    a = client.post(
+        "/api/applications", json={"url": URL, "title": "Frontend Developer"}
+    ).json()["application"]
+    own = f"application:{a['id']}"
+    db.save_job(JOB)
+    db.create_chat_turn(own, "Q?", "claude", None)  # asked, its answer on its way
+    s = chat.resolve(url=URL)  # `running` says no: the slot isn't seen yet
+    assert s.key == own
+    assert [m["role"] for m in db.chat_messages(own)] == ["user", "assistant"]
+    assert db.chat_messages(URL) == []
+    s = chat.resolve(application=a["id"])
+    assert s.key == own and s.url == URL
+
+
 def test_starting_over_stops_the_answers_on_their_way(monkeypatch):
     _engine(monkeypatch, delay=0.3)
     db.save_job(JOB)

@@ -61,10 +61,9 @@ def resolve(
         waiting = None
         for app_id in applications.ids_for(job["url"]):
             own = f"application:{app_id}"
-            if running(own):
+            # Not moved while an answer is on its way there, even one that started just now.
+            if running(own) or not db.move_chat(own, job["url"]):
                 waiting = waiting or own
-            else:
-                db.move_chat(own, job["url"])
         s = _of_job(job)
         return Subject(**{**s.__dict__, "key": waiting}) if waiting else s
     app = applications.get(application) if application is not None else None
@@ -72,8 +71,8 @@ def resolve(
         raise LookupError(t("application_not_found"))
     own = f"application:{app['id']}"
     job = db.get_job(app["url"]) if app["url"] else None
-    if job and not running(own):
-        db.move_chat(own, job["url"])  # one conversation per posting
+    # One conversation per posting.
+    if job and not running(own) and db.move_chat(own, job["url"]):
         return _of_job(job)
     if job:
         return Subject(**{**_of_job(job).__dict__, "key": own})

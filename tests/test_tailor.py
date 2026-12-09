@@ -1076,6 +1076,24 @@ def test_the_length_is_part_of_what_a_cv_depends_on():
     assert tailor.fingerprint(JOB, CvPrefs(), "en") != tailor.fingerprint(
         JOB, CvPrefs(length="full"), "en"
     )
+    assert tailor.fingerprint(JOB, CvPrefs(), "en") != tailor.fingerprint(
+        JOB, CvPrefs(length="compact"), "en"
+    )
+
+
+def test_a_cv_from_before_the_length_matches_the_full_one():
+    """It printed everything, as "full" does: what it was fingerprinted with then."""
+    import hashlib
+    import json
+
+    prefs = CvPrefs(length="full")
+    before = json.dumps(
+        [JOB["title"], JOB["description"], "en", prefs.locked, prefs.guidance],
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    old = hashlib.sha256(before.encode()).hexdigest()[:16]
+    assert tailor.fingerprint(JOB, prefs, "en") == old
 
 
 def test_a_singular_of_the_profiles_plural_is_no_new_name():
@@ -1235,3 +1253,13 @@ def test_a_reworded_context_is_shown_as_a_change():
     # Left as it was: nothing to show.
     raw["experiences"][0]["context"] = "A payments scale-up."
     assert "A payments scale-up." not in result(raw, profile=profile).marked
+
+
+def test_a_shortened_description_keeps_its_line_breaks():
+    from career_agent.tailor import _fit
+
+    text = "Built the queue.\nLed the migration.\nShipped it to " + "x" * 80 + "."
+    assert _fit(text, 40) == "Built the queue.\nLed the migration."
+    # One sentence too long for the limit stays whole; a text that fits is untouched.
+    assert _fit("A queue " + "y" * 80 + ". More.", 20) == "A queue " + "y" * 80 + "."
+    assert _fit(text, 500) == text

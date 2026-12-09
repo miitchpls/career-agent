@@ -387,7 +387,7 @@ returns structured content and the server builds and checks the CV:
 footer, fixed sections, plus guidance added to the default one); the defaults stay as set on the profile page. Language,
 length, fixed sections and guidance apply from the next generation; the others change the preview and the PDF at once.
 
-Each generation is a new version; a CV goes stale when the profile, the posting, the length or the guidance changes. A posting's own settings that steer the writing count too.
+Each generation is a new version; a CV goes stale when the profile, the posting, the length or the guidance changes. A posting's own settings that steer the writing count too. A CV written before there was a length printed everything, as **Complete** does: it stays current under Complete, and is stale under the shorter ones.
 
 ### CV templates
 

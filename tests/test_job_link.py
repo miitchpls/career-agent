@@ -185,10 +185,24 @@ def test_a_link_read_for_an_application_is_no_posting_opened_before_it(monkeypat
     assert read_for_application()["known"] is True
     assert selection() == []
     # Opened on the postings' page: now it is, and a read for an application keeps it.
+    # Opened after it was sent, though saved before: the selection has it opened now, so
+    # the application still counts as added by hand.
+    sent = client.get("/api/applications").json()[0]["events"][0]["at"]
+    later = datetime.fromisoformat(sent) + timedelta(hours=1)
+    monkeypatch.setattr(db, "_now", lambda: later.isoformat(timespec="seconds"))
     open_(CANONICAL)
     assert selection() == [CANONICAL]
+    (posting,) = client.get("/api/applications/selection").json()["postings"]
+    assert datetime.fromisoformat(posting["opened"]) > datetime.fromisoformat(sent)
     read_for_application()
     assert selection() == [CANONICAL]
+
+
+def test_a_posting_saved_where_its_board_id_doesnt_find_it_is_unreadable(monkeypatch):
+    fake_linkedin(monkeypatch, FakeResponse(PAGE.format(ld=json.dumps(LD))))
+    monkeypatch.setattr(db, "find_job", lambda *a, **kw: None)
+    r = client.post("/api/jobs/open", json={"url": CANONICAL, "for_application": True})
+    assert r.status_code == 404 and r.json()["detail"]
 
 
 def test_a_job_found_by_a_search_opens_without_a_request(monkeypatch):

@@ -177,8 +177,9 @@ def _clip(v: str) -> str:
 
 
 def _number(v: float, comma: bool) -> str:
-    """A number as the spreadsheet reads it: "4.5", or "4,5" where decimals take a comma."""
-    text = f"{v:g}"
+    """A number as the spreadsheet reads it: "4.5", or "4,5" where decimals take a comma.
+    Every digit it has, as the export dialog's preview writes it (JavaScript's String)."""
+    text = str(int(v)) if float(v).is_integer() else repr(float(v))
     return text.replace(".", ",") if comma else text
 
 

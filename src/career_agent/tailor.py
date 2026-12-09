@@ -702,26 +702,23 @@ def _context(e: Experience, item: dict | None, c: _Checker) -> str:
 
 def _fit(text: str, limit: int) -> str:
     """`text` within `limit` characters by dropping its last sentences, never half of one:
-    a first sentence that is too long stays whole."""
+    a first sentence that is too long stays whole. Cut where a sentence ends, so what's
+    kept is the text as it was, its line breaks included."""
     if len(text) <= limit:
         return text
-    # A full stop that ends no sentence: after an abbreviation ("e.g.", "z.B."), or before a
-    # word in lowercase.
-    sentences: list[str] = []
-    for part in _sentences(text):
-        if sentences and (
-            re.search(r"(?:^|\W)(?:[^\W\d_]\.){2,}$", sentences[-1])
-            or part[:1].islower()
-        ):
-            sentences[-1] += f" {part}"
-        else:
-            sentences.append(part)
-    kept: list[str] = []
-    for sentence in sentences:
-        if kept and len(" ".join([*kept, sentence])) > limit:
-            break
-        kept.append(sentence)
-    return " ".join(kept) if kept else text
+    body = text.strip()
+    # Where a sentence ends: not a full stop after an abbreviation ("e.g.", "z.B."), nor one
+    # before a word in lowercase.
+    ends = [
+        m.end()
+        for m in re.finditer(r"[.!?](?=\s+(\S))", body)
+        if not m.group(1).islower()
+        and not re.search(r"(?:^|\W)(?:[^\W\d_]\.){2,}$", body[: m.end()])
+    ]
+    within = [end for end in ends if end <= limit]
+    if within:
+        return body[: within[-1]]
+    return body[: ends[0]] if ends else body  # the first sentence, whole
 
 
 def _projects(
@@ -979,7 +976,9 @@ def to_result(
 
 def fingerprint(job: dict, prefs: CvPrefs, language: CvLanguage) -> str:
     """What a CV depends on besides the profile revision: the posting's text, the language
-    and the settings that steer the writing."""
+    and the settings that steer the writing. The length counts unless it's "full": a CV
+    written before there was a length printed everything, as "full" does, and keeps its
+    fingerprint under it."""
     data = json.dumps(
         [
             job["title"],
@@ -987,7 +986,7 @@ def fingerprint(job: dict, prefs: CvPrefs, language: CvLanguage) -> str:
             language,
             prefs.locked,
             prefs.guidance,
-            prefs.length,
+            *([] if prefs.length == "full" else [prefs.length]),
         ],
         ensure_ascii=False,
         sort_keys=True,

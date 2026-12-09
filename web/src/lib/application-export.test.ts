@@ -93,6 +93,8 @@ describe("application export", () => {
     expect(fileText(4.5, "it", "csv")).toBe("4,5")
     expect(fileText(4.5, "en", "csv")).toBe("4.5")
     expect(fileText(4, "de", "xlsx")).toBe("4")
+    // Every digit, as the server writes the file (career_agent.export._number).
+    expect(fileText(4.1234567, "it", "csv")).toBe("4,1234567")
     expect(fileText("- follow up", "it", "csv")).toBe("'- follow up")
     expect(fileText("- follow up", "it", "xlsx")).toBe("- follow up")
   })

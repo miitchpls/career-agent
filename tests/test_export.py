@@ -143,6 +143,13 @@ def test_scores_take_the_languages_decimal_separator(three):
     assert en.splitlines()[1] == "Northwind,4.5"
     rows, _ = sheet(export(columns=["score"]))
     assert rows[1] == [4.5]
+    # Every digit, as the dialog's preview shows it; a whole number without decimals.
+    db.update_score(sid, status="ready", value=4.1234567, decision="apply")
+    it = export(format="csv", columns=["company", "score"]).content.decode("utf-8")
+    assert it.splitlines()[1] == "Northwind;4,1234567"
+    db.update_score(sid, status="ready", value=4.0, decision="apply")
+    en = export("en", format="csv", columns=["company", "score"]).content.decode()
+    assert en.splitlines()[1] == "Northwind,4"
 
 
 def test_control_characters_and_long_texts_fit_in_a_cell(three):

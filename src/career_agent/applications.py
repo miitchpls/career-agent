@@ -107,7 +107,6 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
     """
     url = body.url.strip()
     key = posting_key(url)
-    fresh = False  # the posting is saved by this add: it wasn't opened before applying
     if key and (known := _by_key(key)):
         return known, False
     since = _stamp(body.at) if body.at else None
@@ -122,6 +121,11 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
         if text and not (saved and (saved.get("description") or "").strip()):
             fresh = saved is None
             saved, _ = job_link.paste_job(url, title, company, location, text, currency)
+            if fresh and saved:
+                # Saved by this add, so not opened before applying: the selection leaves it
+                # out, and the application counts as added by hand. Marked now, whatever
+                # happens to the add (another one at the same moment may be the one kept).
+                db.mark_by_hand(saved["url"])
         if saved:
             url = saved["url"]
             company = company or (saved.get("company") or "")
@@ -151,11 +155,6 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
         if known is None:
             raise
         return known, False
-    if fresh:
-        # Saved by this add: the selection leaves such a posting out (it counts postings
-        # opened before applying), and this application counts as added by hand.
-        with db.connect() as conn:
-            conn.execute("UPDATE jobs SET by_hand = 1 WHERE url = ?", (url,))
     return get(app_id), True
 
 

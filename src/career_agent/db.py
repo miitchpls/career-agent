@@ -472,9 +472,14 @@ def mark_by_hand(url: str) -> None:
 
 
 def mark_opened(url: str) -> None:
-    """A posting saved by adding its application, opened for real since: the selection's."""
+    """A posting saved by adding its application, opened for real since: the selection's,
+    opened now. The selection reads `first_seen` as when it was opened, and this one was
+    saved when its application was added: left at that, it would look opened before applying."""
     with connect() as conn:
-        conn.execute("UPDATE jobs SET by_hand = 0 WHERE url = ? AND by_hand", (url,))
+        conn.execute(
+            "UPDATE jobs SET by_hand = 0, first_seen = ? WHERE url = ? AND by_hand",
+            (_now(), url),
+        )
 
 
 def get_job(url: str) -> dict | None:
@@ -996,12 +1001,20 @@ def clear_chat(subject: str) -> None:
         conn.execute("DELETE FROM chat_messages WHERE subject = ?", (subject,))
 
 
-def move_chat(old: str, new: str) -> None:
-    """A conversation joins another subject (an application's, once its posting is saved)."""
+def move_chat(old: str, new: str) -> bool:
+    """A conversation joins another subject (an application's, once its posting is saved),
+    unless an answer is on its way in it: False then, and nothing moves. One statement, so a
+    question asked at the same moment is either moved whole or keeps it where it is."""
     with connect() as conn:
         conn.execute(
-            "UPDATE chat_messages SET subject = ? WHERE subject = ?", (new, old)
+            "UPDATE chat_messages SET subject = ? WHERE subject = ? AND NOT EXISTS "
+            "(SELECT 1 FROM chat_messages WHERE subject = ? AND status = 'running')",
+            (new, old, old),
         )
+        return not conn.execute(
+            "SELECT 1 FROM chat_messages WHERE subject = ? AND status = 'running' LIMIT 1",
+            (old,),
+        ).fetchone()
 
 
 def fail_running_chats(error: str = CHAT_INTERRUPTED) -> None:

@@ -133,6 +133,8 @@ def open_link(
 def _saved(link: Link, currency: str, for_application: bool) -> dict:
     """The posting just saved; one read for an application counts as added by hand."""
     job = db.find_job(link.site, link.key, currency)
+    if job is None:  # saved under an address its board id doesn't find
+        raise LinkError(t("link_unreadable"), 404)
     if for_application:
         db.mark_by_hand(job["url"])
     return job
