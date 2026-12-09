@@ -46,7 +46,7 @@ These hold in every mode of the skill.
 uv run career-agent                       # API + built UI on :8000 (cd web && npm run build first)
 cd web && npm run dev                     # UI with hot reload on :5173, proxies /api
 scripts/check.sh                          # every check, as CI runs them; must pass before a commit
-uvx ruff format src tests                 # format the backend
+uv run ruff format src tests              # format the backend
 ```
 
 - The tests never reach the boards, the geocoder, the ECB or an AI CLI, and each gets its own database

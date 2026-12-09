@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 uv sync --locked
-uvx ruff check src tests
-uvx ruff format --check src tests
+uv run ruff check src tests
+uv run ruff format --check src tests
 uv run pytest -q
 cd web
 npm ci --no-audit --no-fund

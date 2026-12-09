@@ -539,8 +539,8 @@ cd web && npm run dev          # UI with hot reload on :5173, proxies /api to :8
 | | Backend | Frontend (`web/`) |
 |---|---|---|
 | Tests | `uv run pytest` | `npm test` |
-| Lint | `uvx ruff check src tests` | `npm run lint` |
-| Format | `uvx ruff format src tests` | — |
+| Lint | `uv run ruff check src tests` | `npm run lint` |
+| Format | `uv run ruff format src tests` | — |
 | Types | — | `npx tsc -b` |
 
 `scripts/check.sh` runs all of them, as CI does on every pull request (`.github/workflows/ci.yml`). The

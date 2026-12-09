@@ -2,8 +2,8 @@
 # Turned on with `git config core.hooksPath .githooks`. The fast checks, and personal data:
 # the terms to stop are in .git/info/personal-patterns (one per line), a file git never commits.
 set -euo pipefail
-uvx ruff check src tests
-uvx ruff format --check src tests
+uv run ruff check src tests
+uv run ruff format --check src tests
 # --git-path: in a linked worktree too, info/ is the main repository's.
 patterns="$(git rev-parse --git-path info/personal-patterns)"
 [ -s "$patterns" ] || exit 0
