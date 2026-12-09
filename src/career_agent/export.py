@@ -2,14 +2,15 @@
 
 Which applications: those sent within the dates (the day it was sent, in the user's time zone;
 one not sent yet counts from when it was added), whose current status is among those asked, and,
-with a search, whose position, company or place has every word of it. The page shows the same
-count and preview from the same rules (web/src/lib/application-export.ts).
+with a search, whose position, company or place has every word of it. The dialog's count and
+preview come from here too (`preview`), written by the code that writes the file.
 """
 
 import csv
 import io
 import re
 import unicodedata
+from collections import Counter
 from datetime import UTC, date, datetime
 from typing import Literal, get_args
 from urllib.parse import quote, urlparse
@@ -54,6 +55,7 @@ _DATE_FORMATS = {
     "nl": "dd-mm-yyyy",
 }
 _WIDTH = {"notes": 50, "posting": 60, "url": 40}
+PREVIEW_ROWS = 3  # the first rows the dialog shows
 
 
 class ExportRequest(BaseModel):
@@ -95,6 +97,12 @@ class ExportRequest(BaseModel):
         return self
 
 
+class PreviewRequest(ExportRequest):
+    """The dialog's request, which may have no column yet: it still counts the applications."""
+
+    columns: list[Column] = Field(default_factory=list, max_length=len(COLUMNS))
+
+
 class EmptyExport(Exception):
     """No application matches."""
 
@@ -119,19 +127,31 @@ def _local(iso: str, zone: ZoneInfo) -> datetime:
     return (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(zone)
 
 
-def select(req: ExportRequest) -> list[dict]:
-    """The applications asked for, oldest sent first."""
+def _within(req: ExportRequest) -> list[dict]:
+    """The applications sent within the days and matching the search, whatever the status."""
     zone = ZoneInfo(req.tz)
-    wanted = set(req.statuses)
     out = []
     for a in applications.all_():
         day = _local(a["sentAt"], zone).date()
         if (req.since and day < req.since) or (req.until and day > req.until):
             continue
-        if a["events"][-1]["status"] not in wanted or not matches(a, req.q):
-            continue
-        out.append(a)
-    return sorted(out, key=lambda a: (a["sentAt"], a["id"]))
+        if matches(a, req.q):
+            out.append(a)
+    return out
+
+
+def _of_statuses(req: ExportRequest, apps: list[dict]) -> list[dict]:
+    """Those whose current status is asked for, oldest sent first."""
+    wanted = set(req.statuses)
+    return sorted(
+        (a for a in apps if a["events"][-1]["status"] in wanted),
+        key=lambda a: (a["sentAt"], a["id"]),
+    )
+
+
+def select(req: ExportRequest) -> list[dict]:
+    """The applications asked for, oldest sent first."""
+    return _of_statuses(req, _within(req))
 
 
 def _site(app: dict) -> str:
@@ -171,8 +191,8 @@ def _clip(v: str) -> str:
 
 
 def _number(v: float, comma: bool) -> str:
-    """A number as the spreadsheet reads it: "4.5", or "4,5" where decimals take a comma.
-    Every digit it has, as the export dialog's preview writes it (JavaScript's String)."""
+    """A number as the spreadsheet reads it: "4.5", or "4,5" where decimals take a comma;
+    every digit it has."""
     text = str(int(v)) if float(v).is_integer() else repr(float(v))
     return text.replace(".", ",") if comma else text
 
@@ -184,6 +204,39 @@ def _text_cell(v: str) -> str:
     return _clip(v)
 
 
+def _csv_cell(v, comma: bool) -> str:
+    """A value as a CSV cell holds it."""
+    if v is None:
+        return ""
+    if isinstance(v, date):
+        return v.isoformat()
+    if isinstance(v, str):
+        return _text_cell(v)
+    return _number(v, comma)
+
+
+def _xlsx_text(v: str) -> str:
+    """A text as an Excel cell holds it: no control characters, cut to what fits."""
+    return _clip(ILLEGAL_CHARACTERS_RE.sub("", v))
+
+
+def _shown(v, fmt: Literal["xlsx", "csv"], comma: bool) -> str:
+    """A value as the file shows it, as text: a CSV's cell, or an Excel cell as Excel
+    displays it (a date in the language's format, a number with its decimal comma)."""
+    if fmt == "csv":
+        return _csv_cell(v, comma)
+    if v is None:
+        return ""
+    if isinstance(v, date):
+        pattern = _DATE_FORMATS.get(LOCALE.get(), "yyyy-mm-dd")
+        return v.strftime(
+            pattern.replace("dd", "%d").replace("mm", "%m").replace("yyyy", "%Y")
+        )
+    if isinstance(v, str):
+        return _xlsx_text(v)
+    return _number(v, comma)
+
+
 def _csv(req: ExportRequest, apps: list[dict]) -> bytes:
     zone = ZoneInfo(req.tz)
     buf = io.StringIO()
@@ -192,18 +245,7 @@ def _csv(req: ExportRequest, apps: list[dict]) -> bytes:
     w = csv.writer(buf, delimiter=sep, lineterminator="\r\n")
     w.writerow([t(f"export_col_{c}") for c in req.columns])
     for a in apps:
-        row = []
-        for c in req.columns:
-            v = _value(a, c, zone)
-            if v is None:
-                row.append("")
-            elif isinstance(v, date):
-                row.append(v.isoformat())
-            elif isinstance(v, str):
-                row.append(_text_cell(v))
-            else:
-                row.append(_number(v, comma))
-        w.writerow(row)
+        w.writerow([_csv_cell(_value(a, c, zone), comma) for c in req.columns])
     # The byte order mark tells Excel the file is UTF-8, accents and all.
     return ("﻿" + buf.getvalue()).encode("utf-8")
 
@@ -224,7 +266,7 @@ def _write(
             cell = ws.cell(row=ws.max_row, column=i)
             if isinstance(v, str):
                 # Control characters (a form feed in a pasted posting) aren't allowed in a cell.
-                cell.value = _clip(ILLEGAL_CHARACTERS_RE.sub("", v))
+                cell.value = _xlsx_text(v)
                 cell.data_type = "s"  # "=..." stays text, never a formula
             else:
                 cell.value = v
@@ -302,6 +344,25 @@ def content_disposition(name: str) -> str:
     if ascii_name.startswith("_"):
         ascii_name = "export" + ascii_name
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
+
+
+def preview(req: PreviewRequest) -> dict:
+    """What the dialog shows before the file is made: how many it holds, how many of each
+    status are within the days and the search (for the status choices), the header and the
+    first rows, each cell as the file shows it."""
+    zone = ZoneInfo(req.tz)
+    comma = LOCALE.get() in _COMMA_DECIMALS
+    within = _within(req)
+    apps = _of_statuses(req, within)
+    return {
+        "count": len(apps),
+        "statuses": dict(Counter(a["events"][-1]["status"] for a in within)),
+        "header": [t(f"export_col_{c}") for c in req.columns],
+        "rows": [
+            [_shown(_value(a, c, zone), req.format, comma) for c in req.columns]
+            for a in apps[:PREVIEW_ROWS]
+        ],
+    }
 
 
 def build(req: ExportRequest) -> tuple[bytes, str, str]:

@@ -217,3 +217,82 @@ def test_only_web_addresses_become_links(three):
     }
     assert links["Backend Engineer"].target.startswith("https://")
     assert links["Go Developer"] is None
+
+
+ALL = [
+    "sent", "company", "title", "location", "site", "url", "status", "status_at", "score",
+    "cv", "notes", "posting",
+]  # fmt: skip
+
+
+def preview(lang="it", **body):
+    r = client.post(
+        "/api/applications/export/preview",
+        json={"columns": ["sent", "company", "title", "status"]} | body,
+        headers={"Accept-Language": lang},
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _scored(url: str, value: float) -> None:
+    db.save_job({"url": url, "site": "linkedin", "title": "t", "work_mode": "remote"})
+    s = db.create_score(url, None, "x", "claude", None)
+    db.update_score(s, status="ready", value=value, decision="apply")
+
+
+@pytest.mark.parametrize("lang", ["it", "en"])
+def test_the_csv_preview_is_the_files_first_rows(three, lang):
+    url = "https://www.linkedin.com/jobs/view/4400000321"
+    add("SRE", "2026-11-25T09:00:00+00:00", company="Initech", url=url)
+    _scored(url, 4.25)
+    body = {"columns": ALL, "format": "csv", "tz": "Europe/Rome"}
+    shown = preview(lang, **body)
+    text = export(lang, **body).content.decode("utf-8-sig")
+    rows = list(csv.reader(io.StringIO(text), delimiter=";" if lang == "it" else ","))
+    assert shown["header"] == rows[0]
+    assert shown["rows"] == rows[1 : 1 + len(shown["rows"])]
+    assert shown["count"] == len(rows) - 1 == 3
+    assert ("4,25" if lang == "it" else "4.25") in shown["rows"][1]  # the score
+    assert '\'=HYPERLINK("x")' in shown["rows"][0]  # never a formula
+
+
+@pytest.mark.parametrize("lang", ["it", "nl", "ja"])
+def test_the_excel_preview_shows_each_cell_as_excel_does(three, lang):
+    body = {"columns": ["sent", "company", "notes", "score"], "tz": "Europe/Rome"}
+    shown = preview(lang, **body)
+    rows, wb = sheet(export(lang, **body))
+    assert shown["header"] == rows[0]
+    assert shown["count"] == len(rows) - 1
+    fmt = wb.active["A2"].number_format
+    day = {"dd/mm/yyyy": "10/11/2026", "dd-mm-yyyy": "10-11-2026"}.get(
+        fmt, "2026-11-10"
+    )
+    assert shown["rows"][0] == [day, "Northwind", '=HYPERLINK("x")', ""]
+    for got, row in zip(shown["rows"], rows[1:], strict=False):
+        assert got[1:3] == [row[1], row[2] or ""]
+
+
+def test_the_preview_counts_each_status_within_the_days_and_the_search(three):
+    shown = preview(statuses=["saved"], **{"from": "2026-11-01", "to": "2026-11-30"})
+    assert shown["count"] == 1
+    assert shown["statuses"] == {"applied": 2, "saved": 1}
+    assert preview(q="globex")["statuses"] == {"applied": 1}
+
+
+def test_a_preview_of_nothing_is_empty_not_missing():
+    shown = preview()
+    assert shown == {
+        "count": 0,
+        "statuses": {},
+        "header": ["Data di invio", "Azienda", "Posizione", "Stato"],
+        "rows": [],
+    }
+
+
+def test_a_preview_without_columns_still_counts_but_the_file_needs_one(three):
+    shown = preview(columns=[])  # the ones sent: the saved one is left out
+    assert shown["count"] == 2
+    assert shown["header"] == []
+    assert shown["rows"] == [[], []]
+    assert export(columns=[]).status_code == 422

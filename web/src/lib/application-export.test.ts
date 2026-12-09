@@ -2,56 +2,30 @@ import { describe, expect, it } from "vitest"
 
 import {
   columnsOf,
+  countOf,
   DEFAULT_EXPORT,
   DEFAULT_GROUPS,
   EXPORT_COLUMNS,
-  exportable,
   exportRequest,
-  fileDay,
-  fileText,
   moveColumn,
   rangeOf,
   readExportPrefs,
   statusesOf,
   toggleColumn,
+  totalOf,
+  type ExportPreview,
 } from "@/lib/application-export"
-import type { Application, AppStatus } from "@/lib/applications"
-
-let next = 1
-/** An application whose events happen on the given local days. */
-const app = (title: string, events: [AppStatus, string][], o: Partial<Application> = {}): Application => {
-  const history = events.map(([status, d], i) => ({ id: i + 1, status, at: new Date(`${d}T12:00:00`).toISOString() }))
-  return {
-    id: next++,
-    title,
-    company: "Acme",
-    location: "Zürich",
-    site: "linkedin",
-    url: "",
-    score: null,
-    cv: null,
-    posting: null,
-    notes: "",
-    // As the server sends it: when sent, else when added.
-    sentAt: (history.find((e) => e.status === "applied") ?? history[0]).at,
-    origin: { opened: false, scored: false },
-    ...o,
-    events: history,
-  }
-}
 
 const local = (d: string) => new Date(`${d}T12:00:00`)
 
 describe("application export", () => {
-  it("picks by the day sent, both ends included, then the groups and the search", () => {
-    const a = app("Backend", [["applied", "2026-11-10"], ["interview", "2026-12-02"]])
-    const b = app("Data", [["applied", "2026-11-30"], ["rejected", "2026-12-01"]])
-    const c = app("Python", [["saved", "2026-11-20"]], { company: "Globex" })
-    const range = { from: local("2026-11-10"), to: local("2026-11-30") }
-    expect(exportable([b, c, a], range, DEFAULT_GROUPS, "").map((x) => x.title)).toEqual(["Backend", "Data"])
-    expect(exportable([a, b, c], range, ["saved"], "").map((x) => x.title)).toEqual(["Python"])
-    expect(exportable([a, b, c], { from: local("2026-11-11"), to: local("2026-11-29") }, DEFAULT_GROUPS, "")).toEqual([])
-    expect(exportable([a, b, c], { from: null, to: local("2026-12-07") }, ["active", "saved"], "globex")).toEqual([c])
+  it("counts each group from the server's count of each status", () => {
+    const p: ExportPreview = { count: 2, statuses: { applied: 2, interview: 1, rejected: 1, saved: 3 }, header: [], rows: [] }
+    expect(countOf(p, "active")).toBe(3)
+    expect(countOf(p, "closed")).toBe(1)
+    expect(countOf(p, "offer")).toBe(0)
+    expect(countOf(p, "saved")).toBe(3)
+    expect(totalOf(p)).toBe(7)
   })
 
   it("leaves the ones to send out by default", () => {
@@ -85,24 +59,6 @@ describe("application export", () => {
     expect(p.on).toEqual(["company"])
     expect(p.format).toBe("csv")
     expect(readExportPrefs("{broken")).toEqual(DEFAULT_EXPORT)
-  })
-
-  it("writes the preview's dates as the file does", () => {
-    const iso = local("2026-12-07").toISOString()
-    expect(fileDay(iso, "it", "xlsx")).toBe("07/12/2026")
-    expect(fileDay(iso, "nl", "xlsx")).toBe("07-12-2026")
-    expect(fileDay(iso, "ja", "xlsx")).toBe("2026-12-07")
-    expect(fileDay(iso, "it", "csv")).toBe("2026-12-07")
-  })
-
-  it("writes the preview's numbers and texts as the file does", () => {
-    expect(fileText(4.5, "it", "csv")).toBe("4,5")
-    expect(fileText(4.5, "en", "csv")).toBe("4.5")
-    expect(fileText(4, "de", "xlsx")).toBe("4")
-    // Every digit, as the server writes the file (career_agent.export._number).
-    expect(fileText(4.1234567, "it", "csv")).toBe("4,1234567")
-    expect(fileText("- follow up", "it", "csv")).toBe("'- follow up")
-    expect(fileText("- follow up", "it", "xlsx")).toBe("- follow up")
   })
 
   it("asks the server for the same applications, the history only in Excel", () => {

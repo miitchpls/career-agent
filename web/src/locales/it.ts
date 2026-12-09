@@ -928,7 +928,6 @@ export const it = {
         notes: "Note",
         posting: "Testo dell'annuncio",
       },
-      otherSite: "Altro sito",
       move: (c: string) => `Sposta ${c}`,
       moveHint: "Trascina dalla maniglia, o usa le frecce, per cambiare l'ordine.",
       long: "lungo",

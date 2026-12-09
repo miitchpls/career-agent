@@ -918,7 +918,6 @@ export const ja: Messages = {
         notes: "メモ",
         posting: "求人本文",
       },
-      otherSite: "その他のサイト",
       move: (c) => `${c}を移動`,
       moveHint: "ハンドルをドラッグするか矢印キーで順序を変更できます。",
       long: "長文",

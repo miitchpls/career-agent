@@ -920,7 +920,6 @@ export const ko: Messages = {
         notes: "메모",
         posting: "공고 내용",
       },
-      otherSite: "기타 사이트",
       move: (c) => `${c} 이동`,
       moveHint: "핸들을 드래그하거나 화살표 키로 순서를 바꾸세요.",
       long: "긴 글",

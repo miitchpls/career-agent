@@ -921,7 +921,6 @@ export const pt: Messages = {
         notes: "Notas",
         posting: "Texto da vaga",
       },
-      otherSite: "Outro site",
       move: (c) => `Mover ${c}`,
       moveHint: "Arraste pela alça, ou use as setas, para mudar a ordem.",
       long: "longo",

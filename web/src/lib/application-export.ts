@@ -1,14 +1,14 @@
 /**
  * Exporting the applications to Excel or CSV: which ones (dates, statuses, the list's search),
- * which columns in which order, and the choices kept for next time. The server makes the file
- * (career_agent.export) from the same rules the dialog counts and previews with here.
+ * which columns in which order, and the choices kept for next time. The server picks the
+ * applications, counts them and writes each cell (career_agent.export), for the file and for the
+ * dialog's preview alike: nothing here decides which ones go in or how a cell reads.
  */
 import { useEffect, useState } from "react"
 import { format, startOfMonth, subDays, subMonths, endOfMonth } from "date-fns"
 
-import { matches, sentAt, type Period } from "@/lib/application-filters"
-import type { Locale } from "@/lib/i18n"
-import { GROUP_OF, STATUSES, statusOf, type AppGroup, type Application, type AppStatus } from "@/lib/applications"
+import type { Period } from "@/lib/application-filters"
+import { GROUP_OF, STATUSES, type AppGroup, type AppStatus } from "@/lib/applications"
 
 export type ExportColumn =
   | "sent"
@@ -155,49 +155,6 @@ export const statusesOf = (groups: ExportGroup[]): AppStatus[] => STATUSES.filte
 
 export const day = (d: Date) => format(d, "yyyy-MM-dd")
 
-/** How the file writes a date: ISO in a CSV, the language's own order in Excel (career_agent.export). */
-const EXCEL_DAYS: Partial<Record<Locale, string>> = {
-  en: "dd/MM/yyyy",
-  it: "dd/MM/yyyy",
-  es: "dd/MM/yyyy",
-  fr: "dd/MM/yyyy",
-  pt: "dd/MM/yyyy",
-  id: "dd/MM/yyyy",
-  de: "dd.MM.yyyy",
-  ru: "dd.MM.yyyy",
-  tr: "dd.MM.yyyy",
-  nl: "dd-MM-yyyy",
-}
-
-export const fileDay = (iso: string, locale: Locale, fmt: ExportFormat) =>
-  format(new Date(iso), fmt === "csv" ? "yyyy-MM-dd" : (EXCEL_DAYS[locale] ?? "yyyy-MM-dd"))
-
-/** The languages that write decimals with a comma (and separate a CSV with `;`), as the server. */
-const COMMA_DECIMALS: Locale[] = ["it", "de", "es", "fr", "pt", "nl", "ru", "tr", "id"]
-
-/** A cell as the file writes it: "4,5" where decimals take a comma; in a CSV, a text that a
- * spreadsheet would run as a formula gets a leading "'". */
-export function fileText(v: string | number, locale: Locale, fmt: ExportFormat): string {
-  if (typeof v === "number") {
-    const text = String(v)
-    return COMMA_DECIMALS.includes(locale) ? text.replace(".", ",") : text
-  }
-  return fmt === "csv" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
-}
-
-/** Sent within the days (the user's), whatever the status. */
-export function inRange(a: Application, r: DayRange): boolean {
-  const d = day(new Date(sentAt(a)))
-  return (!r.from || d >= day(r.from)) && d <= day(r.to)
-}
-
-/** The applications the file will hold, oldest sent first, as the server picks them. */
-export function exportable(apps: Application[], r: DayRange, groups: ExportGroup[], q: string): Application[] {
-  return apps
-    .filter((a) => inRange(a, r) && groups.includes(GROUP_OF[statusOf(a)]) && matches(a, q))
-    .sort((a, b) => sentAt(a).localeCompare(sentAt(b)) || a.id - b.id)
-}
-
 export interface ExportRequest {
   columns: ExportColumn[]
   format: ExportFormat
@@ -208,6 +165,24 @@ export interface ExportRequest {
   q: string
   history: boolean
 }
+
+/** What the server answers for a request before the file is made (career_agent.export.preview). */
+export interface ExportPreview {
+  /** How many applications the file holds. */
+  count: number
+  /** Within the days and the search, how many have each status now, whichever are asked for. */
+  statuses: Partial<Record<AppStatus, number>>
+  /** The file's header and its first rows, each cell as the file shows it. */
+  header: string[]
+  rows: string[][]
+}
+
+/** How many of a group's applications are within the days and the search. */
+export const countOf = (p: ExportPreview, g: ExportGroup): number =>
+  STATUSES.reduce((n, s) => n + (GROUP_OF[s] === g ? (p.statuses[s] ?? 0) : 0), 0)
+
+/** Within the days and the search, whatever the status. */
+export const totalOf = (p: ExportPreview): number => Object.values(p.statuses).reduce((n, c) => n + (c ?? 0), 0)
 
 export function exportRequest(p: ExportPrefs, r: DayRange, groups: ExportGroup[], q: string): ExportRequest {
   return {

@@ -918,7 +918,6 @@ export const tr: Messages = {
         notes: "Notlar",
         posting: "İlan metni",
       },
-      otherSite: "Diğer site",
       move: (c) => `${c} sütununu taşı`,
       moveHint: "Sırayı değiştirmek için tutamaçtan sürükle veya ok tuşlarını kullan.",
       long: "uzun",

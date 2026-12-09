@@ -35,6 +35,12 @@ def applications_export(body: export.ExportRequest):
     )
 
 
+@router.post("/api/applications/export/preview")
+def applications_export_preview(body: export.PreviewRequest):
+    """The dialog's count and first rows, as the file with the same request would hold them."""
+    return export.preview(body)
+
+
 @router.post("/api/applications")
 def applications_add(body: applications.NewApplication):
     """Track a posting; `created` is False when it was already tracked (that one comes back)."""

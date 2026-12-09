@@ -921,7 +921,6 @@ export const nl: Messages = {
         notes: "Notities",
         posting: "Vacaturetekst",
       },
-      otherSite: "Andere site",
       move: (c) => `${c} verplaatsen`,
       moveHint: "Sleep aan de greep, of gebruik de pijltjestoetsen, om de volgorde te wijzigen.",
       long: "lang",

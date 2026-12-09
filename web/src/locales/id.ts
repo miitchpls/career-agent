@@ -918,7 +918,6 @@ export const id: Messages = {
         notes: "Catatan",
         posting: "Teks lowongan",
       },
-      otherSite: "Situs lain",
       move: (c) => `Pindahkan ${c}`,
       moveHint: "Seret dari pegangan, atau gunakan tombol panah, untuk mengubah urutan.",
       long: "panjang",

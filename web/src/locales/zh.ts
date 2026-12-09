@@ -916,7 +916,6 @@ export const zh: Messages = {
         notes: "备注",
         posting: "职位描述",
       },
-      otherSite: "其他网站",
       move: (c) => `移动${c}`,
       moveHint: "拖动把手或使用方向键调整顺序。",
       long: "较长",

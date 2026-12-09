@@ -232,7 +232,8 @@ employment office asking for proof of the job search or for your own records. Th
   and dragged (or moved with the arrow keys) to change the order;
 - **the format**, and for Excel an extra sheet with the history: every status of every application, one row each.
 
-A preview shows the first rows as the file will have them, and the button the number of applications. The columns,
+A preview shows the first rows as the file will have them, and the button the number of applications; the server
+picks, counts and writes them for the dialog as for the file, so the two never differ. The columns,
 their order and the format are kept in the browser; the dates and the statuses start again from the page each time.
 The file is in the UI's language (headers, statuses): oldest sent first, dates as real dates (Excel) or
 `YYYY-MM-DD` (CSV), the links clickable in Excel. The CSV is UTF-8 with a byte order mark, separated by `;` in the
@@ -570,6 +571,7 @@ What a change must keep true; a review checks a change against this list.
 | Which conversation a message belongs to | `chat_messages.subject`: `posting:<posting key>`, or `application:<id>` without a link; never changes | `chat.subject_key` |
 | A posting's key | `links.posting_key` (`applications.key` stores it) | `links.py`; `web/src/lib/job-link.ts` `postingKey` is the same rule, for addresses only |
 | When an application was sent; where it came from; where a posting without one stopped | `sentAt`, `origin` (`GET /api/applications`), `exit` (`GET /api/applications/selection`) | `applications.py`; the chart and the export read them |
+| Which applications an export holds, how many, and how each cell reads | The request (`ExportRequest`) | `export.py`: the file and the dialog's preview (`POST /api/applications/export/preview`) come from the same selection and cell writer |
 | A background run's state (`running` → `ready`, `failed` or `cancelled`) | The run's row (`job_scores`, `job_cvs`, `chat_messages`, `profile_drafts`, `profile_reviews`) | The run's own thread, each write conditional on the state it expects (`db._update_run`); the server's start marks every `running` one `failed` |
 
 ### Layout
@@ -639,6 +641,7 @@ tests/
 | `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications, each with `sentAt` (when sent, else added) and `origin` (`opened`: its posting opened in the app by then; `scored`: and scored by then; neither: added by hand) · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
 | `GET /api/applications/selection` | The postings opened in the app and never tracked (`url`, `site`, `title`, `company`, `location`, the latest `score` and `decision`), each with where it stopped (`exit`: `dismissed`, `undecided` or `unscored`), whether it was ever `scored`, and the date that puts it in a period (`at`: hidden, else last scored, else opened) |
 | `POST /api/applications/export` | The applications as a file (`{"columns": [...], "format": "xlsx"\|"csv", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "tz": "Europe/Rome", "statuses": [...], "q": "", "history": false}`): sent within the days (in `tz`), current status in `statuses` (every one but `saved` if missing), matching `q`; 404 when none does, 422 when `from` is after `to` |
+| `POST /api/applications/export/preview` | What the same request's file holds, before it is made: `{"count", "statuses": {status: n}, "header": [...], "rows": [[...]]}`; `statuses` counts the applications within the days and `q` by their current status, whichever `statuses` asks for; `rows` are the first 3, each cell as the file shows it in the request's language. `columns` may be empty here (the counts still come) |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `DELETE /api/applications/{id}/events/{event_id}` | Take a status out of the history (one set by mistake); the application comes back. 422 for its only status |
 | `GET /api/jobs/saved?url=` | A saved posting by its link, without asking the board |

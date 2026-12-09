@@ -1,4 +1,4 @@
-import type { ExportRequest } from "@/lib/application-export"
+import type { ExportPreview, ExportRequest } from "@/lib/application-export"
 import type { Application, AppStatus, NewApplication } from "@/lib/applications"
 import type { Posting } from "@/lib/sankey"
 import { getLocale, msgs } from "@/lib/i18n"
@@ -604,6 +604,8 @@ export const api = {
     remove: (id: number) => del<{ ok: true }>(`/api/applications/${id}`),
     /** The applications asked for as an Excel or CSV file, and the name the server gives it. */
     export: (body: ExportRequest) => download("/api/applications/export", body, "export.xlsx"),
+    /** What the same request's file would hold: its count, each status's and its first rows. */
+    exportPreview: (body: ExportRequest) => post<ExportPreview>("/api/applications/export/preview", body),
   },
   /** The conversation about a posting: a saved one by its link, or an application's. */
   chat: {

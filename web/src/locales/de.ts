@@ -924,7 +924,6 @@ export const de: Messages = {
         notes: "Notizen",
         posting: "Anzeigentext",
       },
-      otherSite: "Andere Website",
       move: (c) => `${c} verschieben`,
       moveHint: "Am Griff ziehen oder die Pfeiltasten nutzen, um die Reihenfolge zu ändern.",
       long: "lang",

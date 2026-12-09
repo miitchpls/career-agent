@@ -921,7 +921,6 @@ export const fr: Messages = {
         notes: "Notes",
         posting: "Texte de l'offre",
       },
-      otherSite: "Autre site",
       move: (c) => `Déplacer ${c}`,
       moveHint: "Fais glisser par la poignée, ou utilise les flèches, pour changer l'ordre.",
       long: "long",

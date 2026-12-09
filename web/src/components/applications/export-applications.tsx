@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
-import { useMutation } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { DownloadIcon, GripVerticalIcon, Loader2Icon, PencilIcon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -15,34 +15,33 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { api } from "@/lib/api"
-import { matches, sentAt, type Period } from "@/lib/application-filters"
+import { sentAt, type Period } from "@/lib/application-filters"
 import {
   columnsOf,
+  countOf,
   DEFAULT_GROUPS,
   EXPORT_GROUPS,
-  exportable,
   exportRequest,
-  fileDay,
-  fileText,
-  inRange,
   moveColumn,
   RANGE_KEYS,
   rangeKeyOf,
   rangeOf,
   toggleColumn,
+  totalOf,
   useExportPrefs,
   type DayRange,
   type ExportColumn,
-  type ExportFormat,
   type ExportGroup,
   type RangeKey,
 } from "@/lib/application-export"
-import { GROUP_OF, lastActivity, statusOf, type Application } from "@/lib/applications"
-import { getLocale, msgs, useT, type Locale } from "@/lib/i18n"
+import type { Application } from "@/lib/applications"
+import { msgs, useLocale, useT } from "@/lib/i18n"
+import { useDebounced } from "@/lib/queries"
 import { cn, saveFile } from "@/lib/utils"
 
 /** "Export" in the page header, beside the period it starts from. */
@@ -69,8 +68,6 @@ export function ExportApplications({ apps, period, q }: { apps: Application[]; p
     </>
   )
 }
-
-const PREVIEW_ROWS = 3
 
 function ExportForm({
   apps,
@@ -99,11 +96,19 @@ function ExportForm({
     () => new Date(apps.reduce((min, a) => (sentAt(a) < min ? sentAt(a) : min), sentAt(apps[0]))),
     [apps],
   )
-  // Within the dates and the search, before the statuses: how many each group adds.
-  const inDates = useMemo(() => apps.filter((a) => inRange(a, range) && matches(a, query)), [apps, range, query])
-  const countOf = (g: ExportGroup) => inDates.filter((a) => GROUP_OF[statusOf(a)] === g).length
-  const rows = useMemo(() => exportable(apps, range, groups, query), [apps, range, groups, query])
   const columns = columnsOf(prefs)
+  const request = useMemo(() => exportRequest(prefs, range, groups, query), [prefs, range, groups, query])
+  // The server counts the applications and writes the first rows, as the file will hold them;
+  // the last answer stays while the next choice is asked for.
+  const asked = useDebounced(request, 150)
+  const locale = useLocale() // the header, statuses, dates and decimals are the language's
+  const preview = useQuery({
+    queryKey: ["applications", "export-preview", locale, asked],
+    queryFn: () => api.applications.exportPreview(asked),
+    placeholderData: keepPreviousData,
+  })
+  const shown = preview.data
+  const count = shown?.count ?? 0
 
   const pickRange = (k: RangeKey) => {
     setRangeKey(k)
@@ -116,7 +121,7 @@ function ExportForm({
   }
 
   const run = useMutation({
-    mutationFn: () => api.applications.export(exportRequest(prefs, range, groups, query)),
+    mutationFn: () => api.applications.export(request),
   })
   // Handlers given to mutate() don't run once the dialog is gone: a file asked for and then
   // cancelled is never saved.
@@ -181,7 +186,7 @@ function ExportForm({
             </section>
 
             <section className="space-y-2.5">
-              <SectionTitle hint={t.ofTotal(rows.length, inDates.length)}>{t.which}</SectionTitle>
+              <SectionTitle hint={shown && t.ofTotal(count, totalOf(shown))}>{t.which}</SectionTitle>
               <div className="space-y-2">
                 {EXPORT_GROUPS.map((g) => (
                   <CheckRow
@@ -190,7 +195,7 @@ function ExportForm({
                     checked={groups.includes(g)}
                     onChange={(on) => setGroups(on ? [...groups, g] : groups.filter((x) => x !== g))}
                     label={all.groups[g]}
-                    count={countOf(g)}
+                    count={shown && countOf(shown, g)}
                   />
                 ))}
                 {search && (
@@ -248,31 +253,35 @@ function ExportForm({
         </div>
 
         <section className="space-y-2 border-t px-6 py-4">
-          <SectionTitle hint={rows.length > PREVIEW_ROWS ? t.previewHint(PREVIEW_ROWS) : undefined}>
+          <SectionTitle hint={shown && count > shown.rows.length ? t.previewHint(shown.rows.length) : undefined}>
             {t.preview}
           </SectionTitle>
           {!columns.length ? (
             <p className="text-xs text-muted-foreground">{t.noColumns}</p>
-          ) : !rows.length ? (
+          ) : preview.isError ? (
+            <p className="text-xs text-destructive">{preview.error.message}</p>
+          ) : !shown ? (
+            <Skeleton className="h-24 w-full" />
+          ) : !shown.rows.length ? (
             <p className="text-xs text-muted-foreground">{t.none}</p>
           ) : (
             <div className="overflow-x-auto rounded-md border">
               <Table className="text-xs">
                 <TableHeader>
                   <TableRow>
-                    {columns.map((c) => (
-                      <TableHead key={c} className="h-8 text-xs">
-                        {t.columnNames[c]}
+                    {shown.header.map((h, i) => (
+                      <TableHead key={i} className="h-8 text-xs">
+                        {h}
                       </TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.slice(0, PREVIEW_ROWS).map((a) => (
-                    <TableRow key={a.id}>
-                      {columns.map((c) => (
-                        <TableCell key={c} className="max-w-48 truncate py-1.5 tabular-nums">
-                          {cellOf(a, c, prefs.format)}
+                  {shown.rows.map((row, r) => (
+                    <TableRow key={r}>
+                      {row.map((cell, i) => (
+                        <TableCell key={i} className="max-w-48 truncate py-1.5 tabular-nums">
+                          {cell}
                         </TableCell>
                       ))}
                     </TableRow>
@@ -285,48 +294,19 @@ function ExportForm({
       </div>
 
       <DialogFooter className="m-0 items-center gap-3 rounded-b-xl border-t bg-muted/50 px-6 py-3 sm:justify-between">
-        <p className="text-xs text-muted-foreground tabular-nums">{t.summary(rows.length, columns.length)}</p>
+        <p className="text-xs text-muted-foreground tabular-nums">{t.summary(count, columns.length)}</p>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={onDone}>
             {msgs().common.cancel}
           </Button>
-          <Button size="sm" disabled={!rows.length || !columns.length || run.isPending} onClick={start}>
+          <Button size="sm" disabled={!count || !columns.length || run.isPending} onClick={start}>
             {run.isPending ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />}
-            {t.submit(rows.length)}
+            {t.submit(count)}
           </Button>
         </div>
       </DialogFooter>
     </>
   )
-}
-
-/** A cell of the preview, as the file will show it. */
-function cellOf(a: Application, c: ExportColumn, fmt: ExportFormat): string {
-  const locale = getLocale()
-  return fileText(rawCell(a, c, locale, fmt), locale, fmt)
-}
-
-function rawCell(a: Application, c: ExportColumn, locale: Locale, fmt: ExportFormat): string | number {
-  const m = msgs().applications
-  const date = (iso: string) => fileDay(iso, locale, fmt)
-  switch (c) {
-    case "sent":
-      return date(sentAt(a))
-    case "status_at":
-      return date(lastActivity(a))
-    case "status":
-      return m.statuses[statusOf(a)]
-    case "site":
-      return a.site === "linkedin" ? "LinkedIn" : a.site === "indeed" ? "Indeed" : m.export.otherSite
-    case "score":
-      return a.score ? a.score.value : ""
-    case "posting":
-      return a.posting?.description ?? ""
-    case "cv":
-      return a.cv ?? ""
-    default:
-      return a[c]
-  }
 }
 
 function SectionTitle({ children, hint }: { children: ReactNode; hint?: string }) {

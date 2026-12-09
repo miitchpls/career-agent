@@ -922,7 +922,6 @@ export const en: Messages = {
         notes: "Notes",
         posting: "Posting text",
       },
-      otherSite: "Other site",
       move: (c) => `Move ${c}`,
       moveHint: "Drag by the handle, or use the arrow keys, to change the order.",
       long: "long",
