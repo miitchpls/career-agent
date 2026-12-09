@@ -6,7 +6,6 @@ its key is the board's id for a LinkedIn or Indeed link (whatever form the link 
 and path for any other site; one added without a link has no key.
 """
 
-import sqlite3
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 from urllib.parse import urlparse
@@ -135,68 +134,76 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
             url = link.url
     site = link.site if link else "other"
     now = _now()
-    try:
-        app_id = _insert(
-            key,
-            url,
-            site,
-            title,
-            company,
-            location,
-            text,
-            body.status,
-            body.cv,
-            now,
-            since or now,
+    with db.write() as conn:
+        # Checked again in the transaction: one added meanwhile by another request stands.
+        row = (
+            conn.execute("SELECT id FROM applications WHERE key = ?", (key,)).fetchone()
+            if key
+            else None
         )
-    except sqlite3.IntegrityError:
-        # Added at the same moment by another request: that one stands.
-        known = _by_key(key) if key else None
-        if known is None:
-            raise
-        return known, False
-    return get(app_id), True
-
-
-def _insert(
-    key, url, site, title, company, location, text, status, cv, now, since
-) -> int:
-    with db.connect() as conn:
-        cur = conn.execute(
-            "INSERT INTO applications (key, url, site, title, company, location, posting, "
-            "posting_saved_at, notes, cv, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)",
-            (
+        app_id = (
+            row["id"]
+            if row
+            else _insert(
+                conn,
                 key,
                 url,
                 site,
                 title,
                 company,
                 location,
-                text or None,
-                now if text else None,
-                cv,
+                text,
+                body.status,
+                body.cv,
                 now,
-                now,
-            ),
+                since or now,
+            )
         )
-        app_id = cur.lastrowid
-        conn.execute(
-            "INSERT INTO application_events (application_id, status, at) VALUES (?, ?, ?)",
-            (app_id, status, since),
-        )
+    return get(app_id), row is None
+
+
+def _insert(
+    conn, key, url, site, title, company, location, text, status, cv, now, since
+) -> int:
+    cur = conn.execute(
+        "INSERT INTO applications (key, url, site, title, company, location, posting, "
+        "posting_saved_at, notes, cv, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)",
+        (
+            key,
+            url,
+            site,
+            title,
+            company,
+            location,
+            text or None,
+            now if text else None,
+            cv,
+            now,
+            now,
+        ),
+    )
+    app_id = cur.lastrowid
+    conn.execute(
+        "INSERT INTO application_events (application_id, status, at) VALUES (?, ?, ?)",
+        (app_id, status, since),
+    )
     return app_id
 
 
 def update(app_id: int, patch: ApplicationPatch) -> dict | None:
     """A new status (dated now; the same one again changes nothing), notes, a posting copy, or
     the CV sent (kept once known: a later one doesn't replace it)."""
-    app = get(app_id)
-    if app is None:
-        return None
     now = _now()
-    with db.connect() as conn:
-        if patch.status and patch.status != app["events"][-1]["status"]:
+    with db.write() as conn:
+        app = conn.execute(
+            "SELECT cv, (SELECT status FROM application_events WHERE application_id = a.id "
+            "ORDER BY id DESC LIMIT 1) AS status FROM applications a WHERE id = ?",
+            (app_id,),
+        ).fetchone()
+        if app is None:
+            return None
+        if patch.status and patch.status != app["status"]:
             conn.execute(
                 "INSERT INTO application_events (application_id, status, at) VALUES (?, ?, ?)",
                 (app_id, patch.status, now),
@@ -225,7 +232,7 @@ def move_event(app_id: int, event_id: int, at: datetime) -> dict | None:
     """Date a status of the history again: not in the future, and between the statuses before
     and after it, so the history keeps its order. None when the application or the status is gone.
     """
-    with db.connect() as conn:
+    with db.write() as conn:
         rows = conn.execute(
             "SELECT id, at FROM application_events WHERE application_id = ? ORDER BY id",
             (app_id,),
@@ -255,7 +262,7 @@ def remove_event(app_id: int, event_id: int) -> dict | None:
     Two statuses left next to each other that are the same become one, with the earlier date:
     the history never holds a status twice in a row. None when the application or the status
     is gone; DateError when it's the only one (an application always has a status)."""
-    with db.connect() as conn:
+    with db.write() as conn:
         rows = conn.execute(
             "SELECT id, status FROM application_events WHERE application_id = ? ORDER BY id",
             (app_id,),

@@ -551,7 +551,8 @@ What a change must keep true; a review checks a change against this list.
   until another one changes it, is a bug waiting for its race.
 - **Every rule has one owner.** The browser shows what the server decides; it doesn't work the same rule out
   again in TypeScript.
-- **A read, decide, write sequence runs in one transaction**, never on two connections.
+- **A read, decide, write sequence runs in one `db.write()`** (`BEGIN IMMEDIATE`), never on two connections;
+  inside it only SQL.
 - **Heuristics refuse when unsure.** A fact check that lets an invented fact through is the defect; one that
   undoes a true rewording is a nuisance.
 

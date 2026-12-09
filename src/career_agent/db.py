@@ -1,9 +1,16 @@
 """SQLite storage. `jobs` holds the postings the user opened (with their text), never a
-search's list: those live in memory for a while (feed.py)."""
+search's list: those live in memory for a while (feed.py).
+
+Connections: `connect()` for reads and for writes of one statement; `write()` for anything
+that reads, decides and writes, which must happen in one `with write()` (it takes the write
+lock first, so two requests at the same moment run one after the other). Inside `write()`
+only SQL: no network, no subprocess, no other connection (that one would wait for this one).
+"""
 
 import json
 import logging
 import sqlite3
+import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -14,9 +21,9 @@ from .query import Query
 log = logging.getLogger(__name__)
 
 DB_PATH = datalock.data_root() / "jobs.db"
-SCHEMA_VERSION = (
-    14  # a new version: its step in migrations.MIGRATIONS, and SCHEMA to match
-)
+# A new version: its step in migrations.MIGRATIONS, and SCHEMA to match.
+SCHEMA_VERSION = 14
+BUSY_SECONDS = 10.0  # how long a connection waits for another one's write
 
 # The schema of a new database. An existing one gets there through migrations.py.
 
@@ -210,16 +217,46 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-@contextmanager
-def connect():
+_writing = threading.local()
+
+
+def _open(**kw) -> sqlite3.Connection:
+    if getattr(_writing, "active", False):
+        # It would wait for the write this thread holds, until BUSY_SECONDS ran out.
+        raise RuntimeError("a second connection inside db.write(): use its connection")
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=BUSY_SECONDS, **kw)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+@contextmanager
+def connect():
+    conn = _open()
     try:
         yield conn
         conn.commit()
     finally:
+        conn.close()
+
+
+@contextmanager
+def write():
+    """One transaction holding the write lock from its first statement (BEGIN IMMEDIATE):
+    what it read is still true when it writes. Committed at the end, undone on an error."""
+    conn = _open(isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        _writing.active = True
+        try:
+            yield conn
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+        conn.execute("COMMIT")
+    finally:
+        _writing.active = False
         conn.close()
 
 
@@ -293,7 +330,7 @@ def save_job(job: dict, places: list[str] = ()) -> bool:
     """Store an opened posting (`JOB_COLUMNS`) and the places of the searches that found it;
     for one already stored, refresh `last_seen` and add the places. New: True."""
     now = _now()
-    with connect() as conn:
+    with write() as conn:
         if _merge_places(conn, job["url"], places):
             conn.execute(
                 "UPDATE jobs SET last_seen = ? WHERE url = ?", (now, job["url"])
@@ -309,7 +346,7 @@ def save_job(job: dict, places: list[str] = ()) -> bool:
 
 def add_places(url: str, places: list[str]) -> None:
     """Add to an opened posting the places of searches that found it (again)."""
-    with connect() as conn:
+    with write() as conn:
         _merge_places(conn, url, places)
 
 
@@ -479,7 +516,7 @@ def save_search(name: str, q: Query) -> tuple[dict, bool]:
     """Upsert by name. Returns (row, created)."""
     now = _now()
     payload = q.model_dump_json()
-    with connect() as conn:
+    with write() as conn:
         # Names are matched case-insensitively, like the UI's "esiste già" check.
         existing = conn.execute(
             "SELECT id FROM saved_searches WHERE lower(name) = lower(?)", (name,)
@@ -640,7 +677,7 @@ def get_document(doc_id: int) -> dict | None:
 def create_draft(document_id: int, provider: str, model: str | None) -> int:
     """A new import; whatever draft was open before is dropped."""
     now = _now()
-    with connect() as conn:
+    with write() as conn:
         conn.execute(
             f"UPDATE profile_drafts SET status = 'discarded', updated_at = ? "
             f"WHERE status IN ({', '.join('?' * len(DRAFT_OPEN))})",
@@ -1020,7 +1057,7 @@ def fail_running_cvs(error: str = CV_INTERRUPTED) -> None:
 def save_profile(data: dict, source: str, document_id: int | None = None) -> dict:
     """A new revision, unless nothing changed since the last one."""
     text = json.dumps(data, ensure_ascii=False, sort_keys=True)
-    with connect() as conn:
+    with write() as conn:
         last = conn.execute(
             "SELECT * FROM profile_revisions ORDER BY id DESC LIMIT 1"
         ).fetchone()
@@ -1099,11 +1136,16 @@ def clear_profile() -> list[str]:
     """Forget the profile entirely: revisions, drafts, uploaded CVs and attached files, and
     the conversations about postings (their answers draw on the profile). Returns the stored
     paths (relative to the data directory) to delete from disk."""
-    with connect() as conn:
+    with write() as conn:
         paths = [r["path"] for r in conn.execute("SELECT path FROM documents")]
         paths += [r["path"] for r in conn.execute("SELECT path FROM profile_files")]
-        conn.executescript(
-            "DELETE FROM profile_reviews; DELETE FROM profile_drafts; DELETE FROM profile_revisions; "
-            "DELETE FROM documents; DELETE FROM profile_files; DELETE FROM chat_messages;"
-        )
+        for table in (
+            "profile_reviews",
+            "profile_drafts",
+            "profile_revisions",
+            "documents",
+            "profile_files",
+            "chat_messages",
+        ):  # one by one: executescript would commit first
+            conn.execute(f"DELETE FROM {table}")
     return paths
