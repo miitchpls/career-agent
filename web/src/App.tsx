@@ -380,6 +380,8 @@ export default function App() {
       void client.invalidateQueries({ queryKey: ["jobs"] })
       // The pasted text may fill the work mode or the place the checks read.
       void client.invalidateQueries({ queryKey: ["job-match", url] })
+      // And it is the text the server reads the posting's language from (the CV tab).
+      void client.invalidateQueries({ queryKey: ["job-cv", job.url] })
     }
     showJob(job)
   }
