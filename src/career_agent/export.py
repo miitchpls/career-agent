@@ -114,12 +114,6 @@ def matches(app: dict, q: str) -> bool:
     return all(w in hay for w in _fold(q).split())
 
 
-def sent_at(app: dict) -> str:
-    """When it was sent; for one not sent yet, when it was added."""
-    events = app["events"]
-    return next((e["at"] for e in events if e["status"] == "applied"), events[0]["at"])
-
-
 def _local(iso: str, zone: ZoneInfo) -> datetime:
     at = datetime.fromisoformat(iso)
     return (at if at.tzinfo else at.replace(tzinfo=UTC)).astimezone(zone)
@@ -131,13 +125,13 @@ def select(req: ExportRequest) -> list[dict]:
     wanted = set(req.statuses)
     out = []
     for a in applications.all_():
-        day = _local(sent_at(a), zone).date()
+        day = _local(a["sentAt"], zone).date()
         if (req.since and day < req.since) or (req.until and day > req.until):
             continue
         if a["events"][-1]["status"] not in wanted or not matches(a, req.q):
             continue
         out.append(a)
-    return sorted(out, key=lambda a: (sent_at(a), a["id"]))
+    return sorted(out, key=lambda a: (a["sentAt"], a["id"]))
 
 
 def _site(app: dict) -> str:
@@ -151,7 +145,7 @@ def _value(app: dict, col: Column, zone: ZoneInfo):
     last = app["events"][-1]
     match col:
         case "sent":
-            return _local(sent_at(app), zone).date()
+            return _local(app["sentAt"], zone).date()
         case "status_at":
             return _local(last["at"], zone).date()
         case "status":

@@ -17,7 +17,7 @@ CV sent.
 ## List them
 
 ```bash
-uv run career-agent api GET /api/applications --fields id,url,site,title,company,location,events,score,cv,notes
+uv run career-agent api GET /api/applications --fields id,url,site,title,company,location,events,sentAt,origin,score,cv,notes
 ```
 
 Newest first. `events` is the status history (`id`, `status`, `at`); the last one is the current status. Show a table
@@ -25,10 +25,12 @@ Newest first. `events` is the status history (`id`, `status`, `at`); the last on
 application by company or position in this list; ask when two match.
 
 For the selection before applying (how many postings were opened, scored, hidden, and how many became
-applications, or "which postings did I look at"): `GET /api/applications/selection` lists the postings opened
-(`title`, `company`, `location`, `opened`, first `scored` and `lastScored`, the latest `decision` and `score`) and
-those hidden (`at`); join them to the applications by the posting's link. The ones without an application are the
-postings still to decide: the UI lists them on the Applications page, under **To decide**.
+applications, or "which postings did I look at"): each application says where it came from (`origin.opened`: its
+posting was opened in the app before it was sent; `origin.scored`: and scored then; neither: added by hand), and
+`GET /api/applications/selection` lists the postings opened and never tracked (`title`, `company`, `location`, the
+latest `decision` and `score`) with where each stopped (`exit`: `undecided` scored and left, `unscored`,
+`dismissed` hidden). Those are the postings still to decide: the UI lists them on the Applications page, under
+**To decide**.
 
 ## Track one
 

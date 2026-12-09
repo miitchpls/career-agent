@@ -75,9 +75,8 @@ def jobs_paste(body: PasteJobRequest):
         )
     except job_link.LinkError as e:
         raise HTTPException(e.status, str(e)) from e
-    db.mark_opened(
-        job["url"]
-    )  # pasted on the postings' page: opened, not added by hand
+    # Pasted on the postings' page: opened.
+    job = {**job, "opened_at": db.mark_opened(job["url"])}
     return {"job": job, "known": known}
 
 

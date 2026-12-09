@@ -81,9 +81,8 @@ def open_link(
 ) -> tuple[dict, bool]:
     """The posting behind `raw` as a jobs-list item, and whether it was already saved.
 
-    `for_application`: read to add an application, or for one's sheet. That isn't opening it
-    before applying: a posting it saves counts as added by hand, and one saved before keeps
-    what it was."""
+    `for_application`: read to add an application, or for one's sheet. That isn't opening it:
+    `opened_at` is left as it is (NULL for a posting it saves)."""
     link = parse(raw)
     if link is None:
         raise LinkError(t("link_unsupported"), 400)
@@ -92,15 +91,13 @@ def open_link(
         db.add_places(
             known["url"], feed.places(link.url)
         )  # where it was just found again
-        if not for_application:  # opened for real, even if saved by an add before
-            db.mark_opened(known["url"])
-        return known, True
+        return _opened(known, for_application), True
     if link.site == "indeed" and boards.indeed_country(_host(link.url)) is None:
         raise LinkError(t("link_unsupported"), 400)
     cached = feed.cached(link.url)
     if cached and cached[1]:  # the search brought its text: nothing to ask
         db.save_job(cached[0], feed.places(link.url))
-        return _saved(link, currency, for_application), False
+        return _opened(_saved(link, currency), for_application), False
 
     site = link.site
     # Same pacing as a search: opening postings one after another isn't a burst either. The
@@ -127,17 +124,22 @@ def open_link(
     if not result.rows:
         raise LinkError(t("link_unreadable"), 404)
     db.save_job(scraper.job_row(site, result.rows[0]), feed.places(link.url))
-    return _saved(link, currency, for_application), False
+    return _opened(_saved(link, currency), for_application), False
 
 
-def _saved(link: Link, currency: str, for_application: bool) -> dict:
-    """The posting just saved; one read for an application counts as added by hand."""
+def _saved(link: Link, currency: str) -> dict:
+    """The posting just saved."""
     job = db.find_job(link.site, link.key, currency)
     if job is None:  # saved under an address its board id doesn't find
         raise LinkError(t("link_unreadable"), 404)
-    if for_application:
-        db.mark_by_hand(job["url"])
     return job
+
+
+def _opened(job: dict, for_application: bool) -> dict:
+    """Opened in the app, unless read for an application."""
+    if for_application:
+        return job
+    return {**job, "opened_at": db.mark_opened(job["url"])}
 
 
 def _host(url: str) -> str:

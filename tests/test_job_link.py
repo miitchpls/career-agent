@@ -170,32 +170,32 @@ def test_a_link_read_for_an_application_is_no_posting_opened_before_it(monkeypat
         assert r.status_code == 200
         return r.json()
 
-    def selection():
-        postings = client.get("/api/applications/selection").json()["postings"]
-        return [p["url"] for p in postings]
+    def opened_at():
+        return db.get_job(CANONICAL)["opened_at"]
 
     # Read in the add dialog, then added: the application is one added by hand.
     assert read_for_application()["known"] is False
-    assert selection() == []
+    assert opened_at() is None
     client.post(
         "/api/applications", json={"url": CANONICAL, "title": "Backend Engineer"}
     )
-    assert selection() == []
     # Read again for it (its sheet, a second add): still not opened.
     assert read_for_application()["known"] is True
-    assert selection() == []
-    # Opened on the postings' page: now it is, and a read for an application keeps it.
-    # Opened after it was sent, though saved before: the selection has it opened now, so
-    # the application still counts as added by hand.
-    sent = client.get("/api/applications").json()[0]["events"][0]["at"]
-    later = datetime.fromisoformat(sent) + timedelta(hours=1)
+    assert opened_at() is None
+    # Opened on the postings' page an hour after it was sent: opened then, so the
+    # application still counts as added by hand; a read for an application keeps it.
+    (app,) = client.get("/api/applications").json()
+    later = datetime.fromisoformat(app["sentAt"]) + timedelta(hours=1)
     monkeypatch.setattr(db, "_now", lambda: later.isoformat(timespec="seconds"))
-    open_(CANONICAL)
-    assert selection() == [CANONICAL]
-    (posting,) = client.get("/api/applications/selection").json()["postings"]
-    assert datetime.fromisoformat(posting["opened"]) > datetime.fromisoformat(sent)
+    assert open_(CANONICAL).json()["job"]["opened_at"] == later.isoformat(
+        timespec="seconds"
+    )
+    (app,) = client.get("/api/applications").json()
+    assert app["origin"] == {"opened": False, "scored": False}
     read_for_application()
-    assert selection() == [CANONICAL]
+    monkeypatch.setattr(db, "_now", lambda: "2027-01-01T00:00:00+00:00")
+    open_(CANONICAL)  # opened again: the first opening stays
+    assert opened_at() == later.isoformat(timespec="seconds")
 
 
 def test_a_posting_saved_where_its_board_id_doesnt_find_it_is_unreadable(monkeypatch):

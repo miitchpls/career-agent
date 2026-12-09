@@ -8,20 +8,26 @@ const DAY = 86_400_000
 const NOW = Date.UTC(2026, 10, 24)
 let next = 1
 /** An application named `name` (kept in `notes`, which the filters don't read). */
-const app = (name: string, o: Partial<Omit<Application, "events">> & { events?: [AppStatus, number][] } = {}): Application => ({
-  id: next++,
-  title: "Backend Engineer",
-  company: "Acme",
-  location: "Zürich",
-  site: "linkedin",
-  url: "",
-  score: null,
-  cv: null,
-  posting: null,
-  notes: name,
-  ...o,
-  events: (o.events ?? [["applied", 1]]).map(([status, d], i) => ({ id: i + 1, status, at: new Date(NOW - d * DAY).toISOString() })),
-})
+const app = (name: string, o: Partial<Omit<Application, "events">> & { events?: [AppStatus, number][] } = {}): Application => {
+  const events = (o.events ?? [["applied", 1]]).map(([status, d], i) => ({ id: i + 1, status, at: new Date(NOW - d * DAY).toISOString() }))
+  return {
+    id: next++,
+    title: "Backend Engineer",
+    company: "Acme",
+    location: "Zürich",
+    site: "linkedin",
+    url: "",
+    score: null,
+    cv: null,
+    posting: null,
+    notes: name,
+    // As the server sends them: when sent (else added), and added by hand.
+    sentAt: (events.find((e) => e.status === "applied") ?? events[0]).at,
+    origin: { opened: false, scored: false },
+    ...o,
+    events,
+  }
+}
 
 describe("application filters", () => {
   it("dates a period from when the application was sent", () => {
@@ -62,22 +68,18 @@ describe("the list's postings opened without an application", () => {
     title: "Data Engineer",
     company: "Globex",
     location: null,
-    opened: ago(6),
-    scored: null,
-    lastScored: null,
-    decision: null,
     score: null,
+    decision: null,
+    exit: "unscored",
+    scored: false,
+    at: ago(6),
     ...o,
   })
-  const scored = posting("4400000001", { title: "Platform Engineer", scored: ago(4), lastScored: ago(1), decision: "apply", score: 4.1 })
-  const unscored = posting("4400000002", { opened: ago(3) })
-  const hidden = posting("4400000003", { scored: ago(5), lastScored: ago(5), decision: "skip", score: 2.1 })
-  const sent = app("sent", { url: "https://www.linkedin.com/jobs/view/4400000004", events: [["applied", 2]] })
-  const list = items(
-    [sent],
-    [scored, unscored, hidden, posting("4400000004", { opened: ago(8) })],
-    [{ url: hidden.url, at: ago(4) }],
-  )
+  const scored = posting("4400000001", { title: "Platform Engineer", exit: "undecided", scored: true, at: ago(1), decision: "apply", score: 4.1 })
+  const unscored = posting("4400000002", { at: ago(3) })
+  const hidden = posting("4400000003", { exit: "dismissed", scored: true, at: ago(4), decision: "skip", score: 2.1 })
+  const sent = app("sent", { url: "https://www.linkedin.com/jobs/view/4400000004", events: [["applied", 2]], origin: { opened: true, scored: false } })
+  const list = items([sent], [scored, unscored, hidden])
   const byUrl = (url: string) => list.find((it) => it.posting?.url === url && !it.app) as Item
 
   it("lists each posting once: one with an application is its application's row", () => {

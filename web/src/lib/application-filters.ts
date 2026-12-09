@@ -22,8 +22,8 @@ export const NO_FILTERS: ListFilters = { q: "", sort: "activity" }
 
 export const filtersActive = (f: ListFilters) => !!f.q.trim()
 
-/** When it was sent; for one not sent yet, when it was added. */
-export const sentAt = (a: Application): string => (a.events.find((e) => e.status === "applied") ?? a.events[0]).at
+/** When it was sent; for one not sent yet, when it was added (the server's `sentAt`). */
+export const sentAt = (a: Application): string => a.sentAt
 
 /** Whether a date is within the period. */
 export const within = (iso: string, period: Period, now = Date.now()) =>

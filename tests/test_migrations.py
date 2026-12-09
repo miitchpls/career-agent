@@ -12,7 +12,11 @@ import pytest
 
 from career_agent import datalock, db, migrations
 
-FIXTURES = sorted((Path(__file__).parent / "fixtures").glob("db_v*.sql"))
+FIXTURES = sorted(
+    (Path(__file__).parent / "fixtures").glob("db_v*.sql"),
+    key=lambda f: int(f.stem[4:]),
+)
+V14 = FIXTURES[0]
 REPO = Path(__file__).resolve().parent.parent
 
 # Row counts a migration changes on purpose, by the version it writes: {table: (before, after)}.
@@ -123,12 +127,10 @@ def test_starting_again_changes_nothing(fixture, tmp_db):
 
 
 def test_an_old_database_through_the_frozen_base_has_the_new_schema(tmp_db, tmp_path):
-    """v13 (no by_hand) through _to_v14: the v14 frozen in migrations.py is db.SCHEMA's
-    ancestor, so every later step starts from the same tables."""
-    conn = sqlite3.connect(tmp_db)
-    conn.execute("ALTER TABLE jobs DROP COLUMN by_hand")
-    conn.execute("PRAGMA user_version = 13")
-    conn.close()
+    """v13 (no by_hand) through _to_v14, then every step: the v14 frozen in migrations.py is
+    db.SCHEMA's ancestor."""
+    load(V14, tmp_db)
+    _as_v13(tmp_db)
     db.init()
     assert schema(tmp_db) == schema(new_database(tmp_path))
     assert [p.name.split("-")[1] for p in copies(tmp_db.parent)] == ["v14"]
@@ -148,7 +150,7 @@ def test_a_newer_database_stops_the_start_untouched(tmp_db):
 def test_a_failing_step_changes_nothing(tmp_db, monkeypatch):
     load(FIXTURES[0], tmp_db)
     db.init()
-    before = rows(tmp_db), schema(tmp_db)
+    before = rows(tmp_db), schema(tmp_db), copies(tmp_db.parent)
     goal = db.SCHEMA_VERSION + 1
 
     def half_done(conn):
@@ -163,8 +165,8 @@ def test_a_failing_step_changes_nothing(tmp_db, monkeypatch):
     conn = sqlite3.connect(tmp_db)
     assert conn.execute("PRAGMA user_version").fetchone()[0] == goal - 1
     conn.close()
-    assert (rows(tmp_db), schema(tmp_db)) == before
-    assert len(copies(tmp_db.parent)) == 1  # taken before the step
+    assert (rows(tmp_db), schema(tmp_db)) == before[:2]
+    assert len(copies(tmp_db.parent)) == len(before[2]) + 1  # taken before the step
 
 
 def test_a_step_leaving_dangling_references_is_undone(tmp_db, monkeypatch):
@@ -281,3 +283,86 @@ def test_migration_keeps_only_the_postings_the_user_opened(tmp_db):
     assert backup.execute("SELECT count(*) FROM jobs").fetchone()[0] == 2
     db.init()  # running again changes nothing
     assert db.get_job("pasted") is not None
+
+
+# --- v15: when a posting was opened -------------------------------------------------------
+
+LINKEDIN = "https://www.linkedin.com/jobs/view/"
+INDEED = "https://ch.indeed.com/viewjob?jk=0123456789abcdef"
+
+
+def _as_v13(path: Path) -> None:
+    """The v14 fixture as v13 had it: no by_hand. The posting saved by its application's add
+    was saved within 2 seconds of it, which is how _to_v14 tells."""
+    conn = sqlite3.connect(path)
+    conn.execute("ALTER TABLE jobs DROP COLUMN by_hand")
+    conn.execute("PRAGMA user_version = 13")
+    conn.close()
+
+
+@pytest.mark.parametrize("start", [14, 13])
+def test_v15_opened_at_is_first_seen_unless_saved_by_an_add(tmp_db, start):
+    load(V14, tmp_db)
+    if start == 13:
+        _as_v13(tmp_db)
+    conn = sqlite3.connect(tmp_db)
+    saved = dict(conn.execute("SELECT url, first_seen FROM jobs"))
+    conn.close()
+    db.init()
+    conn = sqlite3.connect(tmp_db)
+    after = {
+        url: (first_seen, opened_at)
+        for url, first_seen, opened_at in conn.execute(
+            "SELECT url, first_seen, opened_at FROM jobs"
+        )
+    }
+    conn.close()
+    assert {url: first for url, (first, _) in after.items()} == saved  # untouched
+    assert {url: opened for url, (_, opened) in after.items()} == {
+        f"{LINKEDIN}4100000001": "2026-11-02T09:00:00+00:00",
+        f"{LINKEDIN}4100000002": None,  # saved by its application's add
+        INDEED: "2026-11-06T08:00:00+00:00",  # added for an application, opened later
+        f"{LINKEDIN}4100000004": "2026-11-04T15:30:00+00:00",
+        f"{LINKEDIN}4100000005": "2026-11-05T11:00:00+00:00",
+    }
+
+
+def test_v15_paths_from_the_fixture(tmp_db):
+    from career_agent import applications
+
+    load(V14, tmp_db)
+    db.init()
+    origin = {a["id"]: a["origin"] for a in applications.all_()}
+    assert origin == {
+        1: {"opened": True, "scored": True},  # opened, scored, then sent
+        2: {"opened": False, "scored": False},  # saved by the add
+        3: {"opened": False, "scored": False},  # opened after it was sent
+        4: {"opened": False, "scored": False},  # no link
+        5: {"opened": False, "scored": False},  # not a board's
+    }
+    assert applications.selection() == [
+        {
+            "url": f"{LINKEDIN}4100000004",
+            "site": "linkedin",
+            "title": "Data Engineer",
+            "company": "Tailspin Analytics",
+            "location": "Lausanne, Switzerland",
+            "score": 2.1,
+            "decision": "skip",
+            "exit": "undecided",
+            "scored": True,
+            "at": "2026-11-04T15:40:00+00:00",
+        },
+        {
+            "url": f"{LINKEDIN}4100000005",
+            "site": "linkedin",
+            "title": "Python Developer",
+            "company": "Wingtip Software",
+            "location": "Geneva, Switzerland",
+            "score": None,
+            "decision": None,
+            "exit": "unscored",
+            "scored": False,
+            "at": "2026-11-05T11:00:00+00:00",
+        },
+    ]

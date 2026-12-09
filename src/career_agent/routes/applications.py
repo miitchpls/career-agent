@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Response
 
-from .. import applications, db, export, job_link
+from .. import applications, export, job_link
 from ..i18n import t
 from ..workers import chatter
 
@@ -17,9 +17,8 @@ def applications_list():
 
 @router.get("/api/applications/selection")
 def applications_selection():
-    """The selection before applying: the postings opened (when, first scored when, the latest
-    decision) and the ones hidden (when). Joined with the applications by the page."""
-    return db.selection()
+    """The postings opened in the app and never tracked, each with where it stopped."""
+    return {"postings": applications.selection()}
 
 
 @router.post("/api/applications/export")

@@ -6,31 +6,39 @@ import { setLocale } from "@/lib/i18n"
 import { drawn, fitScale, flows, items, layout, passes, pickName, type NodeKind, type Posting } from "@/lib/sankey"
 
 let next = 1
-const app = (...statuses: AppStatus[]): Application => ({
-  id: next++,
-  title: "t",
-  company: "c",
-  location: "l",
-  site: "other",
-  url: "",
-  score: null,
-  cv: null,
-  posting: null,
-  notes: "",
-  events: statuses.map((status, i) => ({ id: i + 1, status, at: new Date(2026, 0, i + 1).toISOString() })),
-})
-const on = (url: string, a: Application): Application => ({ ...a, site: "linkedin", url })
-const posting = (id: string, scored = true): Posting => ({
+/** An application added by hand, as the server sends it. */
+const app = (...statuses: AppStatus[]): Application => {
+  const events = statuses.map((status, i) => ({ id: i + 1, status, at: new Date(2026, 0, i + 1).toISOString() }))
+  return {
+    id: next++,
+    title: "t",
+    company: "c",
+    location: "l",
+    site: "other",
+    url: "",
+    score: null,
+    cv: null,
+    posting: null,
+    notes: "",
+    events,
+    sentAt: (events.find((e) => e.status === "applied") ?? events[0]).at,
+    origin: { opened: false, scored: false },
+  }
+}
+/** Its posting opened in the app before it was sent, and scored then too unless not. */
+const opened = (a: Application, scored = true): Application => ({ ...a, site: "linkedin", origin: { opened: true, scored } })
+/** A posting opened and never tracked, where the server says it stopped. */
+const posting = (id: string, exit: Posting["exit"], at = "2026-01-02T10:00:00+00:00"): Posting => ({
   url: `https://www.linkedin.com/jobs/view/${id}`,
   site: "linkedin",
   title: "Platform Engineer",
   company: "Initech",
   location: null,
-  opened: "2025-12-31T10:00:00+00:00",
-  scored: scored ? "2025-12-31T12:00:00+00:00" : null,
-  lastScored: scored ? "2026-01-02T10:00:00+00:00" : null,
-  decision: scored ? "apply" : null,
-  score: scored ? 4 : null,
+  score: exit === "unscored" ? null : 4,
+  decision: exit === "unscored" ? null : "apply",
+  exit,
+  scored: exit !== "unscored",
+  at,
 })
 
 /** The applications part only, as the chart draws it without the selection. */
@@ -98,15 +106,14 @@ describe("applications flow", () => {
 })
 
 describe("selection flow", () => {
-  it("joins each application to the posting it came from, whatever form its link takes", () => {
+  it("draws each application from where it came and each posting to where it stopped", () => {
     const list = items(
+      [opened(app("applied", "rejected")), opened(app("saved"), false), app("ghosted")],
       [
-        on("https://it.linkedin.com/jobs/view/platform-engineer-4400000111", app("applied", "rejected")),
-        on("https://www.linkedin.com/jobs/view/4400000222", app("saved")),
-        app("ghosted"), // added by hand: no posting opened in the app
+        posting("4400000333", "undecided"),
+        posting("4400000444", "unscored", "2025-12-31T10:00:00+00:00"),
+        posting("4400000555", "dismissed", "2026-01-05T10:00:00+00:00"),
       ],
-      [posting("4400000111"), posting("4400000222", false), posting("4400000333"), posting("4400000444", false), posting("4400000555")],
-      [{ url: "https://www.linkedin.com/jobs/view/4400000555/", at: "2026-01-05T10:00:00+00:00" }],
     )
     expect(list.map((it) => it.path.join(">"))).toEqual([
       "opened>scored>applied>rejected",
@@ -116,22 +123,13 @@ describe("selection flow", () => {
       "opened>unscored",
       "opened>scored>dismissed",
     ])
-    // A posting without an application is in the period of its last decision.
-    expect(list[5].at).toBe("2026-01-05T10:00:00+00:00")
-    expect(list[3].at).toBe("2026-01-02T10:00:00+00:00")
-    expect(list[4].at).toBe("2025-12-31T10:00:00+00:00")
-  })
-
-  it("counts as added by hand one whose posting was opened only after it was sent", () => {
-    const late = { ...posting("4400000999"), opened: "2026-02-01T10:00:00+00:00" }
-    const [it] = items([on("https://www.linkedin.com/jobs/view/4400000999", app("applied", "rejected"))], [late])
-    expect(it.path).toEqual(["manual", "applied", "rejected"])
-  })
-
-  it("counts as scored in the selection only a score from before it was sent", () => {
-    const after = { ...posting("4400000998"), scored: "2026-03-01T10:00:00+00:00" }
-    const [it] = items([on("https://www.linkedin.com/jobs/view/4400000998", app("applied"))], [after])
-    expect(it.path).toEqual(["opened", "applied"])
+    // An application is in the period it was sent in; a posting in the server's.
+    expect(list[0].at).toBe(list[0].app!.sentAt)
+    expect(list.slice(3).map((it) => it.at)).toEqual([
+      "2026-01-02T10:00:00+00:00",
+      "2025-12-31T10:00:00+00:00",
+      "2026-01-05T10:00:00+00:00",
+    ])
   })
 
   it("puts a withdrawn one never sent with the dismissed", () => {
@@ -141,14 +139,13 @@ describe("selection flow", () => {
   const sample = () =>
     items(
       [
-        on("https://www.linkedin.com/jobs/view/4400000001", app("applied", "screening", "interview", "offer")),
-        on("https://www.linkedin.com/jobs/view/4400000002", app("applied", "rejected")),
-        on("https://www.linkedin.com/jobs/view/4400000003", app("applied", "ghosted")),
+        opened(app("applied", "screening", "interview", "offer")),
+        opened(app("applied", "rejected")),
+        opened(app("applied", "ghosted"), false),
         app("applied", "rejected"),
         app("ghosted"),
       ],
-      [posting("4400000001"), posting("4400000002"), posting("4400000003", false), posting("4400000004"), posting("4400000005"), posting("4400000006", false)],
-      [{ url: "https://www.linkedin.com/jobs/view/4400000005", at: "2026-01-03T00:00:00Z" }],
+      [posting("4400000004", "undecided"), posting("4400000005", "dismissed"), posting("4400000006", "unscored")],
     )
   const value = (f: ReturnType<typeof flows>, k: NodeKind) => f.nodes.find((n) => n.id === k)?.value
 

@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -287,7 +289,7 @@ def test_an_application_that_isn_t_there_can_t_be_deleted(monkeypatch):
     assert stopped == [f"application:{a['id']}"]
 
 
-def test_the_selection_lists_the_postings_opened_scored_and_hidden():
+def test_the_selection_lists_the_postings_opened_and_never_tracked():
     other = "https://www.linkedin.com/jobs/view/4400000001"
     for url in (CANONICAL, other):
         db.save_job(
@@ -299,6 +301,7 @@ def test_the_selection_lists_the_postings_opened_scored_and_hidden():
                 "description": "Kubernetes at scale.",
             }
         )
+        db.mark_opened(url)
     first = db.create_score(CANONICAL, None, "x", "claude", None)
     db.update_score(first, status="ready", value=3.0, decision="consider")
     again = db.create_score(CANONICAL, None, "y", "claude", None)
@@ -306,44 +309,49 @@ def test_the_selection_lists_the_postings_opened_scored_and_hidden():
     db.create_score(other, None, "x", "claude", None)  # still running: not scored
     db.dismiss(other, "linkedin", "Platform Engineer", None)
 
-    s = client.get("/api/applications/selection").json()
-    by = {p["url"]: p for p in s["postings"]}
-    assert by[CANONICAL]["opened"] and by[CANONICAL]["decision"] == "apply"
-    # What the list shows of it, and the latest score.
-    assert (
-        by[CANONICAL]["title"] == "Platform Engineer"
-        and by[CANONICAL]["site"] == "linkedin"
-    )
-    assert by[CANONICAL]["score"] == 4.2
-    assert by[other]["score"] is None
-    # The latest score's date and decision.
-    assert by[CANONICAL]["scored"] is not None
-    assert by[other]["scored"] is None and by[other]["decision"] is None
-    assert [d["url"] for d in s["dismissed"]] == [other]
+    by = {
+        p["url"]: p
+        for p in client.get("/api/applications/selection").json()["postings"]
+    }
+    # What the list shows of it, the latest score, and where it stopped.
+    assert by[CANONICAL]["title"] == "Platform Engineer"
+    assert by[CANONICAL]["site"] == "linkedin"
+    assert (by[CANONICAL]["score"], by[CANONICAL]["decision"]) == (4.2, "apply")
+    assert by[CANONICAL]["exit"] == "undecided" and by[CANONICAL]["scored"] is True
+    assert by[other]["exit"] == "dismissed" and by[other]["scored"] is False
+    assert by[other]["score"] is None and by[other]["decision"] is None
+    # Its date in a period: when hidden, else when last scored.
+    assert by[other]["at"] == db.hidden_postings()[0]["at"]
+    scored = {p["url"]: p["lastScored"] for p in db.opened_postings()}
+    assert by[CANONICAL]["at"] == scored[CANONICAL]
+    # Tracked: an application's now, not the selection's.
+    add(url=CANONICAL)
+    urls = [
+        p["url"] for p in client.get("/api/applications/selection").json()["postings"]
+    ]
+    assert urls == [other]
 
 
-def test_a_posting_saved_by_adding_its_application_is_not_in_the_selection(
-    monkeypatch,
-):
+def test_a_posting_saved_by_adding_its_application_was_not_opened(monkeypatch):
     # Pasted with the link when adding: never opened before applying, even once the
     # application is removed.
     a = add(
         url=CANONICAL, description="Go and Kubernetes.", at="2026-11-03T09:00:00Z"
     ).json()["application"]
-    assert client.get("/api/applications/selection").json()["postings"] == []
+    assert a["origin"] == {"opened": False, "scored": False}
+    assert db.get_job(CANONICAL)["opened_at"] is None
     client.delete(f"/api/applications/{a['id']}")
     assert client.get("/api/applications/selection").json()["postings"] == []
-    # One opened before its application stays, with when it was opened.
+    # One opened before its application: the application came from the selection.
     other = "https://www.linkedin.com/jobs/view/4400000001"
     monkeypatch.setattr(db, "_now", lambda: "2026-12-02T08:00:00+00:00")
     db.save_job(
         {"url": other, "site": "linkedin", "title": "SRE", "work_mode": "remote"}
     )
-    add(url=other, title="SRE")
-    postings = client.get("/api/applications/selection").json()["postings"]
-    assert [(p["url"], p["opened"]) for p in postings] == [
-        (other, "2026-12-02T08:00:00+00:00")
-    ]
+    db.mark_opened(other)
+    b = add(url=other, title="SRE").json()["application"]
+    assert b["origin"] == {"opened": True, "scored": False}
+    assert client.get("/api/applications/selection").json()["postings"] == []
 
 
 def test_a_posting_already_tracked_comes_back_whatever_the_date():
@@ -352,37 +360,58 @@ def test_a_posting_already_tracked_comes_back_whatever_the_date():
     assert r.status_code == 200 and r.json() == {"application": first, "created": False}
 
 
-def test_opening_a_posting_saved_by_an_add_makes_it_the_selections():
-    add(url=CANONICAL, description="Go and Kubernetes.")
-    assert client.get("/api/applications/selection").json()["postings"] == []
+def test_a_posting_opened_after_its_application_was_sent_was_added_by_hand(
+    monkeypatch,
+):
+    a = add(url=CANONICAL, description="Go and Kubernetes.").json()["application"]
+    later = datetime.fromisoformat(a["sentAt"]) + timedelta(hours=1)
+    monkeypatch.setattr(db, "_now", lambda: later.isoformat(timespec="seconds"))
     client.post("/api/jobs/open", json={"url": CANONICAL, "currency": "CHF"})
-    urls = [
-        p["url"] for p in client.get("/api/applications/selection").json()["postings"]
-    ]
-    assert urls == [CANONICAL]
+    assert db.get_job(CANONICAL)["opened_at"] == later.isoformat(timespec="seconds")
+    (app,) = client.get("/api/applications").json()
+    assert app["origin"] == {"opened": False, "scored": False}
 
 
-def test_the_upgrade_flags_the_postings_an_add_saved_before(tmp_path, monkeypatch):
-    # A v13 database: a posting saved with its application, in the same request.
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "v13.db")
-    db.init()
-    other = "https://www.linkedin.com/jobs/view/4400000002"
+def test_where_an_application_came_from(monkeypatch):
+    """Opened before it was sent, and scored before too; the same instant counts as before."""
+    stamps = iter(["2026-11-01T09:00:00+00:00", "2026-11-01T09:00:00+00:00"])
+    monkeypatch.setattr(db, "_now", lambda: next(stamps))
     db.save_job(
-        {"url": CANONICAL, "site": "linkedin", "title": "A", "work_mode": "remote"}
+        {"url": CANONICAL, "site": "linkedin", "title": "SRE", "work_mode": "remote"}
     )
-    db.save_job({"url": other, "site": "linkedin", "title": "B", "work_mode": "remote"})
-    with db.connect() as conn:
-        conn.execute("ALTER TABLE jobs DROP COLUMN by_hand")
-        conn.execute("UPDATE jobs SET first_seen = '2026-11-01T10:00:00+00:00'")
-        for url, created in (
-            (CANONICAL, "2026-11-01T10:00:01+00:00"),  # saved by the add
-            (other, "2026-11-03T09:00:00+00:00"),  # opened two days before
-        ):
-            conn.execute(
-                "INSERT INTO applications (key, url, site, title, company, location, "
-                "notes, created_at, updated_at) VALUES (?, ?, 'linkedin', 't', '', '', '', ?, ?)",
-                (url, url, created, created),
-            )
-        conn.execute("PRAGMA user_version = 13")
-    db.init()
-    assert [p["url"] for p in db.selection()["postings"]] == [other]
+    db.mark_opened(CANONICAL)
+    monkeypatch.setattr(db, "_now", lambda: "2026-11-02T09:00:00+00:00")
+    score = db.create_score(CANONICAL, None, "x", "claude", None)
+    db.update_score(score, status="ready", value=4.0, decision="apply")
+
+    def origin(sent):
+        a = add(url=CANONICAL, status="applied", at=sent).json()["application"]
+        client.delete(f"/api/applications/{a['id']}")
+        assert a["sentAt"] == sent.replace("Z", "+00:00")
+        return a["origin"]
+
+    assert origin("2026-11-03T09:00:00Z") == {"opened": True, "scored": True}
+    assert origin("2026-11-02T09:00:00Z") == {"opened": True, "scored": True}
+    assert origin("2026-11-01T12:00:00Z") == {"opened": True, "scored": False}
+    assert origin("2026-11-01T09:00:00Z") == {"opened": True, "scored": False}
+    assert origin("2026-10-31T09:00:00Z") == {"opened": False, "scored": False}
+    no_link = add(url="", title="Manager").json()["application"]
+    assert no_link["origin"] == {"opened": False, "scored": False}
+
+
+def test_postings_and_applications_meet_by_key_whatever_form_the_link_takes():
+    opened = "https://www.linkedin.com/jobs/view/4400000111"
+    hidden = "https://www.linkedin.com/jobs/view/4400000555"
+    for url in (opened, hidden):
+        db.save_job(
+            {"url": url, "site": "linkedin", "title": "SRE", "work_mode": "remote"}
+        )
+        db.mark_opened(url)
+    db.dismiss(f"{hidden}/", "linkedin", "SRE", None)  # hidden from a link with a slash
+    a = add(
+        url="https://it.linkedin.com/jobs/view/platform-engineer-4400000111",
+        status="applied",
+    ).json()["application"]
+    assert a["origin"] == {"opened": True, "scored": False}
+    (left,) = client.get("/api/applications/selection").json()["postings"]
+    assert (left["url"], left["exit"]) == (hidden, "dismissed")

@@ -199,7 +199,9 @@ not scored). Applications added without opening their posting in the app join at
 one added with pasted text saves its posting then, which stays out of the selection until the posting is opened
 for real (from a link or pasted on the postings' page). Reading a LinkedIn or Indeed link in **Add**, or from an
 application's sheet, doesn't open it: a posting that read saves counts as added by hand, and one opened before
-stays opened. A posting opened only after its application was sent leaves that application added by hand, and a score from after it was sent doesn't count as scored in the selection.
+stays opened. A posting opened only after its application was sent leaves that application added by hand, and a
+score from after it was sent doesn't count as scored in the selection. The server works each path out (when a
+posting was first opened is stored with it); the chart only draws them.
 Then the applications: sent → first contact → interview, and every ending in one column. Each posting follows one
 path and the chart counts paths, so a band is as thick at both ends. An application counts as sent once it went
 through a step past "to send", or ended rejected or without a reply (one tracked after the fact may hold only
@@ -560,6 +562,9 @@ What a change must keep true; a review checks a change against this list.
 |---|---|---|
 | The schema's version | `PRAGMA user_version` | `migrations.py`: one step per version, never edited once merged, never backwards |
 | An application's status | The last row of `application_events` | `applications.py` |
+| When a posting was first opened in the app | `jobs.opened_at` (NULL: only saved for an application) | `db.mark_opened`, called when a posting is opened (not for an application) or pasted on the postings' page |
+| When a posting was saved | `jobs.first_seen`, never rewritten | `db.save_job` |
+| When an application was sent; where it came from; where a posting without one stopped | `sentAt`, `origin` (`GET /api/applications`), `exit` (`GET /api/applications/selection`) | `applications.py`; the chart and the export read them |
 | A background run's state (`running` → `ready`, `failed` or `cancelled`) | The run's row (`job_scores`, `job_cvs`, `chat_messages`, `profile_drafts`, `profile_reviews`) | The run's own thread, each write conditional on the state it expects (`db._update_run`); the server's start marks every `running` one `failed` |
 
 ### Layout
@@ -625,8 +630,8 @@ tests/
 | `GET/POST/DELETE /api/profile/review` · `PATCH /api/profile/review/suggestions/{id}` | Latest AI review · start · cancel · mark a suggestion applied or dismissed |
 | `GET /api/jobs/score?url=` · `POST /api/jobs/score` · `DELETE /api/jobs/score?url=` | A posting's fit score (and the last finished one) · start · cancel |
 | `GET/POST/DELETE /api/chat` · `POST /api/chat/compact` · `DELETE /api/chat/answer` | A posting's conversation (`?url=` a saved posting or `?application=` an id; `POST` takes them in the body, with `text` to ask) · ask (202: the answer runs; `running` until it's in) · clear · compact (202: a `summary` message runs; 400 with nothing new to summarize) · stop the answer |
-| `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
-| `GET /api/applications/selection` | The selection before applying: the postings opened (`url`, `site`, `title`, `company`, `location`, `opened`, first `scored` and `lastScored`, the latest `decision` and `score`) and those hidden (`url`, `at`) |
+| `GET/POST /api/applications` · `PATCH/DELETE /api/applications/{id}` | Applications, each with `sentAt` (when sent, else added) and `origin` (`opened`: its posting opened in the app by then; `scored`: and scored by then; neither: added by hand) · track a posting (`created: false` when already tracked) · status, notes or posting copy · remove |
+| `GET /api/applications/selection` | The postings opened in the app and never tracked (`url`, `site`, `title`, `company`, `location`, the latest `score` and `decision`), each with where it stopped (`exit`: `dismissed`, `undecided` or `unscored`), whether it was ever `scored`, and the date that puts it in a period (`at`: hidden, else last scored, else opened) |
 | `POST /api/applications/export` | The applications as a file (`{"columns": [...], "format": "xlsx"\|"csv", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "tz": "Europe/Rome", "statuses": [...], "q": "", "history": false}`): sent within the days (in `tz`), current status in `statuses` (every one but `saved` if missing), matching `q`; 404 when none does, 422 when `from` is after `to` |
 | `PATCH /api/applications/{id}/events/{event_id}` | Date a status of the history again (`{"at": ISO}`): 422 in the future or out of order |
 | `DELETE /api/applications/{id}/events/{event_id}` | Take a status out of the history (one set by mistake); the application comes back. 422 for its only status |

@@ -1,6 +1,6 @@
 import type { ExportRequest } from "@/lib/application-export"
 import type { Application, AppStatus, NewApplication } from "@/lib/applications"
-import type { Hidden, Posting } from "@/lib/sankey"
+import type { Posting } from "@/lib/sankey"
 import { getLocale, msgs } from "@/lib/i18n"
 
 export type WorkMode = "onsite" | "hybrid" | "remote" | "unknown"
@@ -64,7 +64,7 @@ export interface Job {
   max_amount: number | null
   currency: string | null
   description: string | null
-  /** When it was opened (stored); null for a posting only listed by a search. */
+  /** When it was saved; null for a posting only listed by a search. */
   first_seen: string | null
   /** Opened: its page was read and it's stored, with its text. */
   opened: boolean
@@ -591,8 +591,8 @@ export const api = {
     post<{ job: Job; known: boolean }>("/api/jobs/open", { url, currency, for_application: forApplication }),
   applications: {
     list: () => request<Application[]>("/api/applications"),
-    /** The selection before applying: the postings opened (and scored), and those hidden. */
-    selection: () => request<{ postings: Posting[]; dismissed: Hidden[] }>("/api/applications/selection"),
+    /** The postings opened in the app and never tracked, each with where it stopped. */
+    selection: () => request<{ postings: Posting[] }>("/api/applications/selection"),
     add: (a: NewApplication) => post<{ application: Application; created: boolean }>("/api/applications", a),
     update: (id: number, patch: { status?: AppStatus; notes?: string; posting?: string; cv?: string }) =>
       request<Application>(`/api/applications/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),

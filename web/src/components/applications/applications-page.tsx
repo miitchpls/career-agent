@@ -49,7 +49,7 @@ export function ApplicationsPage({
   // Every posting's path, from the selection before applying: the chart and the numbers above.
   const selection = useSelection()
   const items = useMemo(
-    () => pathsOf(all, selection.data?.postings, selection.data?.dismissed).filter((it) => within(it.at, period)),
+    () => pathsOf(all, selection.data?.postings).filter((it) => within(it.at, period)),
     [all, selection.data, period],
   )
   const opened = items.filter((it) => it.path[0] === "opened").length

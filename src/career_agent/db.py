@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 DB_PATH = datalock.data_root() / "jobs.db"
 # A new version: its step in migrations.MIGRATIONS, and SCHEMA to match.
-SCHEMA_VERSION = 14
+SCHEMA_VERSION = 15
 BUSY_SECONDS = 10.0  # how long a connection waits for another one's write
 
 # The schema of a new database. An existing one gets there through migrations.py.
@@ -41,10 +41,11 @@ CREATE TABLE IF NOT EXISTS jobs (
     max_amount  REAL,
     currency    TEXT,
     description TEXT,
-    first_seen  TEXT NOT NULL,
+    first_seen  TEXT NOT NULL,      -- when it was saved
     last_seen   TEXT NOT NULL,
     places      TEXT,               -- ",geo:1,*,": where the searches that found it looked
-    by_hand     INTEGER NOT NULL DEFAULT 0  -- v14: saved by adding its application, never opened before
+    by_hand     INTEGER NOT NULL DEFAULT 0,  -- v14, unused since v15 (opened_at): never read or written
+    opened_at   TEXT                -- v15: when the user first opened it in the app; NULL: never (saved for an application)
 );
 CREATE TABLE IF NOT EXISTS board_requests (
     site     TEXT NOT NULL,
@@ -293,16 +294,13 @@ def dismissed_urls() -> list[str]:
     return [r["url"] for r in rows]
 
 
-def selection() -> dict:
-    """What the selection of postings went through: every saved (opened) posting with what the
-    list shows of it (title, company, place, board), when it was opened, when it was first and
-    last scored and its latest score and decision; and the hidden ones, when.
-
-    A posting first saved by adding its application (its text pasted with the link) wasn't
-    opened before applying: it's left out, and that application counts as added by hand."""
+def opened_postings() -> list[dict]:
+    """The postings opened in the app, first opened first: what the list shows of them (title,
+    company, place, board), when opened, when first and last scored, the latest score and
+    decision. One only saved for an application isn't among them."""
     with connect() as conn:
-        postings = conn.execute(
-            "SELECT j.url, j.site, j.title, j.company, j.location, j.first_seen AS opened, "
+        rows = conn.execute(
+            "SELECT j.url, j.site, j.title, j.company, j.location, j.opened_at AS opened, "
             "(SELECT min(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
             "AS scored, "
             "(SELECT max(created_at) FROM job_scores s WHERE s.url = j.url AND s.status = 'ready') "
@@ -311,15 +309,18 @@ def selection() -> dict:
             "ORDER BY id DESC LIMIT 1) AS decision, "
             "(SELECT value FROM job_scores s WHERE s.url = j.url AND s.status = 'ready' "
             "ORDER BY id DESC LIMIT 1) AS score "
-            "FROM jobs j WHERE j.by_hand = 0 ORDER BY j.first_seen"
+            "FROM jobs j WHERE j.opened_at IS NOT NULL ORDER BY j.opened_at, j.url"
         ).fetchall()
-        hidden = conn.execute(
+    return [dict(r) for r in rows]
+
+
+def hidden_postings() -> list[dict]:
+    """The postings hidden from the results (`url`), and when (`at`)."""
+    with connect() as conn:
+        rows = conn.execute(
             "SELECT url, dismissed_at AS at FROM dismissed ORDER BY dismissed_at"
         ).fetchall()
-    return {
-        "postings": [dict(r) for r in postings],
-        "dismissed": [dict(r) for r in hidden],
-    }
+    return [dict(r) for r in rows]
 
 
 def _places_text(places: set[str]) -> str | None:
@@ -441,21 +442,16 @@ def find_job(site: str, key: str, currency: str) -> dict | None:
     return items[0] if items else None
 
 
-def mark_by_hand(url: str) -> None:
-    """A posting saved for an application, not opened before applying: left out of the selection."""
+def mark_opened(url: str) -> str | None:
+    """The user opened a saved posting in the app: `opened_at`'s only writer. The first
+    opening stays. Its date; None for a posting not saved."""
     with connect() as conn:
-        conn.execute("UPDATE jobs SET by_hand = 1 WHERE url = ?", (url,))
-
-
-def mark_opened(url: str) -> None:
-    """A posting saved by adding its application, opened for real since: the selection's,
-    opened now. The selection reads `first_seen` as when it was opened, and this one was
-    saved when its application was added: left at that, it would look opened before applying."""
-    with connect() as conn:
-        conn.execute(
-            "UPDATE jobs SET by_hand = 0, first_seen = ? WHERE url = ? AND by_hand",
+        row = conn.execute(
+            "UPDATE jobs SET opened_at = COALESCE(opened_at, ?) WHERE url = ? "
+            "RETURNING opened_at",
             (_now(), url),
-        )
+        ).fetchone()
+    return row["opened_at"] if row else None
 
 
 def get_job(url: str) -> dict | None:

@@ -57,6 +57,10 @@ export interface Application {
   notes: string
   /** Oldest first; the last one is the current status. */
   events: AppEvent[]
+  /** When it was sent; for one not sent yet, when it was added. */
+  sentAt: string
+  /** Its posting opened in the app before it was sent, and scored before too; else added by hand. */
+  origin: { opened: boolean; scored: boolean }
 }
 
 export interface NewApplication {

@@ -117,14 +117,10 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
     if link:
         saved = job_link.saved_job(url, currency)
         # Pasted text saves the posting, or fills one the board left without text.
+        # Saved this way, it isn't opened (opened_at stays NULL): the application counts as
+        # added by hand.
         if text and not (saved and (saved.get("description") or "").strip()):
-            fresh = saved is None
             saved, _ = job_link.paste_job(url, title, company, location, text, currency)
-            if fresh and saved:
-                # Saved by this add, so not opened before applying: the selection leaves it
-                # out, and the application counts as added by hand. Marked now, whatever
-                # happens to the add (another one at the same moment may be the one kept).
-                db.mark_by_hand(saved["url"])
         if saved:
             url = saved["url"]
             company = company or (saved.get("company") or "")
@@ -326,8 +322,76 @@ def _by_key(key: str) -> dict | None:
     return rows[0] if rows else None
 
 
+def sent_at(app: dict) -> str:
+    """When it was sent; for one not sent yet, when it was added. The one definition: the
+    export, the chart and the list read it (`sentAt`)."""
+    events = app["events"]
+    return next((e["at"] for e in events if e["status"] == "applied"), events[0]["at"])
+
+
+def _origin(posting: dict | None, sent: str) -> dict:
+    """Where an application came from, for the chart: its posting opened in the app before it
+    was sent (or added), and scored before too; else it was added by hand. Same instant
+    counts as before."""
+
+    def before(iso: str | None) -> bool:
+        return iso is not None and _instant(iso) <= _instant(sent)
+
+    opened = posting is not None and before(posting["opened"])
+    return {"opened": opened, "scored": opened and before(posting["scored"])}
+
+
+def _opened_by_key() -> dict[str, dict]:
+    """The postings opened in the app, by posting key (the first opened, for two with one)."""
+    out: dict[str, dict] = {}
+    for p in db.opened_postings():
+        if key := posting_key(p["url"]):
+            out.setdefault(key, p)
+    return out
+
+
+Exit = Literal["dismissed", "undecided", "unscored"]
+
+
+def selection() -> list[dict]:
+    """The postings opened in the app and never tracked, each with where it stopped (hidden,
+    scored and left, never scored) and the date that puts it in a period: when hidden, else
+    when last scored, else when opened."""
+    with db.connect() as conn:
+        tracked = {
+            r["key"]
+            for r in conn.execute("SELECT key FROM applications WHERE key IS NOT NULL")
+        }
+    hidden: dict[str, str] = {}
+    for h in db.hidden_postings():
+        if key := posting_key(h["url"]):
+            hidden.setdefault(key, h["at"])
+    out = []
+    for key, p in _opened_by_key().items():
+        if key in tracked:
+            continue
+        hid = hidden.get(key)
+        exit: Exit = "dismissed" if hid else "undecided" if p["scored"] else "unscored"
+        out.append(
+            {
+                "url": p["url"],
+                "site": p["site"],
+                "title": p["title"],
+                "company": p["company"],
+                "location": p["location"],
+                "score": p["score"],
+                "decision": p["decision"],
+                "exit": exit,
+                "scored": p["scored"] is not None,
+                "at": hid or p["lastScored"] or p["opened"],
+            }
+        )
+    return out
+
+
 def _rows(where: str, params: tuple) -> list[dict]:
-    """Applications with their events (oldest first) and their posting's last finished score."""
+    """Applications with their events (oldest first), their posting's last finished score,
+    when sent and where they came from."""
     with db.connect() as conn:
         rows = conn.execute(
             f"SELECT a.*, s.value AS score_value, s.decision AS score_decision "
@@ -347,7 +411,7 @@ def _rows(where: str, params: tuple) -> list[dict]:
                 events[e["application_id"]].append(
                     {"id": e["id"], "status": e["status"], "at": e["at"]}
                 )
-    return [
+    out = [
         {
             "id": r["id"],
             "url": r["url"],
@@ -367,3 +431,8 @@ def _rows(where: str, params: tuple) -> list[dict]:
         }
         for r in rows
     ]
+    opened = _opened_by_key() if out else {}
+    for a, r in zip(out, rows, strict=True):
+        a["sentAt"] = sent_at(a)
+        a["origin"] = _origin(opened.get(r["key"]) if r["key"] else None, a["sentAt"])
+    return out

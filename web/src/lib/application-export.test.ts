@@ -19,20 +19,26 @@ import type { Application, AppStatus } from "@/lib/applications"
 
 let next = 1
 /** An application whose events happen on the given local days. */
-const app = (title: string, events: [AppStatus, string][], o: Partial<Application> = {}): Application => ({
-  id: next++,
-  title,
-  company: "Acme",
-  location: "Zürich",
-  site: "linkedin",
-  url: "",
-  score: null,
-  cv: null,
-  posting: null,
-  notes: "",
-  ...o,
-  events: events.map(([status, d], i) => ({ id: i + 1, status, at: new Date(`${d}T12:00:00`).toISOString() })),
-})
+const app = (title: string, events: [AppStatus, string][], o: Partial<Application> = {}): Application => {
+  const history = events.map(([status, d], i) => ({ id: i + 1, status, at: new Date(`${d}T12:00:00`).toISOString() }))
+  return {
+    id: next++,
+    title,
+    company: "Acme",
+    location: "Zürich",
+    site: "linkedin",
+    url: "",
+    score: null,
+    cv: null,
+    posting: null,
+    notes: "",
+    // As the server sends it: when sent, else when added.
+    sentAt: (history.find((e) => e.status === "applied") ?? history[0]).at,
+    origin: { opened: false, scored: false },
+    ...o,
+    events: history,
+  }
+}
 
 const local = (d: string) => new Date(`${d}T12:00:00`)
 

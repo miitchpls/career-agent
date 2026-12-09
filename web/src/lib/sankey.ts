@@ -8,10 +8,8 @@
  * and hiding where some paths end removes them all along the way. One still waiting has no
  * band out of the step it's at: that part of the step's bar simply doesn't continue.
  */
-import { sentAt } from "@/lib/application-filters"
 import { statusOf, visited, wasSent, type Application } from "@/lib/applications"
 import { msgs } from "@/lib/i18n"
-import { postingKey } from "@/lib/job-link"
 
 /** The steps of an application; one past the last got an offer. */
 export const STAGES = ["applied", "screening", "interview"] as const
@@ -49,27 +47,23 @@ function colOf(k: NodeKind, selection: boolean): number {
   return STAGES.indexOf(k as Stage) + shift
 }
 
-/** A saved posting, as the server reports it (`/api/applications/selection`). */
+/**
+ * A posting opened in the app and never tracked, as the server reports it
+ * (`/api/applications/selection`), with where it stopped: the server decides.
+ */
 export interface Posting {
   url: string
   site: Application["site"]
   title: string
   company: string | null
   location: string | null
-  /** When it was opened (saved). */
-  opened: string
-  /** When it was first scored; null if never. */
-  scored: string | null
-  /** When it was last scored: a posting without an application falls in its period. */
-  lastScored: string | null
-  decision: string | null
-  /** The latest score's value; null if never scored. */
+  /** The latest score's value and decision; null if never scored. */
   score: number | null
-}
-
-/** A posting hidden from the results, and when. */
-export interface Hidden {
-  url: string
+  decision: string | null
+  exit: "dismissed" | "undecided" | "unscored"
+  /** Scored at least once. */
+  scored: boolean
+  /** The date that puts it in a period: when hidden, else last scored, else opened. */
   at: string
 }
 
@@ -77,7 +71,7 @@ export interface Hidden {
 export interface Item {
   path: NodeKind[]
   app: Application | null
-  /** The posting opened in the app it came from, if any: the only thing one without an application has. */
+  /** For one without an application: the posting opened in the app. */
   posting: Posting | null
   /** The date that puts it in a period: when sent (or added) for an application, else the last decision. */
   at: string
@@ -100,34 +94,21 @@ export function sentPath(a: Application): NodeKind[] {
 }
 
 /**
- * Every posting's path: the applications, joined to the posting they came from by its key
- * (else they were added by hand), and the postings opened without an application.
+ * Every posting's path: the applications, from where the server says they came (opened in
+ * the app before they were sent, and scored then too, else added by hand), and the postings
+ * opened without an application, to where they stopped.
  */
-export function items(apps: Application[], postings: Posting[] = [], hidden: Hidden[] = []): Item[] {
-  const byKey = new Map(postings.map((p) => [postingKey(p.url), p]))
-  const hiddenKeys = new Map(hidden.map((h) => [postingKey(h.url), h.at]))
-  const tracked = new Set<string>()
+export function items(apps: Application[], postings: Posting[] = []): Item[] {
   const out: Item[] = []
   for (const a of apps) {
-    const key = a.url ? postingKey(a.url) : null
-    const p = key ? byKey.get(key) : undefined
-    if (p && key) tracked.add(key)
-    // Opened in the app before it was sent (or added): the selection's, and scored in it if
-    // scored before too. Opened only after (its sheet read the board), added by hand.
-    const before = (iso: string | null) => !!iso && new Date(iso).getTime() <= new Date(sentAt(a)).getTime()
-    const from: NodeKind[] = p && before(p.opened) ? ["opened", ...(before(p.scored) ? (["scored"] as const) : [])] : ["manual"]
+    const from: NodeKind[] = a.origin.opened ? ["opened", ...(a.origin.scored ? (["scored"] as const) : [])] : ["manual"]
     const sent = sentPath(a)
     // Not sent: still to send, or withdrawn before sending (decided against it).
     const rest: NodeKind[] = sent.length ? sent : [statusOf(a) === "saved" ? "toSend" : "dismissed"]
-    out.push({ path: [...from, ...rest], app: a, posting: p ?? null, at: sentAt(a) })
+    out.push({ path: [...from, ...rest], app: a, posting: null, at: a.sentAt })
   }
-  for (const p of postings) {
-    const key = postingKey(p.url)
-    if (tracked.has(key)) continue
-    const hid = hiddenKeys.get(key)
-    const exit: NodeKind = hid ? "dismissed" : p.scored ? "undecided" : "unscored"
-    out.push({ path: ["opened", ...(p.scored ? (["scored"] as const) : []), exit], app: null, posting: p, at: hid ?? p.lastScored ?? p.opened })
-  }
+  for (const p of postings)
+    out.push({ path: ["opened", ...(p.scored ? (["scored"] as const) : []), p.exit], app: null, posting: p, at: p.at })
   return out
 }
 

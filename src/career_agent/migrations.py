@@ -33,9 +33,6 @@ log = logging.getLogger(__name__)
 BASE_VERSION = 14
 KEEP_COPIES = 3
 
-# Step N takes a database at N - 1 to N. Runs inside the transaction; never commits.
-MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {}
-
 
 class MigrationError(RuntimeError):
     """The database can't be brought to this code's version; nothing was half done."""
@@ -175,6 +172,24 @@ def _backup(conn: sqlite3.Connection, path: Path, version: int) -> Path:
         if old != copy:
             old.unlink(missing_ok=True)
     return copy
+
+
+# --- The steps: N takes a database at N - 1 to N, inside the transaction; never commits ----
+
+
+def _v15_opened_at(conn: sqlite3.Connection) -> None:
+    """When the user opened a posting gets its own column. Until v14 it was `first_seen` for
+    a posting not flagged `by_hand` (opening one saved by an add rewrote `first_seen` and
+    cleared the flag); a flagged one was never opened. `first_seen` is the saving again."""
+    conn.execute("ALTER TABLE jobs ADD COLUMN opened_at TEXT")
+    conn.execute(
+        "UPDATE jobs SET opened_at = CASE WHEN by_hand THEN NULL ELSE first_seen END"
+    )
+
+
+MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {
+    15: _v15_opened_at,
+}
 
 
 # --- Up to v14: what db.init did, frozen -------------------------------------------------
