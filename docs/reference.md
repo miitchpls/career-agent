@@ -511,8 +511,8 @@ file next to itself as `data/jobs.before-v<N>-<time>.db` (N the first version th
 three copies are kept). Each step of a migration and its version are written in one transaction, so a step
 that fails leaves the database as it was and the server doesn't start. A database newer than the code (written
 by a later version, then the code went back) stops the start too, untouched: run the code that wrote it, or put
-back the copy. Code from before these migrations (up to v13) doesn't know that rule and writes v13 on
-any database: the next start of this code takes it forward again, filling in what that code saved meanwhile.
+back the copy. A database older than v17 isn't migrated (the earlier steps were dropped) and stops the start:
+move it away to start with a new one.
 
 To put a copy back: stop the server, `cp data/jobs.before-v<N>-<time>.db data/jobs.db`, and run the code from
 before version N.
@@ -611,7 +611,7 @@ src/career_agent/
   boards.py    LinkedIn and Indeed through JobSpy: one list page per request; one posting by its id
   job_link.py  Opening a posting (from the list or a link) within the boards' limits: what stores it
   db.py        SQLite schema and queries
-  migrations.py  Schema versions: the frozen base up to v14, one step per version after it, copies, checks
+  migrations.py  Schema versions: one step per version from v17, copies, checks
   geo.py       City autocomplete and English names for the boards
   fx.py        ECB exchange rates
   profile.py   Profile model, CV reading, import pipeline, CV preferences

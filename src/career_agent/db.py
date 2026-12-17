@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 
 DB_PATH = datalock.data_root() / "jobs.db"
 # A new version: its step in migrations.MIGRATIONS, and SCHEMA to match.
-SCHEMA_VERSION = 17
+SCHEMA_VERSION = 18
 BUSY_SECONDS = 10.0  # how long a connection waits for another one's write
 
 # The schema of a new database. An existing one gets there through migrations.py.
@@ -45,7 +45,6 @@ CREATE TABLE IF NOT EXISTS jobs (
     first_seen  TEXT NOT NULL,      -- when it was saved
     last_seen   TEXT NOT NULL,
     places      TEXT,               -- ",geo:1,*,": where the searches that found it looked
-    by_hand     INTEGER NOT NULL DEFAULT 0,  -- v14, unused since v15 (opened_at): never read or written
     opened_at   TEXT,               -- v15: when the user first opened it in the app; NULL: never (saved for an application)
     key         TEXT                -- v17: links.posting_key(url); not unique, two addresses of one posting stay two rows
 );

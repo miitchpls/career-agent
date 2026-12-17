@@ -16,7 +16,6 @@ FIXTURES = sorted(
     (Path(__file__).parent / "fixtures").glob("db_v*.sql"),
     key=lambda f: int(f.stem[4:]),
 )
-V14 = FIXTURES[0]
 REPO = Path(__file__).resolve().parent.parent
 
 # Row counts a migration changes on purpose, by the version it writes: {table: (before, after)}.
@@ -126,14 +125,29 @@ def test_starting_again_changes_nothing(fixture, tmp_db):
     assert copies(tmp_db.parent) == made  # nothing to do: no copy either
 
 
-def test_an_old_database_through_the_frozen_base_has_the_new_schema(tmp_db, tmp_path):
-    """v13 (no by_hand) through _to_v14, then every step: the v14 frozen in migrations.py is
-    db.SCHEMA's ancestor."""
-    load(V14, tmp_db)
-    _as_v13(tmp_db)
+def test_a_database_older_than_the_base_stops_the_start_untouched(tmp_db):
+    load(FIXTURES[0], tmp_db)
+    conn = sqlite3.connect(tmp_db)
+    conn.execute(f"PRAGMA user_version = {migrations.BASE_VERSION - 1}")
+    conn.close()
+    before = tmp_db.read_bytes()
+    with pytest.raises(
+        migrations.MigrationError, match="the oldest this code migrates"
+    ):
+        db.init()
+    assert tmp_db.read_bytes() == before
+    assert copies(tmp_db.parent) == []
+
+
+def test_v18_drops_the_unused_by_hand_column_and_keeps_every_row(tmp_db):
+    load(FIXTURES[0], tmp_db)
+    before = rows(tmp_db)["jobs"]
     db.init()
-    assert schema(tmp_db) == schema(new_database(tmp_path))
-    assert [p.name.split("-")[1] for p in copies(tmp_db.parent)] == ["v14"]
+    conn = sqlite3.connect(tmp_db)
+    columns = [r[1] for r in conn.execute("PRAGMA table_info(jobs)")]
+    conn.close()
+    assert "by_hand" not in columns
+    assert len(rows(tmp_db)["jobs"]) == len(before)
 
 
 def test_a_newer_database_stops_the_start_untouched(tmp_db):
@@ -250,270 +264,3 @@ def test_the_check_migrates_a_copy_and_reports_it(tmp_path, monkeypatch, capsys)
     out = capsys.readouterr().out
     assert f"v{db.SCHEMA_VERSION}" in out and "integrity: ok" in out
     assert "applications" in out and "chat_messages" in out
-
-
-def test_migration_keeps_only_the_postings_the_user_opened(tmp_db):
-    """v12 drops what searches stored but the user never opened, after copying the file."""
-    tmp_db.unlink()
-    c = sqlite3.connect(tmp_db)
-    c.executescript(
-        """
-        CREATE TABLE jobs (url TEXT PRIMARY KEY, site TEXT NOT NULL, title TEXT NOT NULL, company TEXT,
-          location TEXT, work_mode TEXT NOT NULL, date_posted TEXT, min_amount REAL, max_amount REAL,
-          currency TEXT, description TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL);
-        CREATE TABLE hits (url TEXT NOT NULL, place TEXT NOT NULL, keyword TEXT NOT NULL, seen_at TEXT NOT NULL,
-          PRIMARY KEY (url, place, keyword));
-        INSERT INTO jobs VALUES ('found', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, '', 't', 't');
-        INSERT INTO jobs VALUES ('pasted', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, 'x', 't', 't');
-        INSERT INTO hits VALUES ('found', 'zurigo|ch', 'dev', 't');
-        INSERT INTO hits VALUES ('pasted', 'link', '', 't');
-        INSERT INTO hits VALUES ('pasted', 'geo:7', 'dev', 't');
-        PRAGMA user_version = 2;
-        """
-    )
-    c.close()
-    db.init()
-    assert db.get_job("found") is None and db.get_job("pasted") is not None
-    assert db.job_places("pasted") == ["geo:7"]  # where it was found outlives `hits`
-    conn = sqlite3.connect(tmp_db)
-    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
-    assert "hits" not in tables and "board_searches" not in tables
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
-    backup = sqlite3.connect(tmp_db.with_name("jobs.before-v12.db"))
-    assert backup.execute("SELECT count(*) FROM jobs").fetchone()[0] == 2
-    db.init()  # running again changes nothing
-    assert db.get_job("pasted") is not None
-
-
-def test_stopped_after_v12_a_start_keeps_the_postings_opened_from_a_link(
-    tmp_db, monkeypatch
-):
-    tmp_db.unlink()
-    c = sqlite3.connect(tmp_db)
-    c.executescript(
-        """
-        CREATE TABLE jobs (url TEXT PRIMARY KEY, site TEXT NOT NULL, title TEXT NOT NULL, company TEXT,
-          location TEXT, work_mode TEXT NOT NULL, date_posted TEXT, min_amount REAL, max_amount REAL,
-          currency TEXT, description TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL);
-        CREATE TABLE hits (url TEXT NOT NULL, place TEXT NOT NULL, keyword TEXT NOT NULL, seen_at TEXT NOT NULL,
-          PRIMARY KEY (url, place, keyword));
-        INSERT INTO jobs VALUES ('found', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, '', 't', 't');
-        INSERT INTO jobs VALUES ('pasted', 'linkedin', 'Dev', NULL, NULL, 'hybrid', NULL, NULL, NULL, NULL, 'x', 't', 't');
-        INSERT INTO hits VALUES ('found', 'zurigo|ch', 'dev', 't');
-        INSERT INTO hits VALUES ('pasted', 'link', '', 't');
-        PRAGMA user_version = 11;
-        """
-    )
-    c.close()
-    keep = migrations._keep_opened_jobs
-
-    def then_stopped(conn, path):
-        keep(conn, path)
-        raise KeyboardInterrupt  # the process ends right after v12's commit
-
-    monkeypatch.setattr(migrations, "_keep_opened_jobs", then_stopped)
-    with pytest.raises(KeyboardInterrupt):
-        db.init()
-    monkeypatch.setattr(migrations, "_keep_opened_jobs", keep)
-    db.init()  # the next start
-    assert db.get_job("found") is None and db.get_job("pasted") is not None
-
-
-# --- v15: when a posting was opened -------------------------------------------------------
-
-LINKEDIN = "https://www.linkedin.com/jobs/view/"
-INDEED = "https://ch.indeed.com/viewjob?jk=0123456789abcdef"
-
-
-def _as_v13(path: Path) -> None:
-    """The v14 fixture as v13 had it: no by_hand. The posting saved by its application's add
-    was saved within 2 seconds of it, which is how _to_v14 tells."""
-    conn = sqlite3.connect(path)
-    conn.execute("ALTER TABLE jobs DROP COLUMN by_hand")
-    conn.execute("PRAGMA user_version = 13")
-    conn.close()
-
-
-@pytest.mark.parametrize("start", [14, 13])
-def test_v15_opened_at_is_first_seen_unless_saved_by_an_add(tmp_db, start):
-    load(V14, tmp_db)
-    if start == 13:
-        _as_v13(tmp_db)
-    conn = sqlite3.connect(tmp_db)
-    saved = dict(conn.execute("SELECT url, first_seen FROM jobs"))
-    conn.close()
-    db.init()
-    conn = sqlite3.connect(tmp_db)
-    after = {
-        url: (first_seen, opened_at)
-        for url, first_seen, opened_at in conn.execute(
-            "SELECT url, first_seen, opened_at FROM jobs"
-        )
-    }
-    conn.close()
-    assert {url: first for url, (first, _) in after.items()} == saved  # untouched
-    assert {url: opened for url, (_, opened) in after.items()} == {
-        f"{LINKEDIN}4100000001": "2026-11-02T09:00:00+00:00",
-        f"{LINKEDIN}4100000002": None,  # saved by its application's add
-        INDEED: "2026-11-06T08:00:00+00:00",  # added for an application, opened later
-        f"{LINKEDIN}4100000004": "2026-11-04T15:30:00+00:00",
-        f"{LINKEDIN}4100000005": "2026-11-05T11:00:00+00:00",
-    }
-
-
-def test_v15_paths_from_the_fixture(tmp_db):
-    from career_agent import applications
-
-    load(V14, tmp_db)
-    db.init()
-    origin = {a["id"]: a["origin"] for a in applications.all_()}
-    assert origin == {
-        1: {"opened": True, "scored": True},  # opened, scored, then sent
-        2: {"opened": False, "scored": False},  # saved by the add
-        3: {"opened": False, "scored": False},  # opened after it was sent
-        4: {"opened": False, "scored": False},  # no link
-        5: {"opened": False, "scored": False},  # not a board's
-    }
-    assert applications.selection() == [
-        {
-            "url": f"{LINKEDIN}4100000004",
-            "site": "linkedin",
-            "title": "Data Engineer",
-            "company": "Tailspin Analytics",
-            "location": "Lausanne, Switzerland",
-            "score": 2.1,
-            "decision": "skip",
-            "exit": "undecided",
-            "scored": True,
-            "at": "2026-11-04T15:40:00+00:00",
-        },
-        {
-            "url": f"{LINKEDIN}4100000005",
-            "site": "linkedin",
-            "title": "Python Developer",
-            "company": "Wingtip Software",
-            "location": "Geneva, Switzerland",
-            "score": None,
-            "decision": None,
-            "exit": "unscored",
-            "scored": False,
-            "at": "2026-11-05T11:00:00+00:00",
-        },
-    ]
-
-
-# --- v16: one key per conversation --------------------------------------------------------
-
-
-def test_v16_a_conversation_is_keyed_by_its_posting(tmp_db):
-    load(V14, tmp_db)
-    db.init()
-    conn = sqlite3.connect(tmp_db)
-    subjects = dict(conn.execute("SELECT id, subject FROM chat_messages"))
-    conn.close()
-    assert subjects == {
-        1: "posting:linkedin:4100000001",  # a saved posting's url
-        2: "posting:linkedin:4100000001",
-        3: "posting:careers.example.org/jobs/77",  # an application with a link
-        4: "posting:careers.example.org/jobs/77",
-        5: "application:4",  # one without a link keeps its own
-        6: "application:4",
-        7: "posting:indeed:0123456789abcdef",  # both of one posting: one, in order
-        8: "posting:indeed:0123456789abcdef",
-        9: "posting:indeed:0123456789abcdef",
-        10: "posting:indeed:0123456789abcdef",
-        11: "application:9",  # its application removed: left as it was
-    }
-    # Either sheet shows the one conversation, oldest first.
-    from career_agent import chat
-
-    for s in (chat.resolve(url=INDEED), chat.resolve(application=3)):
-        assert s.key == "posting:indeed:0123456789abcdef"
-        assert [m["id"] for m in db.chat_messages(s.key)] == [7, 8, 9, 10]
-
-
-# --- v17: a saved posting's key -------------------------------------------------------------
-
-
-def test_v17_each_saved_posting_gets_its_key_and_none_is_merged(tmp_db):
-    load(next(f for f in FIXTURES if version_of(f) == 16), tmp_db)
-    conn = sqlite3.connect(tmp_db)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 16
-    cols = "url, site, title, work_mode, first_seen, last_seen"
-    with conn:
-        # The fixture's Indeed posting again, under another country's domain and saved
-        # earlier; and a saved address that isn't a board's posting.
-        conn.execute(
-            f"INSERT INTO jobs ({cols}) VALUES (?, 'indeed', 'SRE', 'remote', ?, ?)",
-            (
-                "https://de.indeed.com/viewjob?jk=0123456789abcdef",
-                "2026-10-30T08:00:00+00:00",
-                "2026-10-30T08:00:00+00:00",
-            ),
-        )
-        conn.execute(
-            f"INSERT INTO jobs ({cols}) VALUES (?, 'linkedin', 'Dev', 'unknown', 't', 't')",
-            ("https://www.linkedin.com/jobs/search/?currentJobId=",),
-        )
-    before = rows(tmp_db)["jobs"]
-    conn.close()
-    db.init()
-    conn = sqlite3.connect(tmp_db)
-    keys = dict(conn.execute("SELECT url, key FROM jobs"))
-    conn.close()
-    assert keys == {
-        f"{LINKEDIN}4100000001": "linkedin:4100000001",
-        f"{LINKEDIN}4100000002": "linkedin:4100000002",
-        INDEED: "indeed:0123456789abcdef",
-        "https://de.indeed.com/viewjob?jk=0123456789abcdef": "indeed:0123456789abcdef",
-        f"{LINKEDIN}4100000004": "linkedin:4100000004",
-        f"{LINKEDIN}4100000005": "linkedin:4100000005",
-        # Not a posting's address: the same fallback an application's key takes.
-        "https://www.linkedin.com/jobs/search/?currentJobId=": "linkedin.com/jobs/search",
-    }
-    after = rows(tmp_db)["jobs"]
-    assert [r[:-1] for r in after] == before  # every row as it was, with its key
-    # Found by its key, the first saved of the two; a LinkedIn one too.
-    assert db.find_job("indeed", "0123456789abcdef", "CHF")["url"] == (
-        "https://de.indeed.com/viewjob?jk=0123456789abcdef"
-    )
-    assert db.find_job("linkedin", "4100000004", "CHF")["title"] == "Data Engineer"
-    assert db.find_job("linkedin", "4199999999", "CHF") is None
-
-
-def test_a_posting_saved_from_now_on_has_its_key(tmp_db):
-    db.init()
-    db.save_job(
-        {
-            "url": "https://it.indeed.com/viewjob?jk=00000000000000aa",
-            "site": "indeed",
-            "title": "Backend",
-            "work_mode": "remote",
-        }
-    )
-    assert db.find_job("indeed", "00000000000000aa", "EUR")["title"] == "Backend"
-
-
-def test_back_from_code_that_set_the_version_to_13(tmp_db):
-    """Code from before these migrations (main until they're merged) writes v13 on a v17
-    database and keeps its columns; a posting it saves meanwhile has no key nor opened_at."""
-    load(next(f for f in FIXTURES if version_of(f) == 17), tmp_db)
-    conn = sqlite3.connect(tmp_db)
-    with conn:
-        opened = dict(conn.execute("SELECT url, opened_at FROM jobs"))
-        subjects = dict(conn.execute("SELECT id, subject FROM chat_messages"))
-        conn.execute(
-            "INSERT INTO jobs (url, site, title, work_mode, first_seen, last_seen) "
-            "VALUES (?, 'linkedin', 'Dev', 'remote', 't1', 't1')",
-            (f"{LINKEDIN}4100000099",),
-        )
-        conn.execute("PRAGMA user_version = 13")
-    conn.close()
-    db.init()
-    conn = sqlite3.connect(tmp_db)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
-    after = dict(conn.execute("SELECT url, opened_at FROM jobs"))
-    assert after == {**opened, f"{LINKEDIN}4100000099": "t1"}  # opened, as v14 read it
-    assert dict(conn.execute("SELECT id, subject FROM chat_messages")) == subjects
-    conn.close()
-    assert db.find_job("linkedin", "4100000099", "CHF")["title"] == "Dev"

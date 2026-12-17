@@ -1,4 +1,4 @@
--- A database at schema v17: db_v16.sql migrated by v17 (each saved posting's key), dumped and reviewed.
+-- A database at schema v17, the oldest the code migrates (migrations.BASE_VERSION): invented rows, dumped and reviewed.
 -- Never edited: migrations from v17 are tested from it. Every name, company and text is invented.
 CREATE TABLE application_events (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
