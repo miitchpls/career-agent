@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { api, type Job } from "@/lib/api"
-import { SELECTION_KEY, STATUSES, useAddApplication, type AppStatus, type NewApplication } from "@/lib/applications"
+import { refreshSavedPostings, STATUSES, useAddApplication, type AppStatus, type NewApplication } from "@/lib/applications"
 import { DEFAULT_CURRENCY } from "@/lib/currencies"
 import { useT } from "@/lib/i18n"
 import { recognize } from "@/lib/job-link"
@@ -95,7 +95,7 @@ function AddForm({ onCancel, onAdded }: { onCancel: () => void; onAdded: (id: nu
     try {
       const r = await api.openLink(link.trim(), DEFAULT_CURRENCY, true)
       // A posting read for the first time is now among the saved ones: the jobs list refreshes.
-      if (!r.known) for (const key of [["jobs"], SELECTION_KEY]) void client.invalidateQueries({ queryKey: key })
+      if (!r.known) refreshSavedPostings(client)
       setJob(r.job)
     } catch (e) {
       setError((e as Error).message)

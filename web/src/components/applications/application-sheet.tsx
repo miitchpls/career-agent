@@ -40,7 +40,7 @@ import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { api, type Job } from "@/lib/api"
-import { cvName, SELECTION_KEY, useDeleteApplication, useMoveEvent, useRemoveEvent, useUpdateApplication, type Application } from "@/lib/applications"
+import { cvName, refreshSavedPostings, useDeleteApplication, useMoveEvent, useRemoveEvent, useUpdateApplication, type Application } from "@/lib/applications"
 import { DEFAULT_CURRENCY } from "@/lib/currencies"
 import { intlTag, useT } from "@/lib/i18n"
 import { DECISION_DOT, formatScore } from "@/lib/job-score"
@@ -295,7 +295,7 @@ function useSavedJob(app: Application) {
   const client = useQueryClient()
   const board = app.site !== "other" && !!app.url
   const saved = useQuery({
-    queryKey: ["job-saved", app.url],
+    queryKey: ["job-saved", app.url, DEFAULT_CURRENCY],
     queryFn: () => api.savedJob(app.url, DEFAULT_CURRENCY),
     enabled: board,
     staleTime: Infinity,
@@ -307,9 +307,10 @@ function useSavedJob(app: Application) {
     setError(null)
     try {
       const r = await api.openLink(app.url, DEFAULT_CURRENCY, true)
-      // Now saved: every view of it refreshes.
-      client.setQueryData(["job-saved", app.url], { job: r.job })
-      if (!r.known) for (const key of [["jobs"], ["job-match"], SELECTION_KEY]) void client.invalidateQueries({ queryKey: key })
+      client.setQueryData(["job-saved", app.url, DEFAULT_CURRENCY], { job: r.job })
+      // Now saved: every view of it refreshes, the posting's sheet in another currency too.
+      if (r.known) void client.invalidateQueries({ queryKey: ["job-saved", app.url] })
+      else refreshSavedPostings(client)
       return r.job
     } catch (e) {
       setError((e as Error).message)

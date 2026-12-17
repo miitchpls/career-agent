@@ -2,7 +2,7 @@
  * Applications, stored by the server (career_agent.applications): the postings followed or
  * applied to, each with its history of statuses, the user's notes and a copy of the posting.
  */
-import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useMutationState, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { api, type CvTemplate, type ScoreDecision, type Site } from "@/lib/api"
@@ -123,6 +123,14 @@ export function useApplications() {
  */
 export const SELECTION_KEY = ["applications", "selection"]
 
+/**
+ * A posting just saved, by reading it from its board or pasting its text, wherever that
+ * happened: the lists, the checks, the saved postings' views and the selection's counts refresh.
+ */
+export function refreshSavedPostings(client: QueryClient) {
+  for (const key of [["jobs"], ["job-match"], ["job-saved"], SELECTION_KEY]) void client.invalidateQueries({ queryKey: key })
+}
+
 export function useSelection() {
   return useQuery({ queryKey: SELECTION_KEY, queryFn: api.applications.selection })
 }
@@ -181,9 +189,7 @@ export function useAddApplication() {
     onSuccess: ({ application, created }) => {
       if (created) client.setQueryData<Application[]>(KEY, (list) => [application, ...(list ?? [])])
       // Pasted text for a board posting saves it (or fills its missing text) among the postings.
-      for (const key of ["jobs", "job-match", "job-saved"]) void client.invalidateQueries({ queryKey: [key] })
-      // Its posting may have been saved with it: the selection counts it.
-      void client.invalidateQueries({ queryKey: SELECTION_KEY })
+      refreshSavedPostings(client)
     },
   })
 }

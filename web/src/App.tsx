@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { api, type Job, type Order, type PastedPosting, type Query, type SavedSearch } from "@/lib/api"
-import { useApplications, useSelection, type Application } from "@/lib/applications"
+import { refreshSavedPostings, useApplications, useSelection, type Application } from "@/lib/applications"
 import type { LinkSite } from "@/lib/job-link"
 import {
   applicationItem,
@@ -305,8 +305,8 @@ export default function App() {
     route.page === "jobs" ? route.tab : appTab && (JOB_TABS as readonly string[]).includes(appTab) ? (appTab as JobTab) : "posting"
   // The open posting, from the database by its id (no request to the board). Opening one from
   // the list or a link seeds it, so the sheet fills at once.
-  // The same query as an application's sheet (by link, never asking the board): saving the
-  // posting from either refreshes both.
+  // Keyed as an application's sheet reads it (link, then currency): saving the posting from
+  // either refreshes both.
   const jobKey = (item: string | null) => ["job-saved", item ? postingUrl(item)?.url : null, filters.cur]
   const jobQuery = useQuery({
     queryKey: jobKey(jobItem),
@@ -363,7 +363,7 @@ export default function App() {
     try {
       const { job, known } = await api.openLink(url, filters.cur)
       if (run !== linkRun.current) return
-      if (!known) void client.invalidateQueries({ queryKey: ["jobs"] })
+      if (!known) refreshSavedPostings(client)
       // Already at its address: no second history entry.
       if (item && postingItem(job.url) === item) fillSheet(job, item)
       else showJob(job)
@@ -377,9 +377,8 @@ export default function App() {
     const { job, known } = await api.pasteJob(url, posting, filters.cur)
     if (run !== linkRun.current) return
     if (!known) {
-      void client.invalidateQueries({ queryKey: ["jobs"] })
       // The pasted text may fill the work mode or the place the checks read.
-      void client.invalidateQueries({ queryKey: ["job-match", url] })
+      refreshSavedPostings(client)
       // And it is the text the server reads the posting's language from (the CV tab).
       void client.invalidateQueries({ queryKey: ["job-cv", job.url] })
     }
