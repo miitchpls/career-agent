@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { CheckIcon, LoaderCircleIcon, PlusIcon, RefreshCwIcon, ScanTextIcon, XIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
@@ -24,6 +24,7 @@ import {
 import { profileStore, useProfile, type Profile } from "@/lib/profile"
 import { openPreferences } from "@/lib/preferences"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
+import { useElapsed } from "@/lib/use-elapsed"
 import { cn } from "@/lib/utils"
 
 /** Enough written text for the AI to review (mirrors `review._reviewable`). */
@@ -71,13 +72,7 @@ export function ReviewCard() {
 }
 
 function Elapsed({ since }: { since: string }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [])
-  const s = Math.max(0, Math.round((now - new Date(since).getTime()) / 1000))
-  return <span className="font-mono text-xs text-muted-foreground tabular-nums">{`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`}</span>
+  return <span className="font-mono text-xs text-muted-foreground tabular-nums">{useElapsed(since)}</span>
 }
 
 function AiSection() {

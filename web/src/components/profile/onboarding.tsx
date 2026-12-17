@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import {
   AlertCircleIcon,
   CheckIcon,
@@ -27,6 +27,7 @@ import { openPreferences } from "@/lib/preferences"
 import { ACCEPT, useImport } from "@/lib/use-import"
 import { profileStore, useProfile } from "@/lib/profile"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
+import { useElapsed } from "@/lib/use-elapsed"
 import { cn } from "@/lib/utils"
 
 /** Empty profile: one big drop zone for a CV, and two quieter ways in. */
@@ -236,20 +237,6 @@ function PasteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
       </DialogContent>
     </Dialog>
   )
-}
-
-/** "1:05" since `iso`, ticking every second. */
-function useElapsed(iso: string | undefined) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  if (!iso) return ""
-  // Server timestamps are UTC ISO with an offset; treat a bare one as UTC too.
-  const start = Date.parse(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`)
-  const s = Math.max(0, Math.floor((now - start) / 1000))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }
 
 /** The import at work, or how it failed. The steps are real: the file is read, the AI runs, its answer is checked. */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -48,6 +48,7 @@ import {
   useTailoredCv,
 } from "@/lib/tailored-cv"
 import { activeEngine, useAiEngines } from "@/lib/use-ai"
+import { useElapsed } from "@/lib/use-elapsed"
 import { cn } from "@/lib/utils"
 
 /** The posting sheet's "CV" tab: write a CV for this posting, watch it run, read and download it. */
@@ -218,16 +219,6 @@ function Idle({
   )
 }
 
-/** Seconds since `iso`, ticking. */
-function useElapsed(iso: string | undefined): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return iso ? Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000)) : 0
-}
-
 function Running({
   cv,
   engine,
@@ -242,14 +233,12 @@ function Running({
   cancelling: boolean
 }) {
   const t = useT().cv
-  const s = useElapsed(cv?.created_at)
+  const elapsed = useElapsed(cv?.created_at)
   return (
     <div className="space-y-1 border-b px-6 py-6">
       <div className="flex items-center justify-between gap-3">
         <span className="text-shimmer text-sm font-medium">{t.running(engine ?? "AI")}</span>
-        <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">
-          {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
-        </span>
+        <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">{elapsed}</span>
         <Button variant="ghost" size="xs" className="-mr-2" disabled={cancelling} onClick={onCancel}>
           {t.cancel}
         </Button>
