@@ -115,7 +115,11 @@ asks nothing of the board.
 | Free text | `q=fastapi` | Title, company or description. |
 
 The work mode (on-site, hybrid, remote) is inferred from the posting's text, because LinkedIn's public endpoint
-ignores its own work-type filter.
+ignores its own work-type filter. The title and place are read first, then the description, sentence by
+sentence. A mention of remote work counts as what the words around it make it: "fully remote" or "100% remote"
+is remote, remote work for part of the time ("up to 25% of the working time", "2 days remote") is hybrid, and
+remote work denied ("no remote work", "remote work is not possible") is not remote. Hybrid wins over remote,
+remote over on-site.
 
 Salaries in other currencies are converted with the day's ECB reference rates, or a bundled table when the ECB
 is unreachable. A salary in a currency the ECB doesn't publish counts as "not stated".

@@ -53,28 +53,75 @@ SECONDS_PER_PAGE: dict[Site, int] = {
     "indeed": 5,
 }  # rough ETA, pause included
 
-# Order matters: "hybrid" texts often also contain "remote", so test it first.
-_MODE_PATTERNS = [
-    (
-        "hybrid",
-        r"\bhybrid\b|\bibrid[oa]\b|smart[ -]?working|lavoro agile|\d\s*giorni? (in sede|in ufficio)",
-    ),
-    (
-        "remote",
-        r"full[ -]?remote|fully remote|100\s?% remot|\bremote\b|\bremot[oa]\b|da remoto|telelavoro|work from home",
-    ),
-    ("onsite", r"\bon[ -]?site\b|in sede|in presenza|in ufficio|\boffice[- ]based\b"),
-]
+_HYBRID = re.compile(
+    r"\bhybrid\b|\bibrid[oa]\b|smart[ -]?working|lavoro agile"
+    r"|\b[1-4]\s*giorni? (?:in sede|in ufficio)"
+    r"|\b[1-4]\s*days?\s+(?:a\s+week\s+)?(?:in|at)\s+(?:the\s+)?office"
+)
+_REMOTE = re.compile(
+    r"(?P<full>full[ -]?remote|fully remote|100\s?% remot\w*)"
+    r"|\bremot[eoa]\b|da remoto|telelavoro|work(?:ing)? from home"
+)
+_ONSITE = re.compile(
+    r"\bon[ -]?site\b|in sede|in presenza|in ufficio|\boffice[- ]based\b"
+)
+# What turns a mention of remote work into part of the time: a number of days, a share
+# of the time ("up to 25%", "20% remote", "40% of the time"), or a word that limits it.
+_DAYS = (
+    r"\b(?:[1-4]|one|two|three|four|un[oa]?|due|tre|quattro)\s*(?:days?|giorn[oi])\b"
+)
+_SHARE = r"(?<!\d)[1-9]\d?\s?%"
+_LIMIT = r"\b(?:up to|fino al?|max(?:imum)?|partial(?:ly)?|parzial\w*|occasional(?:ly)?|saltuari\w*)\b"
+_PART_BEFORE = re.compile(rf"{_DAYS}|{_SHARE}\s*$|{_LIMIT}")
+_PART_AFTER = re.compile(
+    rf"{_DAYS}|^{_SHARE}|{_LIMIT}|{_SHARE}\s*(?:of\s+(?:the|your)\s+(?:working\s+)?time|del tempo)"
+)
+# Remote work denied: "no remote", "not a remote role", "remote work is not possible",
+# "il lavoro da remoto non è previsto". Only words touching the mention: "No travel, remote."
+_DENIED_BEFORE = re.compile(
+    r"(?:\b(?:no|not|non|without|senza|nessun\w*)\b|n't)(?:[\s-]+\w+)?[\s-]*$"
+)
+_DENIED_AFTER = re.compile(
+    r"^(?:\w+\s+){0,3}?(?:not|non)\s+(?:è\s+|is\s+)?(?:possible|available|offered|allowed"
+    r"|an option|previst\w*|possibil\w*|consentit\w*|ammess\w*)"
+)
+
+
+def _sentence_mode(sentence: str) -> str | None:
+    """What one sentence says of the work mode. A mention of remote work counts as what
+    its words around it make it: "fully remote" is remote, "remote work up to 25% of the
+    time" or "2 days remote" hybrid, "no remote work" none."""
+    if _HYBRID.search(sentence):
+        return "hybrid"
+    modes = set()
+    for m in _REMOTE.finditer(sentence):
+        if m["full"]:
+            return "remote"
+        before = " ".join(sentence[: m.start()].split()[-5:])
+        after = " ".join(sentence[m.end() :].split()[:7])
+        if _DENIED_BEFORE.search(before) or _DENIED_AFTER.search(after):
+            modes.add("onsite")
+        elif _PART_BEFORE.search(before) or _PART_AFTER.search(after):
+            modes.add("hybrid")
+        else:
+            modes.add("remote")
+    if _ONSITE.search(sentence):
+        modes.add("onsite")
+    return next((m for m in ("hybrid", "remote", "onsite") if m in modes), None)
 
 
 def classify_work_mode(
     title: str, location: str, description: str, is_remote: bool
 ) -> str:
-    # Title and location are explicit signals; the description is noisier.
+    """onsite, hybrid, remote or unknown, from the posting's text. Title and location are
+    explicit signals, read first; the description is noisier. Hybrid beats remote, which
+    beats on-site: a hybrid posting often also says "remote", an on-site one rarely."""
     for text in (f"{title} {location}", description):
-        text = text.lower()
-        for mode, pattern in _MODE_PATTERNS:
-            if re.search(pattern, text):
+        found = {_sentence_mode(s) for s in re.split(r"[.!?;\n]+", text.lower())} - {
+            None
+        }
+        for mode in ("hybrid", "remote", "onsite"):
+            if mode in found:
                 return mode
     return "remote" if is_remote else "unknown"
 

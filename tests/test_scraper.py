@@ -355,3 +355,50 @@ def test_only_throttling_errors_read_as_throttled():
         "HTTP 4290",
     ):
         assert scraper._friendly_error(message) != throttled, message
+
+
+@pytest.mark.parametrize(
+    ("description", "mode"),
+    [
+        # Remote work for part of the time is hybrid.
+        ("Remote work up to 25% of the working time is possible.", "hybrid"),
+        ("You can work 20% remote.", "hybrid"),
+        ("2 days remote per week.", "hybrid"),
+        ("Work from home two days a week.", "hybrid"),
+        ("Occasional remote work.", "hybrid"),
+        ("Lavoro da remoto fino a 2 giorni a settimana.", "hybrid"),
+        ("Hybrid: 3 days in the office.", "hybrid"),
+        ("Smart working 2 giorni.", "hybrid"),
+        # All of it is remote, whatever else the posting counts.
+        ("Fully remote.", "remote"),
+        ("100% remote, up to 2 trips a year.", "remote"),
+        ("Remote role; 10% bonus.", "remote"),
+        ("Remote role with a 10% bonus.", "remote"),
+        ("Remote, 30 days of vacation.", "remote"),
+        ("No travel, remote.", "remote"),
+        ("Bonus 20%, remote.", "remote"),
+        ("A remote-first company.", "remote"),
+        ("Lavoro da remoto.", "remote"),
+        # Remote work denied.
+        ("No remote work.", "onsite"),
+        ("This is not a remote role.", "onsite"),
+        ("Remote work is not possible.", "onsite"),
+        ("We don't offer remote work.", "onsite"),
+        ("Non-remote role.", "onsite"),
+        ("Il lavoro da remoto non è previsto.", "onsite"),
+        ("5 giorni in ufficio.", "onsite"),
+        ("We work on-site in Lugano.", "onsite"),
+        ("You write Go services.", "unknown"),
+        # A hybrid sentence wins over a remote one elsewhere.
+        ("Work with remote teams.\nHybrid, 2 days on-site.", "hybrid"),
+    ],
+)
+def test_the_work_mode_reads_what_the_posting_says_of_remote_work(description, mode):
+    assert scraper.classify_work_mode("Developer", "Lugano", description, False) == mode
+
+
+def test_the_title_and_place_say_the_work_mode_before_the_description():
+    assert scraper.classify_work_mode(
+        "Developer (remote)", "", "No remote.", False
+    ) == ("remote")
+    assert scraper.classify_work_mode("Developer", "", "", True) == "remote"
