@@ -6,8 +6,8 @@ import { DEFAULT_FILTERS, type FilterState } from "@/lib/filters"
 
 const empty: FilterState = DEFAULT_FILTERS
 const NAPLES: PlaceOption[] = [
-  { geo_id: 3172394, city: "Napoli", region: "Campania", country: "it", country_name: "Italia" },
-  { geo_id: 4165565, city: "Naples", region: "Florida", country: "us", country_name: "Stati Uniti" },
+  { geo_id: 3172394, city: "Napoli", region: "Campania", country: "it" },
+  { geo_id: 4165565, city: "Naples", region: "Florida", country: "us" },
 ]
 const apply = (f: FilterState, s: Suggestion) => ({ ...f, ...s.patch }) as FilterState
 const labels = (s: Suggestion[]) => s.map((x) => x.label)

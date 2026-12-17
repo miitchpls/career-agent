@@ -641,7 +641,7 @@ tests/
 | `POST /api/search` | Read the first page of a query's searches not cached (`?order=relevant\|recent`; `more=true`: the next page of each; `force=true`: the first pages again) |
 | `GET /api/status` · `POST /api/cancel` | Progress of the running search · stop it |
 | `GET/POST /api/saved` · `DELETE /api/saved/{id}` · `POST /api/saved/{id}/run` | Saved searches |
-| `GET /api/places?q=` | City suggestions |
+| `GET /api/places?q=` | City suggestions: the city and region in the UI's language, the country by its code (the UI names it) |
 | `POST /api/jobs/open` | Open a posting (from the list or a link) and store it: from the database or the cached Indeed list when possible, else read from its board. `for_application`: read for an application (to add it, or on its sheet), so not opened before applying |
 | `POST /api/jobs/paste` | A posting the board wouldn't show, saved under its link from the text the user copied |
 | `GET/POST/DELETE /api/dismissed` | Postings hidden from the results (`url`; the list holds only links) · hide one · show it again (`?url=`) |

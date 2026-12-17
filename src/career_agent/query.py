@@ -102,7 +102,7 @@ class Place(BaseModel):
                 _indeed_country(en.get("country")),
             )
         # Places without a GeoNames id (offline catalogue, old links) or a failed lookup.
-        _, english, indeed = geo.COUNTRIES.get(self.country, (None, None, None))
+        english, indeed = geo.COUNTRIES.get(self.country, (None, None))
         city = geo.EXONYMS.get(self.city.strip().lower(), self.city.strip())
         return BoardPlace(city, None, english, indeed)
 

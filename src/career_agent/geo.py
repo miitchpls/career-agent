@@ -24,54 +24,21 @@ API = "https://geocoding-api.open-meteo.com/v1"
 TIMEOUT = 4
 RETRY_AFTER = 300  # seconds before retrying a failed English lookup
 
-# ISO 3166-1 alpha-2 -> (Italian name, English name, JobSpy/Indeed country)
-COUNTRIES: dict[str, tuple[str, str, str]] = {
-    "it": ("Italia", "Italy", "italy"),
-    "ch": ("Svizzera", "Switzerland", "switzerland"),
-    "de": ("Germania", "Germany", "germany"),
-    "fr": ("Francia", "France", "france"),
-    "es": ("Spagna", "Spain", "spain"),
-    "gb": ("Regno Unito", "United Kingdom", "uk"),
-    "nl": ("Paesi Bassi", "Netherlands", "netherlands"),
-    "at": ("Austria", "Austria", "austria"),
-    "be": ("Belgio", "Belgium", "belgium"),
-    "ie": ("Irlanda", "Ireland", "ireland"),
-    "pt": ("Portogallo", "Portugal", "portugal"),
-    "us": ("Stati Uniti", "United States", "usa"),
-    "kr": ("Corea del Sud", "South Korea", "south korea"),
-}
-
-# Country names for the offline catalogue in a German or Korean UI (it has no city names in
-# those languages: cities come out in English, which the boards understand anyway).
-COUNTRIES_KO: dict[str, str] = {
-    "it": "이탈리아",
-    "ch": "스위스",
-    "de": "독일",
-    "fr": "프랑스",
-    "es": "스페인",
-    "gb": "영국",
-    "nl": "네덜란드",
-    "at": "오스트리아",
-    "be": "벨기에",
-    "ie": "아일랜드",
-    "pt": "포르투갈",
-    "us": "미국",
-    "kr": "대한민국",
-}
-COUNTRIES_DE: dict[str, str] = {
-    "it": "Italien",
-    "ch": "Schweiz",
-    "de": "Deutschland",
-    "fr": "Frankreich",
-    "es": "Spanien",
-    "gb": "Vereinigtes Königreich",
-    "nl": "Niederlande",
-    "at": "Österreich",
-    "be": "Belgien",
-    "ie": "Irland",
-    "pt": "Portugal",
-    "us": "Vereinigte Staaten",
-    "kr": "Südkorea",
+# ISO 3166-1 alpha-2 -> (English name, JobSpy/Indeed country). The UI names countries itself.
+COUNTRIES: dict[str, tuple[str, str]] = {
+    "it": ("Italy", "italy"),
+    "ch": ("Switzerland", "switzerland"),
+    "de": ("Germany", "germany"),
+    "fr": ("France", "france"),
+    "es": ("Spain", "spain"),
+    "gb": ("United Kingdom", "uk"),
+    "nl": ("Netherlands", "netherlands"),
+    "at": ("Austria", "austria"),
+    "be": ("Belgium", "belgium"),
+    "ie": ("Ireland", "ireland"),
+    "pt": ("Portugal", "portugal"),
+    "us": ("United States", "usa"),
+    "kr": ("South Korea", "south korea"),
 }
 
 # (Italian name, English name, country)
@@ -196,18 +163,9 @@ def _search_online(text: str, limit: int, lang: Locale = "it") -> tuple[dict, ..
                 "city": r.get("name"),
                 "region": r.get("admin1"),
                 "country": str(r.get("country_code", "")).lower(),
-                "country_name": r.get("country"),
             }
         )
     return tuple(out)
-
-
-def _country_name(cc: str, lang: Locale) -> str:
-    if lang == "de":
-        return COUNTRIES_DE[cc]
-    if lang == "ko":
-        return COUNTRIES_KO[cc]
-    return COUNTRIES[cc][0 if lang == "it" else 1]
 
 
 def _search_offline(text: str, limit: int, lang: Locale = "it") -> list[dict]:
@@ -233,7 +191,6 @@ def _search_offline(text: str, limit: int, lang: Locale = "it") -> list[dict]:
                         "city": it if lang == "it" else en,
                         "region": None,
                         "country": cc,
-                        "country_name": _country_name(cc, lang),
                     },
                 )
             )

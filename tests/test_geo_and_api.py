@@ -16,7 +16,6 @@ def test_search_falls_back_to_offline_catalogue():
             "city": "Stoccarda",
             "region": None,
             "country": "de",
-            "country_name": "Germania",
         }
     ]
 

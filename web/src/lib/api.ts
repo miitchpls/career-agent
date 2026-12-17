@@ -24,7 +24,6 @@ export interface PlaceOption {
   city: string
   region: string | null
   country: string
-  country_name: string
 }
 
 export interface Scope {

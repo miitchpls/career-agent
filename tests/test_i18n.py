@@ -54,21 +54,13 @@ def test_place_names_follow_the_request_language():
         )
         return r.json()["places"][0]
 
-    assert first("it")["country_name"] == "Germania"
-    assert first("en") | {"geo_id": None} == {
-        "geo_id": None,
-        "city": "Stuttgart",
-        "region": None,
-        "country": "de",
-        "country_name": "Germany",
-    }
-    assert first("de")["country_name"] == "Deutschland"
+    assert first("it")["city"] == "Stoccarda"
+    # The country by its code only: the UI names it in its own language.
     assert first("ko") | {"geo_id": None} == {
         "geo_id": None,
         "city": "Stuttgart",
         "region": None,
         "country": "de",
-        "country_name": "독일",
     }
     assert geo.search("Stoccarda")[0][0]["city"] == "Stoccarda"  # default: Italian
 

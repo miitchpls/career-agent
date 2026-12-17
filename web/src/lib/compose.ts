@@ -14,7 +14,8 @@ import {
 
 import type { JobType, Place, PlaceOption, Scope, Site } from "@/lib/api"
 import { POSTED, SITES, type FilterState } from "@/lib/filters"
-import { msgs } from "@/lib/i18n"
+import { countryName } from "@/lib/countries"
+import { intlTag, msgs } from "@/lib/i18n"
 import { DEFAULT_CURRENCY, formatAmount, parseCurrency, parseSalary, salaryRangeK, type Currency } from "@/lib/currencies"
 import { JOB_TYPES } from "@/lib/job-types"
 import { joinModes, splitModes, type KnownMode } from "@/lib/modes"
@@ -131,8 +132,8 @@ export function commitDraft(f: FilterState, kind: DraftKind, text: string): Patc
   return { q: t }
 }
 
-export function placeLabel(o: Pick<PlaceOption, "city" | "region" | "country_name">): string {
-  return [o.city, o.region !== o.city ? o.region : null, o.country_name].filter(Boolean).join(", ")
+export function placeLabel(o: Pick<PlaceOption, "city" | "region" | "country">): string {
+  return [o.city, o.region !== o.city ? o.region : null, countryName(o.country, intlTag())].filter(Boolean).join(", ")
 }
 
 export function suggest(
