@@ -21,7 +21,7 @@ from .facts import has as _has
 from .facts import norm as _norm
 from .i18n import LOCALE, t
 from .profile import Profile
-from .schema import LANGUAGE_NAMES, Model, obj
+from .schema import LANGUAGE_NAMES, Model, answer_schema, parse
 
 Kind = Literal["rewrite", "question", "add_skill"]
 Target = Literal["bullet", "description", "summary", "headline", "skill"]
@@ -47,25 +47,22 @@ class Suggestion(Model):
 
 # --- What the AI fills in ----------------------------------------------------------------------
 
-_NULLABLE_S = {"type": ["string", "null"]}
-REVIEW_SCHEMA = obj(
-    {
-        "suggestions": {
-            "type": "array",
-            "items": obj(
-                {
-                    "kind": {"type": "string", "enum": list(Kind.__args__)},
-                    "entry_id": _NULLABLE_S,
-                    "field": {"type": "string", "enum": list(Target.__args__)},
-                    "index": {"type": ["integer", "null"]},
-                    "before": {"type": "string"},
-                    "after": {"type": "string"},
-                    "reason": {"type": "string"},
-                }
-            ),
-        }
-    }
-)
+
+class _Item(Model):
+    kind: Kind
+    entry_id: str | None
+    field: Target
+    index: int | None
+    before: str
+    after: str
+    reason: str
+
+
+class _Answer(Model):
+    suggestions: list[_Item]
+
+
+REVIEW_SCHEMA = answer_schema(_Answer)
 
 
 def system_prompt(locale: str) -> str:
@@ -173,22 +170,18 @@ def _entry_text(item) -> str:
     return "\n".join(x for x in parts if x)
 
 
-def _current(p: Profile, raw: dict) -> tuple[Section, str] | None:
+def _current(p: Profile, s: _Item) -> tuple[Section, str] | None:
     """The suggestion's section and the text it points at now; None if it points nowhere."""
-    field, entry_id, index = raw.get("field"), raw.get("entry_id"), raw.get("index")
+    field, index = s.field, s.index
     if field in ("summary", "headline"):
-        return ("profile", getattr(p, field)) if entry_id is None else None
-    found = _entries(p).get(entry_id) if isinstance(entry_id, str) else None
+        return ("profile", getattr(p, field)) if s.entry_id is None else None
+    found = _entries(p).get(s.entry_id) if s.entry_id else None
     if not found:
         return None
     section, item = found
     if field == "bullet":
         bullets = getattr(item, "bullets", None)
-        if (
-            bullets is None
-            or not isinstance(index, int)
-            or not 0 <= index < len(bullets)
-        ):
+        if bullets is None or index is None or not 0 <= index < len(bullets):
             return None
         return section, bullets[index]
     if field == "description" and hasattr(item, "description"):
@@ -202,9 +195,7 @@ def to_suggestions(raw: dict, p: Profile) -> tuple[list[Suggestion], int]:
     """The AI's suggestions that pass the checks, and how many failed them. A rewrite and a
     question may both target one bullet (applying one makes the other stale); repeats of the
     same kind are skipped without counting as failures."""
-    items = raw.get("suggestions") if isinstance(raw, dict) else None
-    if not isinstance(items, list):
-        raise TypeError("no suggestions list")
+    items = parse(_Answer, raw).suggestions
     known = _Known(p)
     entries = _entries(p)
     seen: set[tuple] = set()
@@ -229,21 +220,17 @@ def to_suggestions(raw: dict, p: Profile) -> tuple[list[Suggestion], int]:
     return kept, failed
 
 
-def _check(item, p: Profile, known: _Known, entries) -> Suggestion | None:
-    if not isinstance(item, dict):
-        return None
-    kind, field = item.get("kind"), item.get("field")
-    after = item.get("after").strip() if isinstance(item.get("after"), str) else ""
-    before = item.get("before").strip() if isinstance(item.get("before"), str) else ""
-    reason = item.get("reason").strip() if isinstance(item.get("reason"), str) else ""
+def _check(item: _Item, p: Profile, known: _Known, entries) -> Suggestion | None:
+    kind, field = item.kind, item.field
+    after, before = item.after.strip(), item.before.strip()
     where = _current(p, item)
-    if where is None or not after or kind not in Kind.__args__:
+    if where is None or not after:
         return None
     section, current = where
     if (kind == "add_skill") != (field == "skill"):
         return None
     if kind == "add_skill":
-        _, entry = entries[item["entry_id"]]
+        _, entry = entries[item.entry_id]
         if len(after) > 60 or any(
             after.casefold() == x.casefold() for x in entry.skills
         ):
@@ -265,12 +252,12 @@ def _check(item, p: Profile, known: _Known, entries) -> Suggestion | None:
         id=uuid.uuid4().hex[:10],
         kind=kind,
         section=section,
-        entry_id=item.get("entry_id") if section != "profile" else None,
+        entry_id=item.entry_id if section != "profile" else None,
         field=field,
-        index=item.get("index") if field == "bullet" else None,
+        index=item.index if field == "bullet" else None,
         before=before,
         after=after,
-        reason=reason,
+        reason=item.reason.strip(),
     )
 
 
