@@ -4,7 +4,7 @@
 a model, the JSON schema the AI CLIs validate their answer against, and `parse` reads the
 answer back with the same model. Both CLIs check the schema and OpenAI's strict mode wants
 every property required (optional = nullable), no extra properties and no `$ref`, so the
-generated schema is flattened to that. `obj` and `nullable` write the small ones by hand.
+generated schema is flattened to that. `obj` writes the one-field ones by hand.
 """
 
 from typing import Annotated, Any
@@ -66,10 +66,6 @@ def obj(props: dict) -> dict:
         "required": list(props),
         "additionalProperties": False,
     }
-
-
-def nullable(schema: dict) -> dict:
-    return {"anyOf": [schema, {"type": "null"}]}
 
 
 # The UI's languages, as the prompts name them.
