@@ -252,22 +252,31 @@ def _indeed_page(
     return posts
 
 
-def _indeed_ask(
-    scraper: _Indeed, by_date: bool, cursor: Cursor
-) -> tuple[list[JobPost], Cursor]:
-    inp = scraper.scraper_input
-    code = INDEED_COUNTRIES[inp.country_indeed]
-    domain = INDEED_SUBDOMAINS.get(inp.country_indeed, code.lower())
-    scraper.base_url = f"https://{domain}.indeed.com"
+def _indeed_host(country: Country) -> str:
+    code = INDEED_COUNTRIES[country]
+    return f"{INDEED_SUBDOMAINS.get(country, code.lower())}.indeed.com"
+
+
+def _indeed_connect(scraper: _Indeed) -> None:
+    """Point `scraper` at its country's Indeed, with the headers that country's app sends."""
+    country = scraper.scraper_input.country_indeed
+    code = INDEED_COUNTRIES[country]
+    scraper.base_url = f"https://{_indeed_host(country)}"
     scraper.session = create_session(
         RequestsRotating(None),
-        inp,
+        scraper.scraper_input,
         INDEED_HEADERS
         | {
             "indeed-co": code,
             "indeed-locale": f"{INDEED_LANGUAGES.get(code, 'en')}-{code}",
         },
     )
+
+
+def _indeed_ask(
+    scraper: _Indeed, by_date: bool, cursor: Cursor
+) -> tuple[list[JobPost], Cursor]:
+    _indeed_connect(scraper)
     scraper.by_date = by_date
     query = scraper._build_query(
         scraper._build_filters(), str(cursor) if cursor else None
@@ -427,8 +436,8 @@ def indeed_country(host: str) -> Country | None:
     host = host.lower()
     if host == "indeed.com":
         return Country.USA
-    for country, code in INDEED_COUNTRIES.items():
-        if host == f"{INDEED_SUBDOMAINS.get(country, code.lower())}.indeed.com":
+    for country in INDEED_COUNTRIES:
+        if host == _indeed_host(country):
             return country
     return None
 
@@ -462,23 +471,11 @@ def open_indeed(host: str, key: str) -> Result:
     if country is None:
         result.error = f"unknown Indeed domain {host}"
         return result
-    code = INDEED_COUNTRIES[country]
     scraper = _Indeed()
     scraper.scraper_input = ScraperInput(
         site_name=["indeed"], country_indeed=country, description_format="markdown"
     )
-    scraper.base_url = (
-        f"https://{INDEED_SUBDOMAINS.get(country, code.lower())}.indeed.com"
-    )
-    scraper.session = create_session(
-        RequestsRotating(None),
-        scraper.scraper_input,
-        INDEED_HEADERS
-        | {
-            "indeed-co": code,
-            "indeed-locale": f"{INDEED_LANGUAGES.get(code, 'en')}-{code}",
-        },
-    )
+    _indeed_connect(scraper)
     fields = _indeed_job_fields()
     for shape in _INDEED_BY_KEY:
         try:
