@@ -604,7 +604,7 @@ src/career_agent/
   datalock.py  One server per data directory: the lock the running server holds
   routes/      The JSON API, one router per area: jobs, search, applications, fit, cv, chat, profile, ai
   workers.py   The background workers (search, import, review, scores, CVs), one of each
-  schema.py    API model base, JSON-schema helpers for the AI answers, language names
+  schema.py    API model base; the AI answers' JSON schemas generated from their models, and read back with them
   query.py     The query model: search plan and the filters on what the boards return
   scraper.py   Runs a search plan in the background: pacing, budgets, back-off
   feed.py      The boards' list pages, cached in memory, merged into what a search shows
@@ -624,7 +624,7 @@ src/career_agent/
   links.py     What a posting's link says: its board and id, its key (no database, no request)
   applications.py  Applications: history, notes, posting copies, when sent, where each came from
   export.py    The applications as an Excel or CSV file: which ones, the columns asked
-  runs.py      Background AI runs (import, review, score, CV), one per kind or per posting, cancellable
+  runs.py      Background AI runs (import, review, score, CV, chat): one class, one at a time per key, cancellable
   cv_render.py career-ops CV templates filled with the profile
   cv_templates/ the templates, copied from career-ops
   ai.py        AI CLI detection, settings and isolated runs
