@@ -15,9 +15,6 @@ from .profile import Profile
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 # A word, keeping the punctuation that is part of a name: Node.js, C#, C++, CI/CD.
 TOKEN = re.compile(r"[^\W_](?:[\w+#./-]*[\w+#])?")
-_GERMAN = frozenset(
-    ["und", "der", "die", "das", "mit", "für", "ist", "von", "bei", "wir"]
-)
 # Acronyms a translation spells differently: Italian UE/IA, German KI, French/Spanish UE/IA.
 _ACRONYMS = {"ue": "eu", "ia": "ai", "ki": "ai", "onu": "un", "usa": "us"}
 
@@ -50,11 +47,6 @@ def texts(value) -> list[str]:
     if isinstance(value, int | float) and not isinstance(value, bool):
         return [str(value)]
     return []
-
-
-def is_german(text: str) -> bool:
-    """German capitalises every noun: there a capital letter doesn't mark a name."""
-    return len(set(norm(text).split()) & _GERMAN) >= 3
 
 
 # Words a keyword phrase can do without: "Cloud & DevOps" is "cloud devops".
@@ -165,10 +157,11 @@ class Known:
         self.corpus = Corpus(items)
         self.words = norm(text)
         self.numbers = {n.replace(",", ".") for n in NUMBER.findall(text)}
-        self.german = is_german(text)
         self.text = text
         # Its language, from its sentences: addresses ("...com") and tool names would vote.
         self.language, self.sure = lang.detect("\n".join(prose(p)))
+        # German capitalises every noun: there a capital letter doesn't mark a name.
+        self.german = self.language == "de"
 
     def translated_to(self, language: str) -> bool:
         """A CV in `language` is a translation of this profile: it reads plainly as another
