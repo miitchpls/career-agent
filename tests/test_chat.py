@@ -181,7 +181,7 @@ def test_what_is_refused(monkeypatch):
 def test_an_answer_cut_off_by_a_restart_says_so():
     db.save_job(JOB)
     db.create_chat_turn(KEY, "Q?", "claude", None)
-    db.fail_running_chats()
+    db.fail_running()
     m = client.get("/api/chat", params={"url": URL}).json()["messages"][-1]
     assert m["status"] == "failed" and "riavviato" in m["error"]
 

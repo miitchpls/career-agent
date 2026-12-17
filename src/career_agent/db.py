@@ -702,17 +702,7 @@ _DRAFT_FIELDS = {"status", "data", "raw", "error"}
 
 
 def update_draft(draft_id: int, when_status: str | None = None, **fields) -> bool:
-    """Set draft columns; with `when_status`, only if the draft is still in that state
-    (so a run that finishes after being cancelled can't resurrect it)."""
-    assert fields and set(fields) <= _DRAFT_FIELDS
-    sets = ", ".join(f"{k} = ?" for k in fields)
-    sql = f"UPDATE profile_drafts SET {sets}, updated_at = ? WHERE id = ?"
-    params: list = [*fields.values(), _now(), draft_id]
-    if when_status:
-        sql += " AND status = ?"
-        params.append(when_status)
-    with connect() as conn:
-        return conn.execute(sql, params).rowcount > 0
+    return _update_run("profile_drafts", _DRAFT_FIELDS, draft_id, when_status, fields)
 
 
 def _draft(row: sqlite3.Row | None) -> dict | None:
@@ -755,16 +745,6 @@ def open_draft() -> dict | None:
 INTERRUPTED = "import_interrupted"
 
 
-def fail_running_drafts(error: str = INTERRUPTED) -> None:
-    """At startup: no run survives a restart."""
-    with connect() as conn:
-        conn.execute(
-            "UPDATE profile_drafts SET status = 'failed', error = ?, updated_at = ? "
-            "WHERE status = 'running'",
-            (error, _now()),
-        )
-
-
 # --- Profile reviews (review.py) ---------------------------------------------------------------
 
 
@@ -784,16 +764,9 @@ _REVIEW_FIELDS = {"status", "suggestions", "dropped", "raw", "error"}
 
 
 def update_review(review_id: int, when_status: str | None = None, **fields) -> bool:
-    """Set review columns; with `when_status`, only if it's still in that state."""
-    assert fields and set(fields) <= _REVIEW_FIELDS
-    sets = ", ".join(f"{k} = ?" for k in fields)
-    sql = f"UPDATE profile_reviews SET {sets}, updated_at = ? WHERE id = ?"
-    params: list = [*fields.values(), _now(), review_id]
-    if when_status:
-        sql += " AND status = ?"
-        params.append(when_status)
-    with connect() as conn:
-        return conn.execute(sql, params).rowcount > 0
+    return _update_run(
+        "profile_reviews", _REVIEW_FIELDS, review_id, when_status, fields
+    )
 
 
 def latest_review() -> dict | None:
@@ -822,19 +795,10 @@ def _review_row(condition: str) -> dict | None:
 REVIEW_INTERRUPTED = "review_interrupted"  # an i18n key, translated when read
 
 
-def fail_running_reviews(error: str = REVIEW_INTERRUPTED) -> None:
-    """At startup: no review survives a restart."""
-    with connect() as conn:
-        conn.execute(
-            "UPDATE profile_reviews SET status = 'failed', error = ?, updated_at = ? "
-            "WHERE status = 'running'",
-            (error, _now()),
-        )
-
-
-# --- AI runs about one posting (score.py, tailor.py) ----------------------------------------------
-# job_scores and job_cvs share their lifecycle: a row per run, running -> ready | failed |
-# cancelled, writes guarded by the status they expect.
+# --- AI runs -------------------------------------------------------------------------------------
+# Imports, reviews, scores, CVs and chat answers share their lifecycle: a row per run,
+# running -> ready | failed | cancelled, writes guarded by the status they expect (so a run
+# that finishes after being cancelled can't resurrect it).
 
 
 def _create_run(table: str, cols: dict) -> int:
@@ -879,14 +843,21 @@ def _run_row(table: str, url: str, condition: str, extra: str = "") -> dict | No
     return r
 
 
-def _fail_running(table: str, error: str) -> None:
-    """At startup: no run survives a restart."""
+def fail_running() -> None:
+    """At startup: no run survives a restart. Each fails with its table's i18n key."""
     with connect() as conn:
-        conn.execute(
-            f"UPDATE {table} SET status = 'failed', error = ?, updated_at = ? "
-            "WHERE status = 'running'",
-            (error, _now()),
-        )
+        for table, error in (
+            ("profile_drafts", INTERRUPTED),
+            ("profile_reviews", REVIEW_INTERRUPTED),
+            ("job_scores", SCORE_INTERRUPTED),
+            ("job_cvs", CV_INTERRUPTED),
+            ("chat_messages", CHAT_INTERRUPTED),
+        ):
+            conn.execute(
+                f"UPDATE {table} SET status = 'failed', error = ?, updated_at = ? "
+                "WHERE status = 'running'",
+                (error, _now()),
+            )
 
 
 # Job scores
@@ -921,10 +892,6 @@ def latest_score(url: str) -> dict | None:
 
 def last_ready_score(url: str) -> dict | None:
     return _run_row("job_scores", url, "status = 'ready'")
-
-
-def fail_running_scores(error: str = SCORE_INTERRUPTED) -> None:
-    _fail_running("job_scores", error)
 
 
 # Conversations about a posting
@@ -984,10 +951,6 @@ def clear_chat(subject: str) -> None:
         conn.execute("DELETE FROM chat_messages WHERE subject = ?", (subject,))
 
 
-def fail_running_chats(error: str = CHAT_INTERRUPTED) -> None:
-    _fail_running("chat_messages", error)
-
-
 # Tailored CVs
 
 CV_INTERRUPTED = "cv_interrupted"  # an i18n key, translated when read
@@ -1039,10 +1002,6 @@ def count_cv_postings() -> int:
         return conn.execute(
             "SELECT count(DISTINCT url) FROM job_cvs WHERE status = 'ready'"
         ).fetchone()[0]
-
-
-def fail_running_cvs(error: str = CV_INTERRUPTED) -> None:
-    _fail_running("job_cvs", error)
 
 
 def save_profile(data: dict, source: str, document_id: int | None = None) -> dict:

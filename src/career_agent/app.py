@@ -26,11 +26,7 @@ async def lifespan(_: FastAPI):
             f"another career-agent server is already running on {db.data_dir()}/"
         )
     db.init()  # here rather than at import, so importing the app never touches the real DB
-    db.fail_running_drafts()
-    db.fail_running_reviews()
-    db.fail_running_scores()
-    db.fail_running_cvs()
-    db.fail_running_chats()
+    db.fail_running()
     yield
     os.close(lock)
 

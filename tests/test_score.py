@@ -359,7 +359,7 @@ def test_a_restart_interrupts_running_scores(monkeypatch):
     _seed()
     client.put("/api/profile", json={"profile": PROFILE})
     db.create_score(URL, db.latest_profile()["id"], "x", "claude", None)
-    db.fail_running_scores()
+    db.fail_running()
     s = client.get("/api/jobs/score", params={"url": URL}).json()["score"]
     assert s["error"] == "Valutazione interrotta: il server è stato riavviato."
 

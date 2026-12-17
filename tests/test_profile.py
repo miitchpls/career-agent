@@ -403,7 +403,7 @@ def test_one_import_at_a_time_and_cancel(monkeypatch):
 def test_restart_fails_running_drafts():
     doc = db.add_document("abc", None, "text/plain", "documents/abc.txt", CV)
     db.create_draft(doc, "claude", None)
-    db.fail_running_drafts("interrotta")
+    db.fail_running()
     assert db.open_draft()["status"] == "failed"
 
 
@@ -620,7 +620,7 @@ def test_pdf_reader_crash_is_a_readable_error(monkeypatch):
 def test_interrupted_message_follows_the_reader_language():
     doc = db.add_document("abc", None, "text/plain", "documents/abc.txt", CV)
     db.create_draft(doc, "claude", None)
-    db.fail_running_drafts()
+    db.fail_running()
     en = client.get("/api/profile", headers={"Accept-Language": "en"}).json()
     assert en["draft"]["error"] == "Import interrupted: the server was restarted."
     de = client.get("/api/profile", headers={"Accept-Language": "de"}).json()

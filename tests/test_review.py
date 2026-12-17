@@ -293,7 +293,7 @@ def test_a_review_interrupted_by_a_restart_says_so(monkeypatch):
     client.put("/api/profile", json={"profile": PROFILE})
     rev = db.latest_profile()["id"]
     db.create_review(rev, "claude", None)
-    db.fail_running_reviews()
+    db.fail_running()
     r = client.get("/api/profile/review", headers={"Accept-Language": "en"})
     assert (
         r.json()["review"]["error"] == "Review interrupted: the server was restarted."
@@ -346,7 +346,7 @@ def test_open_suggestions_outlive_a_failed_or_interrupted_review(monkeypatch):
 
     # A restart during a review: the same.
     db.create_review(db.latest_profile()["id"], "claude", None)
-    db.fail_running_reviews()
+    db.fail_running()
     body = client.get("/api/profile/review").json()
     assert (
         body["review"]["error"] == "Revisione interrotta: il server è stato riavviato."
