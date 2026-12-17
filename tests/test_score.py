@@ -207,7 +207,7 @@ def test_gaps_only_for_unmet_must_haves():
 
 @pytest.mark.parametrize("bad", [6, 0.5, "4", None, True])
 def test_a_score_out_of_range_fails(bad):
-    with pytest.raises((TypeError, ValueError)):
+    with pytest.raises(ValueError):
         to_result(answer(score=bad), JOB)
 
 
@@ -397,8 +397,8 @@ def test_a_quote_must_be_whole_words():
         {"requirements": {"a": 1}},
     ],
 )
-def test_a_wrong_shape_is_a_type_error(bad):
-    with pytest.raises(TypeError):
+def test_a_wrong_shape_fails(bad):
+    with pytest.raises(ValueError):
         to_result(answer(**bad), JOB)
 
 

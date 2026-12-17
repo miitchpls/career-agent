@@ -21,7 +21,7 @@ Nothing is fetched: only the saved posting, the profile and the preferences are 
 
 import hashlib
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -29,7 +29,7 @@ from . import ai, db, runs
 from .facts import norm as _norm
 from .i18n import LOCALE, t
 from .profile import Profile
-from .schema import LANGUAGE_NAMES, Model, nullable, obj
+from .schema import LANGUAGE_NAMES, Clip, Model, answer_schema, parse
 
 # --- What holds whatever the search -------------------------------------------------------------
 
@@ -103,48 +103,57 @@ IMPORTANCE_ORDER: tuple[Importance, ...] = Importance.__args__
 MAX_ROWS = 12  # career-ops' row budget; critical and high rows are never cut
 MAX_CHECKS = 3
 
-_S = {"type": "string"}
-_NULLABLE_S = {"type": ["string", "null"]}
-_DIMENSION = obj(
-    {
-        "status": {"type": "string", "enum": list(Status.__args__)},
-        "score": nullable({"type": "integer", "minimum": 1, "maximum": 5}),
-        "note": _S,
-    }
-)
+RowText = Clip(200)
+Text = Clip(300)
+LongText = Clip(600)
+
+
+class Requirement(Model):
+    requirement: RowText
+    importance: Importance
+    evidence: Evidence
+    jd_quote: str | None
+    match: Match
+    profile_evidence: Clip(400)
+
+
+class DimensionScore(Model):
+    status: Status
+    score: Annotated[int, Field(ge=1, le=5)] | None
+    note: Text
+
+
+class Dimensions(Model):
+    cv: DimensionScore
+    salary: DimensionScore
+    company: DimensionScore
+
+
+class RedFlag(Model):
+    text: Text
+    jd_quote: str | None
+    hard_stop: bool
+
+
+class Gap(Model):
+    requirement: RowText
+    risk: LongText
+    mitigation: LongText
+
+
 # Field order is the order the AI writes in: the requirements' importance before any match,
 # the dimensions before the global score, the verdict last.
-SCORE_SCHEMA = obj(
-    {
-        "requirements": {
-            "type": "array",
-            "items": obj(
-                {
-                    "requirement": _S,
-                    "importance": {"type": "string", "enum": list(IMPORTANCE_ORDER)},
-                    "evidence": {"type": "string", "enum": list(Evidence.__args__)},
-                    "jd_quote": _NULLABLE_S,
-                    "match": {"type": "string", "enum": list(Match.__args__)},
-                    "profile_evidence": _S,
-                }
-            ),
-        },
-        "dimensions": obj({d: _DIMENSION for d in DIMENSIONS}),
-        "red_flags": {
-            "type": "array",
-            "items": obj(
-                {"text": _S, "jd_quote": _NULLABLE_S, "hard_stop": {"type": "boolean"}}
-            ),
-        },
-        "gaps": {
-            "type": "array",
-            "items": obj({"requirement": _S, "risk": _S, "mitigation": _S}),
-        },
-        "checks": {"type": "array", "items": _S},
-        "score": {"type": "number", "minimum": 1, "maximum": 5},
-        "verdict": _S,
-    }
-)
+class Answer(Model):
+    requirements: list[Requirement]
+    dimensions: Dimensions
+    red_flags: list[RedFlag]
+    gaps: list[Gap]
+    checks: list[Text]
+    score: Annotated[float, Field(ge=1, le=5)]
+    verdict: Clip(400)
+
+
+SCORE_SCHEMA = answer_schema(Answer)
 
 
 def system_prompt(locale: str) -> str:
@@ -242,33 +251,6 @@ def user_prompt(job: dict, p: Profile, sp: ScorePrefs) -> str:
 # --- Checking what comes back --------------------------------------------------------------------
 
 
-class Requirement(Model):
-    requirement: str
-    importance: Importance
-    evidence: Evidence
-    jd_quote: str | None
-    match: Match
-    profile_evidence: str
-
-
-class DimensionScore(Model):
-    status: Status
-    score: int | None
-    note: str
-
-
-class RedFlag(Model):
-    text: str
-    jd_quote: str | None
-    hard_stop: bool
-
-
-class Gap(Model):
-    requirement: str
-    risk: str
-    mitigation: str
-
-
 class Result(Model):
     score: float
     decision: Decision
@@ -293,98 +275,45 @@ def _quoted(quote, posting: str) -> str | None:
     return q if len(n) >= 3 and f" {n} " in f" {posting} " else None
 
 
-def _text(value, limit: int) -> str:
-    return " ".join(value.split())[:limit] if isinstance(value, str) else ""
-
-
 def to_result(raw: dict, job: dict) -> Result:
-    """The AI's answer, checked. Raises TypeError/ValueError/KeyError when it has the wrong
-    shape (the run fails); fixes or drops what breaks a rule."""
-    if not isinstance(raw, dict):
-        raise TypeError("not an object")
+    """The AI's answer, checked. Raises ValueError when it has the wrong shape (the run
+    fails); fixes or drops what breaks a rule."""
+    answer = parse(Answer, raw)
     posting = _norm(f"{job['title']}\n{job.get('description') or ''}")
-
-    score = raw["score"]
-    if not isinstance(score, int | float) or isinstance(score, bool):
-        raise TypeError("score is not a number")
-    if not 1 <= score <= 5:
-        raise ValueError("score out of range")
-    score = round(float(score), 1)
 
     rows: list[Requirement] = []
     seen: set[str] = set()
-    for item in _list(raw, "requirements"):
-        if not isinstance(item, dict):
+    for r in answer.requirements:
+        if not r.requirement or _norm(r.requirement) in seen:
             continue
-        name = _text(item.get("requirement"), 200)
-        importance, evidence, match = (
-            item.get("importance"),
-            item.get("evidence"),
-            item.get("match"),
-        )
-        if (
-            not name
-            or _norm(name) in seen
-            or importance not in IMPORTANCE_ORDER
-            or evidence not in Evidence.__args__
-            or match not in Match.__args__
-        ):
-            continue
-        seen.add(_norm(name))
-        quote = _quoted(item.get("jd_quote"), posting)
-        if evidence == "stated" and quote is None:
-            evidence = "inferred"  # "the posting says so" needs the posting's words
-        if evidence == "inferred":
-            quote = None
-            if importance in ("critical", "high"):
-                importance = "meaningful"  # an estimate never creates obligations
-        rows.append(
-            Requirement(
-                requirement=name,
-                importance=importance,
-                evidence=evidence,
-                jd_quote=quote,
-                match=match,
-                profile_evidence=_text(item.get("profile_evidence"), 400),
-            )
-        )
+        seen.add(_norm(r.requirement))
+        r.jd_quote = _quoted(r.jd_quote, posting)
+        if r.evidence == "stated" and r.jd_quote is None:
+            r.evidence = "inferred"  # "the posting says so" needs the posting's words
+        if r.evidence == "inferred":
+            r.jd_quote = None
+            if r.importance in ("critical", "high"):
+                r.importance = "meaningful"  # an estimate never creates obligations
+        rows.append(r)
     # Most important first; within a band, what's missing before what's met.
     unmet = {"missing": 0, "partial": 1, "strong": 2, "na": 3}
     rows.sort(key=lambda r: (IMPORTANCE_ORDER.index(r.importance), unmet[r.match]))
     must = [r for r in rows if r.importance in ("critical", "high")]
     rest = [r for r in rows if r.importance not in ("critical", "high")]
     kept = must + rest[: max(MAX_ROWS - len(must), 0)]
-    omitted = len(rows) - len(kept)
 
     dims: dict[Dimension, DimensionScore] = {}
     for d in DIMENSIONS:
-        item = raw["dimensions"][d]
-        if not isinstance(item, dict):
-            raise TypeError(f"dimension {d} is not an object")
-        status = item.get("status")
-        value = item.get("score")
-        if status not in Status.__args__:
-            status = "unknown"
-        if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 5:
-            value = None
-        note = _text(item.get("note"), 300)
-        if status == "unknown" or value is None:
-            status, value = "unknown", None  # no evidence: no number, never a 3
-        dims[d] = DimensionScore(status=status, score=value, note=note)
+        dim = getattr(answer.dimensions, d)
+        if dim.status == "unknown" or dim.score is None:
+            dim.status, dim.score = "unknown", None  # no evidence: no number, never a 3
+        dims[d] = dim
 
-    flags: list[RedFlag] = []
-    for item in _list(raw, "red_flags"):
-        if not isinstance(item, dict) or not _text(item.get("text"), 300):
-            continue
-        quote = _quoted(item.get("jd_quote"), posting)
-        flags.append(
-            RedFlag(
-                text=_text(item["text"], 300),
-                jd_quote=quote,
-                # A hard stop rests on the posting's words, never on a guess.
-                hard_stop=bool(item.get("hard_stop")) and quote is not None,
-            )
-        )
+    flags = [f for f in answer.red_flags if f.text]
+    for f in flags:
+        f.jd_quote = _quoted(f.jd_quote, posting)
+        # A hard stop rests on the posting's words, never on a guess.
+        f.hard_stop = f.hard_stop and f.jd_quote is not None
     hard_stop = any(f.hard_stop for f in flags)
 
     open_gaps = {
@@ -393,43 +322,26 @@ def to_result(raw: dict, job: dict) -> Result:
         if r.importance in ("critical", "high") and r.match in ("partial", "missing")
     }
     gaps: list[Gap] = []
-    for item in _list(raw, "gaps"):
-        if not isinstance(item, dict):
-            continue
-        key = _norm(_text(item.get("requirement"), 200))
-        if key not in open_gaps or not _text(item.get("mitigation"), 600):
-            continue
-        gaps.append(
-            Gap(
-                requirement=open_gaps.pop(key),
-                risk=_text(item.get("risk"), 600),
-                mitigation=_text(item.get("mitigation"), 600),
-            )
-        )
+    for g in answer.gaps:
+        key = _norm(g.requirement)
+        if key in open_gaps and g.mitigation:
+            g.requirement = open_gaps.pop(key)
+            gaps.append(g)
 
-    checks = [c for c in (_text(x, 300) for x in _list(raw, "checks")) if c][
-        :MAX_CHECKS
-    ]
+    score = round(answer.score, 1)
     return Result(
         score=score,
         decision=decision_for(score, hard_stop),
-        verdict=_text(raw["verdict"], 400),
+        verdict=answer.verdict,
         confidence=confidence_for(dims),
         dimensions=dims,
         requirements=kept,
-        omitted=omitted,
+        omitted=len(rows) - len(kept),
         red_flags=flags,
         hard_stop=hard_stop,
         gaps=gaps,
-        checks=checks,
+        checks=[c for c in answer.checks if c][:MAX_CHECKS],
     )
-
-
-def _list(raw: dict, key: str) -> list:
-    value = raw[key]
-    if not isinstance(value, list):
-        raise TypeError(f"{key} is not a list")
-    return value
 
 
 def confidence_for(dims: dict[Dimension, DimensionScore]) -> Confidence:
