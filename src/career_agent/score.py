@@ -376,7 +376,7 @@ class Scorer:
     """Scores run in background threads: one per posting, a few at a time."""
 
     def __init__(self) -> None:
-        self._runs = runs.PostingRuns(db.update_score, MAX_RUNNING)
+        self._runs = runs.Runs(db.update_score, MAX_RUNNING)
 
     def running(self, url: str) -> bool:
         return self._runs.running(url)
@@ -416,15 +416,15 @@ class Scorer:
             }
 
         self._runs.launch(
-            url,
             lambda: db.create_score(
                 url, saved["id"], fingerprint(job, sp), provider.id, model
             ),
             t("score_busy"),
-            t("score_busy_many"),
             provider,
             call,
             check,
+            key=url,
+            busy_many=t("score_busy_many"),
         )
 
     def cancel(self, url: str) -> None:

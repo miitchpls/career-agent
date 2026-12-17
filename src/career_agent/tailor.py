@@ -966,7 +966,7 @@ class Tailorer:
     """CVs are written in background threads: one per posting, a few at a time."""
 
     def __init__(self) -> None:
-        self._runs = runs.PostingRuns(db.update_cv, MAX_RUNNING)
+        self._runs = runs.Runs(db.update_cv, MAX_RUNNING)
 
     def running(self, url: str) -> bool:
         return self._runs.running(url)
@@ -1008,7 +1008,6 @@ class Tailorer:
             return {"result": result.model_dump_json(by_alias=True)}
 
         self._runs.launch(
-            url,
             lambda: db.create_cv(
                 url,
                 saved["id"],
@@ -1018,10 +1017,11 @@ class Tailorer:
                 model,
             ),
             t("cv_busy"),
-            t("cv_busy_many"),
             provider,
             call,
             check,
+            key=url,
+            busy_many=t("cv_busy_many"),
         )
 
     def cancel(self, url: str) -> None:

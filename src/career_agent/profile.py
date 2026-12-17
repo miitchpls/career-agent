@@ -15,7 +15,7 @@ import unicodedata
 import uuid
 from typing import Annotated, Literal
 
-from pydantic import Field, ValidationError
+from pydantic import Field
 
 from . import ai, db, runs
 from .i18n import LOCALE, t
@@ -823,79 +823,45 @@ def store_upload(filename: str | None, data: bytes) -> int:
 
 
 class Importer:
-    """One import at a time, in a background thread (see runs.Slot)."""
+    """One import at a time, in a background thread (see runs.Runs)."""
 
     def __init__(self) -> None:
-        self._slot = runs.Slot()
+        self._runs = runs.Runs(db.update_draft, cap=1, cancelled_status="discarded")
 
     def running(self) -> bool:
-        return self._slot.running()
+        return self._runs.running()
 
     def idle(self) -> bool:
-        return self._slot.idle()
+        return self._runs.idle()
 
     def start(self, document_id: int) -> dict:
+        doc = db.get_document(document_id)
+        if doc is None:
+            raise LookupError(document_id)
         provider, model = ai.resolve()  # raises AiError: shown as is
-        draft_id = self._slot.claim(
-            lambda: db.create_draft(document_id, provider.id, model), t("import_busy")
+
+        def call(on_start) -> dict:
+            return ai.run(
+                provider,
+                model,
+                system_prompt(LOCALE.get()),
+                user_prompt(doc["text"]),
+                EXTRACTION_SCHEMA,
+                on_start=on_start,
+            )
+
+        def check(raw: dict) -> dict:
+            profile = to_profile(raw, doc["text"])
+            return {"data": json.dumps(profile.dump(), ensure_ascii=False)}
+
+        draft_id = self._runs.launch(
+            lambda: db.create_draft(document_id, provider.id, model),
+            t("import_busy"),
+            provider,
+            call,
+            check,
         )
-        self._slot.spawn(self._run, draft_id, document_id, provider, model)
         return db.get_draft(draft_id)
 
     def cancel(self) -> None:
-        self._slot.cancel(
-            lambda draft_id: db.update_draft(
-                draft_id, when_status="running", status="discarded"
-            )
-        )
-
-    def _run(
-        self, draft_id: int, document_id: int, provider: ai.Provider, model
-    ) -> None:
-        try:
-            doc = db.get_document(document_id)
-            if doc is None or self._slot.cancelled(draft_id):
-                return
-            text = doc["text"]
-            try:
-                raw = ai.run(
-                    provider,
-                    model,
-                    system_prompt(LOCALE.get()),
-                    user_prompt(text),
-                    EXTRACTION_SCHEMA,
-                    on_start=self._slot.started(draft_id),
-                )
-            except ai.AiError as e:
-                db.update_draft(
-                    draft_id, when_status="running", status="failed", error=str(e)
-                )
-                return
-            try:
-                profile = to_profile(raw, text)
-            except (ValidationError, TypeError, ValueError):
-                db.update_draft(
-                    draft_id,
-                    when_status="running",
-                    status="failed",
-                    error=t("ai_invalid", name=provider.name),
-                    raw=json.dumps(raw, ensure_ascii=False),
-                )
-                return
-            db.update_draft(
-                draft_id,
-                when_status="running",
-                status="ready",
-                data=json.dumps(profile.dump(), ensure_ascii=False),
-                raw=json.dumps(raw, ensure_ascii=False),
-            )
-        except Exception as e:  # never leave a draft "running" forever
-            db.update_draft(
-                draft_id,
-                when_status="running",
-                status="failed",
-                error=t("ai_failed", name=provider.name, why=type(e).__name__),
-            )
-            raise
-        finally:
-            self._slot.done(draft_id)
+        self._runs.cancel()

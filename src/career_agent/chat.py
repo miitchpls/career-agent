@@ -225,7 +225,7 @@ class Chatter:
     """Answers run in background threads: one per conversation, a few at a time."""
 
     def __init__(self) -> None:
-        self._runs = runs.PostingRuns(db.update_chat, MAX_RUNNING)
+        self._runs = runs.Runs(db.update_chat, MAX_RUNNING)
 
     def running(self, key: str) -> bool:
         return self._runs.running(key)
@@ -258,13 +258,13 @@ class Chatter:
             )
 
         self._runs.launch(
-            s.key,
             create,
             t("chat_busy"),
-            t("chat_busy_many"),
             provider,
             call,
             lambda raw: {"text": to_answer(raw)},
+            key=s.key,
+            busy_many=t("chat_busy_many"),
         )
 
     def compact(self, s: Subject) -> None:
@@ -295,13 +295,13 @@ class Chatter:
             )
 
         self._runs.launch(
-            s.key,
             create,
             t("chat_busy"),
-            t("chat_busy_many"),
             provider,
             call,
             lambda raw: {"text": to_answer({"answer": raw["summary"]})},
+            key=s.key,
+            busy_many=t("chat_busy_many"),
         )
 
     def stop(self, key: str) -> None:

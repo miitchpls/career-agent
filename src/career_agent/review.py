@@ -13,8 +13,6 @@ import threading
 import uuid
 from typing import Literal
 
-from pydantic import ValidationError
-
 from . import ai, db, runs
 from .facts import Known as _Known
 from .facts import has as _has
@@ -274,17 +272,17 @@ def _reviewable(p: Profile) -> bool:
 
 
 class Reviewer:
-    """One review at a time, in a background thread (see runs.Slot)."""
+    """One review at a time, in a background thread (see runs.Runs)."""
 
     def __init__(self) -> None:
-        self._slot = runs.Slot()
+        self._runs = runs.Runs(db.update_review, cap=1)
         self._states = threading.Lock()  # read-modify-write of a review's suggestions
 
     def running(self) -> bool:
-        return self._slot.running()
+        return self._runs.running()
 
     def idle(self) -> bool:
-        return self._slot.idle()
+        return self._runs.idle()
 
     def start(self) -> None:
         saved = db.latest_profile()
@@ -292,17 +290,35 @@ class Reviewer:
         if profile is None or not _reviewable(profile):
             raise ValueError(t("review_nothing"))
         provider, model = ai.resolve()  # raises AiError: shown as is
-        review_id = self._slot.claim(
-            lambda: db.create_review(saved["id"], provider.id, model), t("review_busy")
+
+        def call(on_start) -> dict:
+            return ai.run(
+                provider,
+                model,
+                system_prompt(LOCALE.get()),
+                user_prompt(profile),
+                REVIEW_SCHEMA,
+                on_start=on_start,
+            )
+
+        def check(raw: dict) -> dict:
+            kept, dropped = to_suggestions(raw, profile)
+            suggestions = [s.model_dump(by_alias=True) for s in kept]
+            return {
+                "suggestions": json.dumps(suggestions, ensure_ascii=False),
+                "dropped": dropped,
+            }
+
+        self._runs.launch(
+            lambda: db.create_review(saved["id"], provider.id, model),
+            t("review_busy"),
+            provider,
+            call,
+            check,
         )
-        self._slot.spawn(self._run, review_id, profile, provider, model)
 
     def cancel(self) -> None:
-        self._slot.cancel(
-            lambda review_id: db.update_review(
-                review_id, when_status="running", status="cancelled"
-            )
-        )
+        self._runs.cancel()
 
     def set_state(self, suggestion_id: str, state: State) -> None:
         """Mark one suggestion applied or dismissed. Suggestions belong to the last finished
@@ -317,55 +333,3 @@ class Reviewer:
             db.update_review(
                 review["id"], suggestions=json.dumps(items, ensure_ascii=False)
             )
-
-    def _run(
-        self, review_id: int, profile: Profile, provider: ai.Provider, model
-    ) -> None:
-        try:
-            if self._slot.cancelled(review_id):
-                return
-            try:
-                raw = ai.run(
-                    provider,
-                    model,
-                    system_prompt(LOCALE.get()),
-                    user_prompt(profile),
-                    REVIEW_SCHEMA,
-                    on_start=self._slot.started(review_id),
-                )
-            except ai.AiError as e:
-                db.update_review(
-                    review_id, when_status="running", status="failed", error=str(e)
-                )
-                return
-            try:
-                kept, dropped = to_suggestions(raw, profile)
-            except (ValidationError, TypeError, ValueError, KeyError):
-                db.update_review(
-                    review_id,
-                    when_status="running",
-                    status="failed",
-                    error=t("ai_invalid", name=provider.name),
-                    raw=json.dumps(raw, ensure_ascii=False),
-                )
-                return
-            db.update_review(
-                review_id,
-                when_status="running",
-                status="ready",
-                suggestions=json.dumps(
-                    [s.model_dump(by_alias=True) for s in kept], ensure_ascii=False
-                ),
-                dropped=dropped,
-                raw=json.dumps(raw, ensure_ascii=False),
-            )
-        except Exception as e:  # never leave a review "running" forever
-            db.update_review(
-                review_id,
-                when_status="running",
-                status="failed",
-                error=t("ai_failed", name=provider.name, why=type(e).__name__),
-            )
-            raise
-        finally:
-            self._slot.done(review_id)
