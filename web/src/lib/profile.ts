@@ -17,7 +17,7 @@ import { intlTag, msgs } from "@/lib/i18n"
  * or just failed. review: an import's draft waits for confirmation. ready: the saved profile,
  * or one being filled in by hand.
  */
-export type Stage = "loading" | "empty" | "importing" | "failed" | "review" | "ready"
+type Stage = "loading" | "empty" | "importing" | "failed" | "review" | "ready"
 
 /** month: 0–11, null when only the year is known. */
 export interface MonthYear {
@@ -33,7 +33,7 @@ export interface Media {
   url?: string
 }
 
-export interface Link {
+interface Link {
   id: string
   label: string
   url: string
@@ -41,9 +41,9 @@ export interface Link {
 
 /** Stored as keys; labels in `t.profile.employment` / `t.profile.locationType`. */
 export const EMPLOYMENT = ["fulltime", "parttime", "freelance", "fixedterm", "internship", "apprenticeship"] as const
-export type Employment = (typeof EMPLOYMENT)[number]
+type Employment = (typeof EMPLOYMENT)[number]
 export const LOCATION_TYPES = ["onsite", "hybrid", "remote"] as const
-export type LocationType = (typeof LOCATION_TYPES)[number]
+type LocationType = (typeof LOCATION_TYPES)[number]
 
 export interface Experience {
   id: string

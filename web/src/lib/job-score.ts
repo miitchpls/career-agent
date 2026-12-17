@@ -61,7 +61,7 @@ function useScoreMutation(url: string, fn: () => Promise<ScoreState>) {
 export const useStartScore = (url: string) => useScoreMutation(url, () => api.score.start(url))
 export const useCancelScore = (url: string) => useScoreMutation(url, () => api.score.cancel(url))
 
-export const EMPTY_SCORE_PREFS: ScorePrefs = { dealbreakers: [], note: "" }
+const EMPTY_SCORE_PREFS: ScorePrefs = { dealbreakers: [], note: "" }
 
 export function useScorePrefs() {
   const { data, isPending } = useQuery({ queryKey: ["score-prefs"], queryFn: api.scorePrefs.get, staleTime: Infinity })

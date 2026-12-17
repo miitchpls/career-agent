@@ -122,7 +122,6 @@ export type Panel = "scope" | "salary" | "posted" | "jobtype"
 /** A chip being typed: "Titolo contiene …" or "Testo contiene …". */
 export type DraftKind = "title" | "q"
 
-export const draftLabel = (kind: DraftKind) => (kind === "title" ? msgs().suggest.titleContains : msgs().suggest.textContains)
 
 /** What committing a draft chip with `text` does. */
 export function commitDraft(f: FilterState, kind: DraftKind, text: string): Patch | null {

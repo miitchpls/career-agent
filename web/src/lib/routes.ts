@@ -17,7 +17,7 @@ import { postingKey } from "@/lib/job-link"
 export type Page = "jobs" | "applications" | "profile"
 export const JOB_TABS = ["posting", "fit", "cv", "chat"] as const
 export type JobTab = (typeof JOB_TABS)[number]
-export const APP_TABS = ["progress", "fit", "notes", "posting", "cv", "chat"] as const
+const APP_TABS = ["progress", "fit", "notes", "posting", "cv", "chat"] as const
 export type AppTab = (typeof APP_TABS)[number]
 
 export type Route =

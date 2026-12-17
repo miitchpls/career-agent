@@ -5,7 +5,7 @@
 export type LinkSite = "linkedin" | "indeed"
 
 /** A typed address as a URL ("linkedin.com/…" gets its https://); null if it isn't one. */
-export function parseUrl(raw: string): URL | null {
+function parseUrl(raw: string): URL | null {
   const t = raw.trim()
   if (!t) return null
   try {

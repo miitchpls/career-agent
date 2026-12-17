@@ -37,4 +37,5 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx tsc -b
       - run: npm run lint
+      - run: npm run knip
       - run: npm test

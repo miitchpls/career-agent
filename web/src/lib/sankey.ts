@@ -12,17 +12,17 @@ import { statusOf, visited, wasSent, type Application } from "@/lib/applications
 import { msgs } from "@/lib/i18n"
 
 /** The steps of an application; one past the last got an offer. */
-export const STAGES = ["applied", "screening", "interview"] as const
-export type Stage = (typeof STAGES)[number]
+const STAGES = ["applied", "screening", "interview"] as const
+type Stage = (typeof STAGES)[number]
 /** The endings, in the right-hand column, top to bottom. */
-export const ENDS = ["offer", "rejected", "withdrawn", "ghosted"] as const
+const ENDS = ["offer", "rejected", "withdrawn", "ghosted"] as const
 export type End = (typeof ENDS)[number]
 /**
  * The selection: where a posting came from (opened in the app, or an application added by
  * hand), whether it was scored, and where it stopped if it wasn't sent.
  */
 export const SELECTION = ["opened", "manual", "scored", "toSend", "undecided", "dismissed", "unscored"] as const
-export type Selection = (typeof SELECTION)[number]
+type Selection = (typeof SELECTION)[number]
 export type NodeKind = Selection | Stage | End
 
 /** Where a path stops before being sent. */
@@ -81,7 +81,7 @@ export interface Item {
  * The steps a sent application went through, from "sent": only those it went through (one
  * moved straight from sent to offer draws no interview), then how it ended. [] if never sent.
  */
-export function sentPath(a: Application): NodeKind[] {
+function sentPath(a: Application): NodeKind[] {
   if (!wasSent(a)) return []
   const steps = visited(a)
   // Every sent application starts at "sent", even if its status jumped past it.

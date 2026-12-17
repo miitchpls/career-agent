@@ -17,8 +17,8 @@ export type AppStatus = "saved" | "applied" | "screening" | "interview" | "offer
 export const STATUSES: AppStatus[] = ["saved", "applied", "screening", "interview", "offer", "rejected", "ghosted", "withdrawn"]
 
 /** The steps an application climbs; the other statuses end it. */
-export const STEPS = ["applied", "screening", "interview", "offer"] as const
-export type Step = (typeof STEPS)[number]
+const STEPS = ["applied", "screening", "interview", "offer"] as const
+type Step = (typeof STEPS)[number]
 
 export type AppGroup = "all" | "saved" | "active" | "offer" | "closed"
 export const GROUP_OF: Record<AppStatus, Exclude<AppGroup, "all">> = {
@@ -32,7 +32,7 @@ export const GROUP_OF: Record<AppStatus, Exclude<AppGroup, "all">> = {
   withdrawn: "closed",
 }
 
-export interface AppEvent {
+interface AppEvent {
   /** 0 while a new status is on its way to the server. */
   id: number
   status: AppStatus
@@ -137,7 +137,6 @@ export function useSelection() {
 
 // One index per list, however many rows ask: built once, dropped with the list.
 const indexes = new WeakMap<Application[], Map<string, Application>>()
-const NO_APPS: Application[] = []
 
 function indexOf(list: Application[]): Map<string, Application> {
   let index = indexes.get(list)
@@ -146,11 +145,6 @@ function indexOf(list: Application[]): Map<string, Application> {
     indexes.set(list, index)
   }
   return index
-}
-
-/** Applications by posting key: whether a posting is tracked, whatever form its link takes. */
-export function useApplicationIndex(): Map<string, Application> {
-  return indexOf(useApplications().data ?? NO_APPS)
 }
 
 /**

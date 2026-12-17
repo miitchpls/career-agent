@@ -10,7 +10,6 @@ import {
   type CvLanguage,
   type CvOverrides,
   type CvPagesRequest,
-  type CvPdfRequest,
   type CvPrefs,
   type CvState,
   type Job,
@@ -132,7 +131,7 @@ const REPLACING = ["language", "format", "style", "photo", "length", "locked"] a
 
 /** The defaults with the posting's own settings applied, as the server applies them: the
  * footer on (wherever the posting is) or off; the notes stay apart. */
-export function applyOverrides(prefs: CvPrefs, o: CvOverrides): CvPrefs {
+function applyOverrides(prefs: CvPrefs, o: CvOverrides): CvPrefs {
   const out = { ...prefs } as Record<string, unknown>
   for (const k of REPLACING) if (o[k] !== null) out[k] = o[k]
   if (o.footer === true) out.footerCountries = []
@@ -191,4 +190,3 @@ export function useCvLook(job: Pick<Job, "url" | "location">): {
   return { look: resolveCv(prefs, job, !!profile.photo, posting), prefs, overrides }
 }
 
-export type { CvPdfRequest }

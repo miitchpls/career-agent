@@ -112,7 +112,7 @@ export interface RunSummary {
   eta_seconds: number
 }
 
-export type RunPhase = "idle" | "searching" | "pausing" | "done" | "cancelled"
+type RunPhase = "idle" | "searching" | "pausing" | "done" | "cancelled"
 
 /** One board search within a run. */
 export interface RunStep {
@@ -176,7 +176,7 @@ export interface AiProvider {
 }
 
 /** model null: the CLI's own default. */
-export interface AiChoice {
+interface AiChoice {
   provider: string | null
   model: string | null
 }
@@ -238,11 +238,11 @@ export interface CvPreviewRequest {
 
 /** Sections a tailored CV copies from the profile as they are. */
 export const LOCKED_SECTIONS = ["headline", "summary", "experience", "projects", "skills"] as const
-export type LockedSection = (typeof LOCKED_SECTIONS)[number]
+type LockedSection = (typeof LOCKED_SECTIONS)[number]
 
 /** How tailored CVs are written: `/api/cv/preferences`. */
 export const CV_LENGTHS = ["focused", "compact", "full"] as const
-export type CvLength = (typeof CV_LENGTHS)[number]
+type CvLength = (typeof CV_LENGTHS)[number]
 
 export interface CvPrefs {
   /** "job": the posting's language. */
@@ -405,7 +405,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** The name in a Content-Disposition header: the exact UTF-8 one when given, else the plain one. */
-export function attachmentName(header: string | null): string | null {
+function attachmentName(header: string | null): string | null {
   const exact = /filename\*=UTF-8''([^;]+)/i.exec(header ?? "")?.[1]
   if (exact) {
     try {
@@ -508,8 +508,8 @@ export interface ReviewState {
 
 /** From the score through one table: 4.5 strong apply, 4.0 apply, 3.0 consider, below skip. */
 export type ScoreDecision = "strong_apply" | "apply" | "consider" | "skip"
-export type ScoreDimension = "cv" | "salary" | "company"
-export type Importance = "critical" | "high" | "meaningful" | "preferred" | "low_signal"
+type ScoreDimension = "cv" | "salary" | "company"
+type Importance = "critical" | "high" | "meaningful" | "preferred" | "low_signal"
 
 export interface ScoreResult {
   /** 1.0-5.0 */

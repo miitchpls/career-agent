@@ -39,7 +39,7 @@ export const EXPORT_COLUMNS: ExportColumn[] = [
   "posting",
 ]
 
-export type ExportFormat = "xlsx" | "csv"
+type ExportFormat = "xlsx" | "csv"
 
 /** What's kept in this browser: the columns (every one, in order, and those ticked) and the file. */
 export interface ExportPrefs {
@@ -153,7 +153,7 @@ export const DEFAULT_GROUPS: ExportGroup[] = ["active", "offer", "closed"]
 
 export const statusesOf = (groups: ExportGroup[]): AppStatus[] => STATUSES.filter((s) => groups.includes(GROUP_OF[s]))
 
-export const day = (d: Date) => format(d, "yyyy-MM-dd")
+const day = (d: Date) => format(d, "yyyy-MM-dd")
 
 export interface ExportRequest {
   columns: ExportColumn[]

@@ -12,7 +12,7 @@ export interface FlowPrefs {
 }
 
 const KEY = "applications-flow"
-export const DEFAULT_FLOW: FlowPrefs = { selection: true, hidden: [] }
+const DEFAULT_FLOW: FlowPrefs = { selection: true, hidden: [] }
 
 /** What was saved, keeping only what still makes sense (a node renamed since is dropped). */
 export function readFlowPrefs(raw: string | null): FlowPrefs {

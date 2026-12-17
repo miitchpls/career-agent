@@ -9,7 +9,7 @@ const platform =
     : ((navigator as Navigator & { userAgentData?: { platform: string } }).userAgentData?.platform ||
       navigator.platform)
 
-export const isMac = /mac|iphone|ipad|ios/i.test(platform)
+const isMac = /mac|iphone|ipad|ios/i.test(platform)
 
 /** Label of the modifier key for shortcuts handled with `metaKey || ctrlKey`. */
 export const MOD_KEY = isMac ? "⌘" : "Ctrl"

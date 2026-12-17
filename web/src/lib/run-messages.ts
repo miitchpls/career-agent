@@ -12,7 +12,7 @@ export function offersPhrase(found: number, fresh: number): string {
   return msgs().run.offers(found, fresh)
 }
 
-export const stepResult = (s: RunStep) => offersPhrase(s.found, s.new)
+const stepResult = (s: RunStep) => offersPhrase(s.found, s.new)
 
 /** A finished search in one line: what it found, what it threw away, and any caveat. */
 export function stepOutcome(s: RunStep): string {

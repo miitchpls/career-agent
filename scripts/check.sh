@@ -11,4 +11,5 @@ cd web
 npm ci --no-audit --no-fund
 npx tsc -b
 npm run lint
+npm run knip
 npm test

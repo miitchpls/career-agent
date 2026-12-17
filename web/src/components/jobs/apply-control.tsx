@@ -21,7 +21,7 @@ import { msgs, useT } from "@/lib/i18n"
  * there is nothing to fill in. Says so with a toast that can undo it or open it; one already
  * tracked (added meanwhile elsewhere) is only pointed to: undoing would remove it.
  */
-export function useApply(job: Job, onOpenApplication: (id: number) => void) {
+function useApply(job: Job, onOpenApplication: (id: number) => void) {
   const { application, known } = useApplicationFor(job.url)
   const add = useAddApplication()
   const remove = useDeleteApplication()
