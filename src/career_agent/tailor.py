@@ -52,7 +52,7 @@ from .profile import (
     Skill,
     effective_cv_prefs,
 )
-from .schema import LANGUAGE_NAMES, Model, obj
+from .schema import LANGUAGE_NAMES, Clip, Model, answer_schema, parse
 
 MAX_KEYWORDS = 20
 MAX_COMPETENCIES = 8
@@ -120,51 +120,54 @@ _SENIORITY = frozenset(
 
 # --- What the AI fills in ------------------------------------------------------------------------
 
-_S = {"type": "string"}
-_LIST = {"type": "array", "items": _S}
-TAILOR_SCHEMA = obj(
-    {
-        "keywords": _LIST,
-        "evidence": {
-            "type": "array",
-            "items": obj({"keyword": _S, "quote": _S}),
-        },
-        "headline": _S,
-        "summary": _S,
-        "competencies": _LIST,
-        "experiences": {
-            "type": "array",
-            "items": obj(
-                {
-                    "id": _S,
-                    "context": _S,
-                    "bullets": {
-                        "type": "array",
-                        "items": obj({"index": {"type": "integer"}, "text": _S}),
-                    },
-                }
-            ),
-        },
-        "projects": {
-            "type": "array",
-            "items": obj({"id": _S, "description": _S}),
-        },
-        "awards": _LIST,
-        "skills": {
-            "type": "array",
-            "items": obj({"category": _S, "names": _LIST}),
-        },
-        "skill_labels": {
-            "type": "array",
-            "items": obj({"name": _S, "label": _S}),
-        },
-        "languages": {
-            "type": "array",
-            "items": obj({"name": _S, "label": _S}),
-        },
-        "changes": _LIST,
-    }
-)
+
+class _Evidence(Model):
+    keyword: Clip(80)
+    quote: str
+
+
+class _Bullet(Model):
+    index: int
+    text: Clip(MAX_BULLET)
+
+
+class _Experience(Model):
+    id: str
+    context: Clip(MAX_BULLET)
+    bullets: list[_Bullet]
+
+
+class _Project(Model):
+    id: str
+    description: Clip(MAX_BULLET)
+
+
+class _SkillLine(Model):
+    category: Clip(40)
+    names: list[str]
+
+
+class _Label(Model):
+    name: str
+    label: Clip(MAX_LABEL)
+
+
+class Answer(Model):
+    keywords: list[Clip(80)]
+    evidence: list[_Evidence]
+    headline: Clip(200)
+    summary: Clip(MAX_SUMMARY * 2)
+    competencies: list[Clip(80)]
+    experiences: list[_Experience]
+    projects: list[_Project]
+    awards: list[str]
+    skills: list[_SkillLine]
+    skill_labels: list[_Label]
+    languages: list[_Label]
+    changes: list[Clip(300)]
+
+
+TAILOR_SCHEMA = answer_schema(Answer)
 
 
 def system_prompt(
@@ -461,24 +464,13 @@ class Result(Model):
     omitted: Omitted = Field(default_factory=Omitted)
 
 
-def _text(value, limit: int) -> str:
-    return " ".join(value.split())[:limit] if isinstance(value, str) else ""
-
-
-def _list(raw: dict, key: str) -> list:
-    value = raw[key]
-    if not isinstance(value, list):
-        raise TypeError(f"{key} is not a list")
-    return value
-
-
-def _strs(raw: dict, key: str, limit: int) -> list[str]:
-    out: list[str] = []
-    for x in _list(raw, key):
-        x = _text(x, limit)
-        if x and norm(x) not in {norm(o) for o in out}:
-            out.append(x)
-    return out
+def _unique(items: list[str]) -> list[str]:
+    """The non-empty ones, each once (case, spacing and punctuation aside)."""
+    out: dict[str, str] = {}
+    for x in items:
+        if x:
+            out.setdefault(norm(x), x)
+    return list(out.values())
 
 
 def classify(term: str, p: Profile, known: Known) -> KeywordKind:
@@ -516,19 +508,17 @@ def _concept(term: str, common: frozenset[str]) -> bool:
 
 
 def _evidence(
-    raw: dict, kinds: dict[str, KeywordKind], job: dict, known: Known
+    raw: Answer, kinds: dict[str, KeywordKind], job: dict, known: Known
 ) -> dict[str, str]:
     """The gap keywords the AI backs with a quote of the profile: only a phrase of common
     words, and only a quote the profile holds. keyword -> quote."""
     common = _common_words(job)
     by_norm = {norm(k): k for k in kinds}
     out: dict[str, str] = {}
-    for item in _list(raw, "evidence"):
-        if not isinstance(item, dict):
-            continue
-        term = by_norm.get(norm(_text(item.get("keyword"), 80)))
-        whole = item.get("quote")
-        quote = _text(whole, MAX_QUOTE)
+    for item in raw.evidence:
+        term = by_norm.get(norm(item.keyword))
+        whole = item.quote
+        quote = " ".join(whole.split())[:MAX_QUOTE]
         if term is None or term in out or kinds[term] != "gap" or not quote:
             continue
         # Compared whole: a long bullet cut at MAX_QUOTE ends in half a word, which the
@@ -600,9 +590,20 @@ class _Checker:
     def warn(self, kind: WarningKind, terms: list[str], text: str) -> None:
         self.warnings.append(Check(kind=kind, terms=terms[:6], text=text[:600]))
 
+    def rewrite(self, text: str, source: str, kind: WarningKind) -> str:
+        """The AI's `text` for `source`, unless it claims more than `source` does: then
+        `source`, with a warning. No text keeps `source`."""
+        if not text or text == source:
+            return source
+        bad = self.problems(text, source)
+        if bad:
+            self.warn(kind, bad, text)
+            return source
+        return text
 
-def _headline(raw: dict, p: Profile, c: _Checker) -> str:
-    text = _text(raw["headline"], 200)
+
+def _headline(raw: Answer, p: Profile, c: _Checker) -> str:
+    text = raw.headline
     if not text or (not p.headline and not p.experiences):
         return p.headline
     bad = c.problems(text, p.headline)
@@ -620,8 +621,8 @@ def _sentences(text: str) -> list[str]:
     return [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s]
 
 
-def _summary(raw: dict, p: Profile, c: _Checker) -> str:
-    text = _text(raw["summary"], MAX_SUMMARY * 2)
+def _summary(raw: Answer, p: Profile, c: _Checker) -> str:
+    text = raw.summary
     if not text:
         return p.summary
     kept: list[str] = []
@@ -638,9 +639,9 @@ def _summary(raw: dict, p: Profile, c: _Checker) -> str:
     return out
 
 
-def _competencies(raw: dict, c: _Checker) -> list[str]:
+def _competencies(raw: Answer, c: _Checker) -> list[str]:
     out: list[str] = []
-    for tag in _strs(raw, "competencies", 80):
+    for tag in _unique(raw.competencies):
         bad = c.problems(tag, tag=True)
         if bad or len(tag) > 60:
             c.warn("competency_dropped", bad or ["> 60"], tag)
@@ -650,30 +651,19 @@ def _competencies(raw: dict, c: _Checker) -> list[str]:
 
 
 def _bullets(
-    e: Experience, item: dict | None, c: _Checker, cap: int | None = None
+    e: Experience, item: _Experience | None, c: _Checker, cap: int | None = None
 ) -> tuple[list[str], list[str], list[str]]:
     """The role's bullets in the AI's order, each checked against the one it rewrites; the
     ones it left out after, in the profile's order. Only the first `cap` are printed.
     Returns (bullets, marked, the ones not printed)."""
     order: list[tuple[int, str]] = []
     seen: set[int] = set()
-    for b in (item or {}).get("bullets") or []:
-        if not isinstance(b, dict):
-            continue
-        i = b.get("index")
-        if not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < len(e.bullets):
-            continue
-        if i in seen:
+    for b in item.bullets if item else []:
+        i = b.index
+        if not 0 <= i < len(e.bullets) or i in seen:
             continue
         seen.add(i)
-        source = e.bullets[i]
-        text = _text(b.get("text"), MAX_BULLET) or source
-        if text != source:
-            bad = c.problems(text, source)
-            if bad:
-                c.warn("bullet_restored", bad, text)
-                text = source
-        order.append((i, text))
+        order.append((i, c.rewrite(b.text, e.bullets[i], "bullet_restored")))
     order += [(i, b) for i, b in enumerate(e.bullets) if i not in seen]
     kept = order if cap is None else order[:cap]
     # Rewritten, or moved up: the bullets a moved one pushes down didn't change.
@@ -687,17 +677,12 @@ def _bullets(
     )
 
 
-def _context(e: Experience, item: dict | None, c: _Checker) -> str:
+def _context(e: Experience, item: _Experience | None, c: _Checker) -> str:
     """The role's context line as the AI wrote it (reworded or translated), unless it says
     more than the profile's; a role without one gets none."""
-    text = _text((item or {}).get("context"), MAX_BULLET)
-    if not e.context or not text or text == e.context:
+    if not e.context or item is None:
         return e.context
-    bad = c.problems(text, e.context)
-    if bad:
-        c.warn("context_restored", bad, text)
-        return e.context
-    return text
+    return c.rewrite(item.context, e.context, "context_restored")
 
 
 def _fit(text: str, limit: int) -> str:
@@ -722,27 +707,20 @@ def _fit(text: str, limit: int) -> str:
 
 
 def _projects(
-    raw: dict, p: Profile, ids: _Ids, c: _Checker, length: LengthPref
+    raw: Answer, p: Profile, ids: _Ids, c: _Checker, length: LengthPref
 ) -> tuple[list[Project], list[str]]:
     limits = LENGTHS[length]
     chosen: list[Project] = []
     marked: list[str] = []
-    for item in _list(raw, "projects"):
-        if not isinstance(item, dict):
-            continue
-        x = ids.project.get(item.get("id"))
+    for item in raw.projects:
+        x = ids.project.get(item.id)
         if (
             x is None
             or any(y.id == x.id for y in chosen)
             or len(chosen) >= max_projects(length)
         ):
             continue
-        text = _text(item.get("description"), MAX_BULLET) or x.description
-        if text != x.description:
-            bad = c.problems(text, x.description)
-            if bad:
-                c.warn("project_restored", bad, text)
-                text = x.description
+        text = c.rewrite(item.description, x.description, "project_restored")
         if limits:
             text = _fit(text, limits.project_chars)
         if text != x.description:
@@ -752,7 +730,7 @@ def _projects(
 
 
 def _skills(
-    raw: dict, p: Profile, keep: set[str] | None = None
+    raw: Answer, p: Profile, keep: set[str] | None = None
 ) -> tuple[list[Skill], list[str]]:
     """The profile's skills, in the AI's lines; none is added. `keep` None: a skill it left
     out joins the line of its own category, or a trailing one, so none is lost. Else only
@@ -762,16 +740,13 @@ def _skills(
     by_name = {s.name.casefold(): s for s in p.skills}
     out: list[Skill] = []
     placed: set[str] = set()
-    for group in _list(raw, "skills"):
-        if not isinstance(group, dict):
-            continue
-        category = _text(group.get("category"), 40)
-        for name in group.get("names") or []:
-            s = by_name.get(name.casefold()) if isinstance(name, str) else None
+    for group in raw.skills:
+        for name in group.names:
+            s = by_name.get(name.casefold())
             if s is None or s.name.casefold() in placed:
                 continue
             placed.add(s.name.casefold())
-            out.append(Skill(name=s.name, category=category))
+            out.append(Skill(name=s.name, category=group.category))
     if not out:
         return p.skills, []
     if keep is not None and len(placed) < min(len(by_name), max(6, len(by_name) // 3)):
@@ -795,26 +770,23 @@ def _skills(
     return out, omitted
 
 
-def _labels(raw: dict, key: str, names: list[str]) -> dict[str, str]:
+def _labels(items: list[_Label], names: list[str]) -> dict[str, str]:
     """name -> the label the AI gives it, for the names the profile holds."""
     known = {n.casefold(): n for n in names}
     out: dict[str, str] = {}
-    for item in _list(raw, key):
-        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
-            continue
-        name = known.get(item["name"].casefold())
-        label = _text(item.get("label"), MAX_LABEL)
+    for item in items:
+        name, label = known.get(item.name.casefold()), item.label
         if name and label and label != name and name not in out:
             out[name] = label
     return out
 
 
-def _skill_labels(raw: dict, skills: list[Skill], c: _Checker) -> list[Skill]:
+def _skill_labels(raw: Answer, skills: list[Skill], c: _Checker) -> list[Skill]:
     """Skills whose name is a phrase read in the CV's language, when it isn't the
     profile's: a label that names something the profile doesn't is not used."""
     if not c.translated:
         return skills
-    labels = _labels(raw, "skill_labels", [s.name for s in skills])
+    labels = _labels(raw.skill_labels, [s.name for s in skills])
     return [
         s.model_copy(update={"name": labels[s.name]})
         if s.name in labels and not c.problems(labels[s.name], s.name)
@@ -823,12 +795,12 @@ def _skill_labels(raw: dict, skills: list[Skill], c: _Checker) -> list[Skill]:
     ]
 
 
-def _languages(raw: dict, p: Profile, c: _Checker) -> list[Language]:
+def _languages(raw: Answer, p: Profile, c: _Checker) -> list[Language]:
     """The languages spoken, named in the CV's language when it isn't the profile's. A
     language's name is a word or a few, nothing else."""
     if not c.translated:
         return p.languages
-    labels = _labels(raw, "languages", [x.name for x in p.languages])
+    labels = _labels(raw.languages, [x.name for x in p.languages])
     plain_name = re.compile(r"[^\W\d_]+(?:[ '\u2019()-]+[^\W\d_]+){0,3}\)?")
     return [
         x.model_copy(update={"name": labels[x.name]})
@@ -854,18 +826,17 @@ def _cv_texts(p: Profile, competencies: list[str]) -> list[str]:
 def to_result(
     raw: dict, job: dict, p: Profile, prefs: CvPrefs, language: CvLanguage
 ) -> Result:
-    """The AI's answer, checked. Raises TypeError/ValueError/KeyError when it has the wrong
-    shape (the run fails); fixes or drops what breaks a rule."""
-    if not isinstance(raw, dict):
-        raise TypeError("not an object")
+    """The AI's answer, checked. Raises ValueError when it has the wrong shape (the run
+    fails); fixes or drops what breaks a rule."""
+    answer = parse(Answer, raw)
     ids = _Ids(p)
     posting = norm(f"{job['title']}\n{job.get('description') or ''}")
     known = Known(p)
 
-    terms = [k for k in _strs(raw, "keywords", 80) if has(posting, k)][:MAX_KEYWORDS]
+    terms = [k for k in _unique(answer.keywords) if has(posting, k)][:MAX_KEYWORDS]
     kinds = {k: classify(k, p, known) for k in terms}
     # Shown by the profile in other words, the AI quoting where: no gap then.
-    evidence = _evidence(raw, kinds, job, known)
+    evidence = _evidence(answer, kinds, job, known)
     kinds |= dict.fromkeys(evidence, "supported")
     c = _Checker(
         known, job, language, [k for k, kind in kinds.items() if kind == "gap"]
@@ -873,17 +844,15 @@ def to_result(
     locked = set(prefs.locked)
     omitted = Omitted()
 
-    headline = p.headline if "headline" in locked else _headline(raw, p, c)
-    summary = p.summary if "summary" in locked else _summary(raw, p, c)
-    competencies = _competencies(raw, c)
+    headline = p.headline if "headline" in locked else _headline(answer, p, c)
+    summary = p.summary if "summary" in locked else _summary(answer, p, c)
+    competencies = _competencies(answer, c)
 
     marked: list[str] = []
     if "experience" in locked:
         experiences = p.experiences
     else:
-        items = {
-            x.get("id"): x for x in _list(raw, "experiences") if isinstance(x, dict)
-        }
+        items = {x.id: x for x in answer.experiences}
         experiences = []
         for role, (k, e) in enumerate(ids.experience.items()):
             bullets, moved, left = _bullets(
@@ -903,15 +872,11 @@ def to_result(
     if "projects" in locked:
         projects = p.projects
     else:
-        projects, rewritten = _projects(raw, p, ids, c, prefs.length)
+        projects, rewritten = _projects(answer, p, ids, c, prefs.length)
         marked += rewritten
         shown = {x.id for x in projects}
         omitted.projects = [x.name for x in p.projects if x.id not in shown]
-    awards = [
-        ids.award[x]
-        for x in dict.fromkeys(a for a in _list(raw, "awards") if isinstance(a, str))
-        if x in ids.award
-    ]
+    awards = [ids.award[x] for x in dict.fromkeys(answer.awards) if x in ids.award]
     if "skills" in locked:
         skills = p.skills
     else:
@@ -929,8 +894,8 @@ def to_result(
                 or any(has(q, x.name) for q in quoted)
             }
         )
-        skills, omitted.skills = _skills(raw, p, keep)
-        skills = _skill_labels(raw, skills, c)
+        skills, omitted.skills = _skills(answer, p, keep)
+        skills = _skill_labels(answer, skills, c)
 
     if headline != p.headline:
         marked.append(headline)
@@ -945,7 +910,7 @@ def to_result(
             "projects": projects,
             "awards": awards,
             "skills": skills,
-            "languages": _languages(raw, p, c),
+            "languages": _languages(answer, p, c),
         }
     )
     cv = Corpus(_cv_texts(tailored, competencies))
@@ -965,7 +930,7 @@ def to_result(
         marked=list(dict.fromkeys(m for m in marked if m)),
         keywords=keywords,
         coverage=coverage,
-        changes=_strs(raw, "changes", 300)[:MAX_CHANGES],
+        changes=_unique(answer.changes)[:MAX_CHANGES],
         warnings=c.warnings,
         omitted=omitted,
     )

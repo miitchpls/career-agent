@@ -108,7 +108,11 @@ def answer(**kw):
         "languages": [],
         "changes": ["Moved the Kafka bullet first."],
     }
-    return base | kw
+    out = base | kw
+    # The AI writes a context for every role, "" for one without.
+    for e in out["experiences"] if isinstance(out["experiences"], list) else []:
+        e.setdefault("context", "")
+    return out
 
 
 def result(raw=None, prefs=None, language="en", profile=None):
@@ -277,7 +281,7 @@ def test_coverage_counts_the_keywords_the_cv_holds():
 
 def test_wrong_shape_is_an_error():
     for bad in ({}, answer(keywords="Go"), answer(experiences=None)):
-        with pytest.raises((KeyError, TypeError)):
+        with pytest.raises(ValueError):
             result(bad)
 
 
