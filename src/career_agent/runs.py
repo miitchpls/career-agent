@@ -30,14 +30,15 @@ class _Run:
 
 class Runs:
     """`update(run_id, when_status=..., **fields)` writes the run's row (db.update_score,
-    db.update_cv...). A cancelled run is written as `cancelled_status`, and counts against
-    the cap until its process has exited, so cancelling and restarting can't pile up
-    processes."""
+    db.update_cv...). A cancelled run is written as `cancelled_status`. With a `cap`, it
+    counts against it until its process has exited, so cancelling and restarting can't pile
+    up processes; without one (the kinds that run one at a time), a new run may start as soon
+    as the last is cancelled."""
 
     def __init__(
         self,
         update: Callable[..., bool],
-        cap: int = 3,
+        cap: int | None = None,
         cancelled_status: str = "cancelled",
     ) -> None:
         self._update = update
@@ -75,7 +76,7 @@ class Runs:
         with self._lock:
             if any(r.key == key and not r.cancelled for r in self._runs.values()):
                 raise RuntimeError(busy)
-            if len(self._runs) >= self._cap:
+            if self._cap is not None and len(self._runs) >= self._cap:
                 raise RuntimeError(busy_many or busy)
             run_id = create()
             self._runs[run_id] = _Run(key)

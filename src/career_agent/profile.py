@@ -826,7 +826,7 @@ class Importer:
     """One import at a time, in a background thread (see runs.Runs)."""
 
     def __init__(self) -> None:
-        self._runs = runs.Runs(db.update_draft, cap=1, cancelled_status="discarded")
+        self._runs = runs.Runs(db.update_draft, cancelled_status="discarded")
 
     def running(self) -> bool:
         return self._runs.running()

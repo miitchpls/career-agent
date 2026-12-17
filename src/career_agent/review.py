@@ -275,7 +275,7 @@ class Reviewer:
     """One review at a time, in a background thread (see runs.Runs)."""
 
     def __init__(self) -> None:
-        self._runs = runs.Runs(db.update_review, cap=1)
+        self._runs = runs.Runs(db.update_review)
         self._states = threading.Lock()  # read-modify-write of a review's suggestions
 
     def running(self) -> bool:

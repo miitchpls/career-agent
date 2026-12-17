@@ -400,6 +400,19 @@ def test_one_import_at_a_time_and_cancel(monkeypatch):
     assert client.get("/api/profile").json()["draft"] is None
 
 
+def test_an_import_starts_again_right_after_a_cancel(monkeypatch):
+    _engine(monkeypatch, answer=RAW, delay=0.3)
+    assert client.post("/api/profile/import", data={"text": CV}).status_code == 202
+    client.delete("/api/profile/draft")
+    # The cancelled run is still on its way out: a new one starts all the same.
+    assert client.post("/api/profile/import", data={"text": CV}).status_code == 202
+    for _ in range(100):
+        if importer.idle():
+            break
+        time.sleep(0.01)
+    assert client.get("/api/profile").json()["draft"]["status"] == "ready"
+
+
 def test_restart_fails_running_drafts():
     doc = db.add_document("abc", None, "text/plain", "documents/abc.txt", CV)
     db.create_draft(doc, "claude", None)

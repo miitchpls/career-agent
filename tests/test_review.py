@@ -281,6 +281,15 @@ def test_review_failure_and_cancel(monkeypatch):
     assert client.get("/api/profile/review").json()["review"]["error"] == "boom"
 
 
+def test_a_review_starts_again_right_after_a_cancel(monkeypatch):
+    client.put("/api/profile", json={"profile": PROFILE})
+    _engine(monkeypatch, answer={"suggestions": []}, delay=0.3)
+    assert client.post("/api/profile/review").status_code == 202
+    client.delete("/api/profile/review")
+    assert client.post("/api/profile/review").status_code == 202
+    assert _settled()["status"] == "ready"
+
+
 def test_a_garbled_answer_fails_the_review(monkeypatch):
     client.put("/api/profile", json={"profile": PROFILE})
     _engine(monkeypatch, answer={"nope": 1})
