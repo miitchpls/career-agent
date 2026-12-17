@@ -69,8 +69,8 @@ export function useCvCount(): number {
   return useQuery({ queryKey: ["cv-count"], queryFn: api.cv.count, staleTime: 30_000 }).data?.postings ?? 0
 }
 
-/** Whether a CV can be written now: a profile, an AI engine and the posting's text. */
-export function useCanTailor(job: Pick<Job, "description">): boolean {
+/** Whether a score or a CV can start on a posting: a profile, an AI engine and its text. */
+export function useCanRunOn(job: Pick<Job, "description">): boolean {
   const engine = activeEngine(useAiEngines().data)
   return hasProfile(useProfile()) && !!engine && !!job.description?.trim()
 }

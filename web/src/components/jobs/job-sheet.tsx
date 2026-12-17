@@ -37,11 +37,11 @@ import type { LinkSite } from "@/lib/job-link"
 import type { JobTab } from "@/lib/routes"
 import { convertedLabel, fullDate, relativeDay, salaryLabel } from "@/lib/format"
 import { useT } from "@/lib/i18n"
-import { formatScore, shownScore, useCanScore, useScore, useStartScore } from "@/lib/job-score"
+import { formatScore, shownScore, useScore, useStartScore } from "@/lib/job-score"
 import { describe, type MatchLine } from "@/lib/search-match"
 import { cn } from "@/lib/utils"
 import { parseStoredJobTypes } from "@/lib/job-types"
-import { shownCv, useCanTailor, useCvLook, useStartCv, useTailoredCv } from "@/lib/tailored-cv"
+import { shownCv, useCanRunOn, useCvLook, useStartCv, useTailoredCv } from "@/lib/tailored-cv"
 
 
 const MATCH_ICON = {
@@ -238,23 +238,23 @@ function JobDetails({
   const cv = shownCv(cvState)
   const writing = cvState?.cv?.status === "running"
   const startCv = useStartCv(job.url)
-  const canTailor = useCanTailor(job)
   const scoreState = useScore(job.url).data
   const fit = shownScore(scoreState)
   const scoring = scoreState?.score?.status === "running"
   const startScore = useStartScore(job.url)
-  const canScore = useCanScore(job)
+  // Both need a profile, an AI engine and the posting's text.
+  const canRun = useCanRunOn(job)
   // Score first, then the CV if it's worth it: the header offers the next step, not both.
   const scoreFirst = !fit
   const score = () => {
     setTab("fit")
     // What's missing (profile, engine, text) the tab says.
-    if (canScore && !scoring && !startScore.isPending) startScore.mutate()
+    if (canRun && !scoring && !startScore.isPending) startScore.mutate()
   }
   const generate = () => {
     setTab("cv")
     // What's missing (profile, engine, text) the tab says.
-    if (canTailor && !writing && !startCv.isPending)
+    if (canRun && !writing && !startCv.isPending)
       startCv.mutate(cvPrefs.language)
   }
   // Gone to the board's page: on coming back, ask whether the user applied. Only once the page
