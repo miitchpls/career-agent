@@ -949,20 +949,74 @@ def test_a_keyword_of_common_words_is_backed_by_a_quote_of_the_profile():
 
 
 def test_a_word_the_posting_never_writes_in_lowercase_is_a_name():
+    from career_agent.facts import Known
     from career_agent.tailor import _common_words, _concept
 
     common = _common_words(EVIDENCE_JOB)
-    assert _concept("unit tests", common) and _concept("relational databases", common)
-    assert not _concept("Kotlin", common) and not _concept("Kubernetes", common)
-    assert not _concept("REST APIs", common)  # an acronym is a name
+    known = Known(Profile.model_validate(PROFILE))
+
+    def concept(term, words=common):
+        return _concept(term, words, known)
+
+    assert concept("unit tests") and concept("relational databases")
+    assert not concept("Kotlin") and not concept("Kubernetes")
+    assert not concept("REST APIs")  # an acronym is a name
     # One word is a name of something even in lowercase: "tests" here, "pandas" elsewhere.
-    assert not _concept("tests", common) and not _concept("the tests", common)
+    assert not concept("tests") and not concept("the tests")
     # German capitalises nouns: nothing there counts as a common word.
     german = {
         "title": "Entwickler",
         "description": "Sie schreiben Unit Tests und kennen Datenbanken.",
     }
-    assert not _concept("Datenbanken", _common_words(german))
+    assert not concept("Datenbanken", _common_words(german))
+
+
+def test_a_phrase_may_hold_a_name_the_profile_holds():
+    """The quote brings in no name the profile lacks: "AI-assisted" is its own word."""
+    from career_agent.facts import Known
+    from career_agent.tailor import _common_words, _concept
+
+    p = Profile.model_validate(
+        {
+            **PROFILE,
+            "skills": [
+                *PROFILE["skills"],
+                {"name": "AI-assisted development (Claude Code, Codex)"},
+            ],
+        }
+    )
+    job = {
+        **JOB,
+        "description": "You know AI-assisted engineering and write unit tests. "
+        "Kotlin services, Azure DevOps.",
+    }
+    common, known = _common_words(job), Known(p)
+    assert _concept("AI-assisted engineering", common, known)
+    # A name the profile lacks still can't come in through a quote.
+    assert not _concept("Kotlin services", common, known)
+    # Names alone are a product's name, whatever the profile holds of them.
+    assert not _concept("Python Kafka", common, known)
+    assert not _concept("Azure DevOps", common, known)
+
+    raw = answer(
+        keywords=["AI-assisted engineering", "Kotlin services"],
+        evidence=[
+            {
+                "keyword": "AI-assisted engineering",
+                "quote": "AI-assisted development (Claude Code, Codex)",
+            },
+            {"keyword": "Kotlin services", "quote": "Wrote Go tools."},
+        ],
+        competencies=["AI-assisted engineering", "Kotlin services"],
+    )
+    r = to_result(raw, job, p, CvPrefs(), "en")
+    by = {k.term: k for k in r.keywords}
+    assert by["AI-assisted engineering"].kind == "supported"
+    assert by["AI-assisted engineering"].evidence == (
+        "AI-assisted development (Claude Code, Codex)"
+    )
+    assert by["Kotlin services"].kind == "gap"
+    assert r.competencies == ["AI-assisted engineering"]
 
 
 def test_two_spellings_of_one_word_are_the_same_word():

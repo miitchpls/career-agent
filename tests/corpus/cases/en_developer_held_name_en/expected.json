@@ -1,0 +1,21 @@
+{
+  "warnings": [
+    ["summary_trimmed", ["Kafka", "Kafka event streaming"]],
+    ["competency_dropped", ["Kafka event streaming"]]
+  ],
+  "keywords": {
+    "Go": "listed",
+    "Python": "listed",
+    "API performance tuning": "supported",
+    "automated tests": "supported",
+    "message queues": "gap",
+    "Kafka event streaming": "gap",
+    "mentoring": "supported",
+    "code review": "listed"
+  },
+  "omitted": {
+    "bullets": 0,
+    "projects": [],
+    "skills": ["Django"]
+  }
+}

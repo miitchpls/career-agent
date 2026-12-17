@@ -1,0 +1,6 @@
+{
+  "title": "Backend Engineer, Payments",
+  "company": "Brightmoor Pay",
+  "location": "Leeds, United Kingdom",
+  "description": "Brightmoor Pay is hiring a Backend Engineer for its card platform.\nYou will own API performance tuning for our merchant services in Go and Python, and keep our pipelines of automated tests fast.\nYou know message queues; Kafka event streaming is a plus.\nWe value mentoring and clear code review."
+}

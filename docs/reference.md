@@ -374,7 +374,9 @@ returns structured content and the server builds and checks the CV:
   isn't a gap when the AI quotes the profile's text that shows it and that quote is there: the chip shows the
   quote. A name (a tool, a product, an acronym, any word the posting never writes in lowercase) is never backed
   that way, and neither is a single word, which can be a tool's own name even in lowercase ("pandas", "git"):
-  the profile holds it or it doesn't. The coverage is how many of them the finished CV contains (`keyword-match.mjs`).
+  the profile holds it or it doesn't. A phrase may hold a name the profile itself holds ("AI-assisted
+  engineering" for a profile's "AI-assisted development"), since the quote then brings in no new name, but not
+  names alone ("Azure DevOps" is a product, whatever the profile holds of it). The coverage is how many of them the finished CV contains (`keyword-match.mjs`).
   A phrase counts as present when all its words stand in one same sentence, so a gap can be in the CV in the CV's
   own words ("backend" and "engineer" in one sentence, never as one phrase in the profile). The chips' colour
   says whether the CV holds the keyword: green, yellow when only the profile's text (not the skills) backs it,

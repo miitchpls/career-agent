@@ -222,9 +222,10 @@ posting asks for "unit tests" and the profile says "test-driven development"; "r
 databases" and the profile lists PostgreSQL), the "keyword" and a "quote": the profile's \
 text that shows it, copied exactly as the profile writes it (a bullet, a skill's name, a \
 sentence). Only where the profile's text really means it, and only for a keyword of two or \
-more ordinary words. Never for a single word, nor for a tool, a product, a programming \
-language or a certification the profile doesn't name: those stay missing. [] when there \
-is none.
+more words, ordinary words or names the profile itself writes ("AI-assisted engineering" \
+for a profile's "AI-assisted development"), at least one of them an ordinary word. Never \
+for a single word, nor for a tool, a product, a programming language or a certification \
+the profile doesn't name: those stay missing. [] when there is none.
 
 3. headline: the person's professional title for this posting, at most 60 characters: a \
 job title plus two or three keywords. Use the posting's own title wording only when the \
@@ -494,16 +495,26 @@ def _common_words(job: dict) -> frozenset[str]:
     return frozenset(stem(tok) for tok in TOKEN.findall(text) if tok.islower())
 
 
-def _concept(term: str, common: frozenset[str]) -> bool:
+def _concept(term: str, common: frozenset[str], known: Known) -> bool:
     """Whether a keyword is a phrase of common words ("unit tests", "relational
     databases"): the profile can show such a thing in other words. A name (Kotlin, AWS,
     GraphQL) it either holds or doesn't, and so does a single word: one the posting writes
     in lowercase can still be a tool's own name ("pandas", "dbt", "git"), which nothing
-    here can tell from "mentoring"."""
+    here can tell from "mentoring". A name the profile holds may stand in the phrase
+    ("AI-assisted engineering" for a profile with "AI-assisted development"): the quote
+    then brings in no name the profile lacks. Names alone are a product's name ("Azure
+    DevOps"), not a phrase: at least one word is a common one."""
     words = [w for w in TOKEN.findall(term) if w.casefold() not in _FILLER]
-    return len(words) >= 2 and all(
+    common_word = [
         not is_name(w, first=True, german=True) and stem(w.casefold()) in common
         for w in words
+    ]
+    return (
+        len(words) >= 2
+        and any(common_word)
+        and all(
+            ok or known.holds_name(w) for w, ok in zip(words, common_word, strict=True)
+        )
     )
 
 
@@ -527,7 +538,7 @@ def _evidence(
         # A quote of the profile, with a word that says something in it.
         if not any(len(w) > 2 and w not in _FILLER for w in said.split()):
             continue
-        if f" {said} " in f" {known.words} " and _concept(term, common):
+        if f" {said} " in f" {known.words} " and _concept(term, common, known):
             out[term] = quote
     return out
 
