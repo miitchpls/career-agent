@@ -337,3 +337,21 @@ def test_off_title_postings_are_cached_for_queries_with_other_titles(boards_answ
     assert scraper.Runner().start(wider)["recent"] == 2
     shown = [i["url"] for i in feed.view(wider, "relevant")["items"]]
     assert shown == ["u1", "u2"]
+
+
+def test_only_throttling_errors_read_as_throttled():
+    throttled = scraper.t("throttled")
+    for message in (
+        "HTTP 429",
+        "Too Many Requests",
+        "rate limited",
+        "Rate-limit hit",
+        "blocked",
+    ):
+        assert scraper._friendly_error(message) == throttled, message
+    for message in (
+        "could not generate the page",
+        "separate request failed",
+        "HTTP 4290",
+    ):
+        assert scraper._friendly_error(message) != throttled, message

@@ -281,10 +281,13 @@ def asked(site: Site) -> None:
     _last_request[site] = time.monotonic()
 
 
+_THROTTLED = re.compile(r"\b429\b|too many|blocked|\brate[- ]?limit", re.IGNORECASE)
+
+
 def _friendly_error(message: str) -> str:
-    m = message.lower()
-    if "429" in m or "too many" in m or "blocked" in m or "rate" in m:
+    if _THROTTLED.search(message):
         return t("throttled")
+    m = message.lower()
     if "timed out" in m or "timeout" in m:
         return t("timeout")
     return t("board_error")

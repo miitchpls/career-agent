@@ -148,8 +148,8 @@ class Query(BaseModel):
 
 
 def title_matches(q: Query, title: str) -> bool:
-    """The title filters of `conditions()`, in Python: decides which postings are worth keeping
-    before they reach the DB."""
+    """The query's title filters: decides which postings are worth keeping before they reach
+    the DB."""
     t = title.lower()
 
     def has(phrase: str) -> bool:
