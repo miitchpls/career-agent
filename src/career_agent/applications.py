@@ -124,54 +124,21 @@ def add(body: NewApplication, currency: str = "CHF") -> tuple[dict, bool]:
             if key
             else None
         )
-        app_id = (
-            row["id"]
-            if row
-            else _insert(
-                conn,
-                key,
-                url,
-                site,
-                title,
-                company,
-                location,
-                text,
-                body.status,
-                body.cv,
-                now,
-                since or now,
+        if row:
+            app_id = row["id"]
+        else:
+            app_id = conn.execute(
+                "INSERT INTO applications (key, url, site, title, company, location, posting, "
+                "posting_saved_at, notes, cv, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)",
+                (key, url, site, title, company, location, text or None,
+                 now if text else None, body.cv, now, now),
+            ).lastrowid  # fmt: skip
+            conn.execute(
+                "INSERT INTO application_events (application_id, status, at) VALUES (?, ?, ?)",
+                (app_id, body.status, since or now),
             )
-        )
     return get(app_id), row is None
-
-
-def _insert(
-    conn, key, url, site, title, company, location, text, status, cv, now, since
-) -> int:
-    cur = conn.execute(
-        "INSERT INTO applications (key, url, site, title, company, location, posting, "
-        "posting_saved_at, notes, cv, created_at, updated_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)",
-        (
-            key,
-            url,
-            site,
-            title,
-            company,
-            location,
-            text or None,
-            now if text else None,
-            cv,
-            now,
-            now,
-        ),
-    )
-    app_id = cur.lastrowid
-    conn.execute(
-        "INSERT INTO application_events (application_id, status, at) VALUES (?, ?, ?)",
-        (app_id, status, since),
-    )
-    return app_id
 
 
 def update(app_id: int, patch: ApplicationPatch) -> dict | None:
