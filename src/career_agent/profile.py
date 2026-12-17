@@ -13,13 +13,13 @@ import json
 import re
 import unicodedata
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field
+from pydantic import BaseModel, BeforeValidator, Field, ValidationError, WrapValidator
 
 from . import ai, db, runs
 from .i18n import LOCALE, t
-from .schema import LANGUAGE_NAMES, Model, nullable, obj
+from .schema import LANGUAGE_NAMES, Model, answer_schema
 
 MAX_UPLOAD_MB = 15
 MAX_CHARS = 100_000
@@ -341,131 +341,200 @@ def save_cv_prefs(prefs: CvPrefs) -> CvPrefs:
 
 
 # --- What the AI fills in ------------------------------------------------------------------
-# Written by hand rather than generated: both CLIs validate against it, and OpenAI's strict
-# mode wants every property required (optional = nullable) and no extra keywords.
+# The schema the CLIs validate against is generated from these models. Read back leniently,
+# unlike the other runs' answers: an import keeps what it can of a messy answer (a bad date,
+# an unknown level, an entry that isn't an object) rather than failing the whole CV.
 
 
-_S = {"type": "string"}
-_LIST = {"type": "array", "items": _S}
-_DATE = nullable(
-    obj({"month": {"type": ["integer", "null"]}, "year": {"type": "integer"}})
-)
-_EVIDENCE = {"type": "string"}
-_REVIEW = {"type": ["string", "null"]}
+def _date(value) -> MonthYear | None:
+    """The AI's 1-12 month as the profile's 0-11; a month out of range is dropped."""
+    if not isinstance(value, dict):
+        return None
+    year = value.get("year")
+    if not isinstance(year, int) or not 1900 <= year <= 2200:
+        return None
+    month = value.get("month")
+    month = month - 1 if isinstance(month, int) and 1 <= month <= 12 else None
+    return MonthYear(month=month, year=year)
 
-EXTRACTION_SCHEMA = obj(
-    {
-        "name": _S,
-        "headline": _S,
-        "location": _S,
-        "email": _S,
-        "phone": _S,
-        "links": {"type": "array", "items": obj({"label": _S, "url": _S})},
-        "summary": _S,
-        "experiences": {
-            "type": "array",
-            "items": obj(
-                {
-                    "role": _S,
-                    "company": _S,
-                    "employment": nullable(
-                        {"type": "string", "enum": list(Employment.__args__)}
-                    ),
-                    "location": _S,
-                    "location_type": nullable(
-                        {"type": "string", "enum": list(LocationType.__args__)}
-                    ),
-                    "start": _DATE,
-                    "end": _DATE,
-                    "current": {"type": "boolean"},
-                    "context": _S,
-                    "bullets": _LIST,
-                    "skills": _LIST,
-                    "evidence": _EVIDENCE,
-                    "review": _REVIEW,
-                }
-            ),
-        },
-        "education": {
-            "type": "array",
-            "items": obj(
-                {
-                    "school": _S,
-                    "degree": _S,
-                    "field": _S,
-                    "start": _DATE,
-                    "end": _DATE,
-                    "grade": _S,
-                    "activities": _S,
-                    "description": _S,
-                    "skills": _LIST,
-                    "evidence": _EVIDENCE,
-                    "review": _REVIEW,
-                }
-            ),
-        },
-        "skills": {
-            "type": "array",
-            "items": obj({"name": _S, "inferred": {"type": "boolean"}, "category": _S}),
-        },
-        "languages": {
-            "type": "array",
-            "items": obj(
-                {
-                    "name": _S,
-                    "level": {"type": "string", "enum": list(LanguageLevel.__args__)},
-                    "certificate": _S,
-                }
-            ),
-        },
-        "projects": {
-            "type": "array",
-            "items": obj(
-                {
-                    "name": _S,
-                    "description": _S,
-                    "start": _DATE,
-                    "end": _DATE,
-                    "current": {"type": "boolean"},
-                    "url": _S,
-                    "skills": _LIST,
-                    "evidence": _EVIDENCE,
-                    "review": _REVIEW,
-                }
-            ),
-        },
-        "certifications": {
-            "type": "array",
-            "items": obj(
-                {
-                    "name": _S,
-                    "issuer": _S,
-                    "issued": _DATE,
-                    "expires": _DATE,
-                    "credential_id": _S,
-                    "url": _S,
-                    "skills": _LIST,
-                    "evidence": _EVIDENCE,
-                    "review": _REVIEW,
-                }
-            ),
-        },
-        "awards": {
-            "type": "array",
-            "items": obj(
-                {
-                    "title": _S,
-                    "issuer": _S,
-                    "date": _DATE,
-                    "description": _S,
-                    "evidence": _EVIDENCE,
-                    "review": _REVIEW,
-                }
-            ),
-        },
-        "interests": _LIST,
-    }
-)
+
+def _strs(values) -> list[str]:
+    out: list[str] = []
+    for v in values if isinstance(values, list) else []:
+        if isinstance(v, str) and (v := v.strip()) and v not in out:
+            out.append(v)
+    return out
+
+
+def _url(value) -> str:
+    """A link as typed in a CV ("github.com/x") made clickable."""
+    url = value.strip() if isinstance(value, str) else ""
+    if url and not re.match(r"^[a-z][a-z0-9+.-]*:", url, re.IGNORECASE) and "." in url:
+        url = "https://" + url.lstrip("/")
+    return url
+
+
+def _or(fallback):
+    """A value of the field's own type, else `fallback`."""
+    return WrapValidator(lambda v, handler: _try(handler, v, fallback))
+
+
+def _try(handler, v, fallback):
+    try:
+        return handler(v)
+    except ValidationError:
+        return fallback
+
+
+class _AiDate(BaseModel):
+    month: int | None
+    year: int
+
+
+_strip = BeforeValidator(lambda v: v.strip() if isinstance(v, str) else "")
+S = Annotated[str, _strip]
+Note = Annotated[str | None, _strip]  # null when the AI has nothing to say
+Strs = Annotated[list[str], BeforeValidator(_strs)]
+Url = Annotated[str, BeforeValidator(_url)]
+Flag = Annotated[bool, BeforeValidator(bool)]
+Date = Annotated[_AiDate | None, WrapValidator(lambda v, handler: _date(v))]
+
+
+def Items(model: type) -> Any:
+    """A list of `model`, without the items that aren't objects."""
+    return Annotated[
+        list[model],
+        BeforeValidator(
+            lambda v: (
+                [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+            )
+        ),
+    ]
+
+
+class _Found(BaseModel):
+    """An entry the AI read: `evidence` quotes the CV, `review` is what to check."""
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return ()  # the entry's own names, which the CV must hold too
+
+
+class _AiLink(BaseModel):
+    label: S = ""
+    url: Url = ""
+
+
+class _AiExperience(_Found):
+    role: S = ""
+    company: S = ""
+    employment: Annotated[Employment | None, _or(None)] = None
+    location: S = ""
+    location_type: Annotated[LocationType | None, _or(None)] = None
+    start: Date = None
+    end: Date = None
+    current: Flag = False
+    context: S = ""
+    bullets: Strs = []
+    skills: Strs = []
+    evidence: S = ""
+    review: Note = ""
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return (self.company,)
+
+
+class _AiEducation(_Found):
+    school: S = ""
+    degree: S = ""
+    field: S = ""
+    start: Date = None
+    end: Date = None
+    grade: S = ""
+    activities: S = ""
+    description: S = ""
+    skills: Strs = []
+    evidence: S = ""
+    review: Note = ""
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return (self.school,)
+
+
+class _AiSkill(BaseModel):
+    name: S = ""
+    inferred: Flag = False
+    category: S = ""
+
+
+class _AiLanguage(BaseModel):
+    name: S = ""
+    level: Annotated[LanguageLevel, _or("professional")] = "professional"
+    certificate: S = ""
+
+
+class _AiProject(_Found):
+    name: S = ""
+    description: S = ""
+    start: Date = None
+    end: Date = None
+    current: Flag = False
+    url: Url = ""
+    skills: Strs = []
+    evidence: S = ""
+    review: Note = ""
+
+
+class _AiCertification(_Found):
+    name: S = ""
+    issuer: S = ""
+    issued: Date = None
+    expires: Date = None
+    credential_id: S = ""
+    url: Url = ""
+    skills: Strs = []
+    evidence: S = ""
+    review: Note = ""
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return (self.name,)
+
+
+class _AiAward(_Found):
+    title: S = ""
+    issuer: S = ""
+    date: Date = None
+    description: S = ""
+    evidence: S = ""
+    review: Note = ""
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return (self.title,)
+
+
+class _Extraction(BaseModel):
+    name: S = ""
+    headline: S = ""
+    location: S = ""
+    email: S = ""
+    phone: S = ""
+    links: Items(_AiLink) = []
+    summary: S = ""
+    experiences: Items(_AiExperience) = []
+    education: Items(_AiEducation) = []
+    skills: Items(_AiSkill) = []
+    languages: Items(_AiLanguage) = []
+    projects: Items(_AiProject) = []
+    certifications: Items(_AiCertification) = []
+    awards: Items(_AiAward) = []
+    interests: Strs = []
+
+
+EXTRACTION_SCHEMA = answer_schema(_Extraction)
 
 
 def system_prompt(locale: str) -> str:
@@ -531,176 +600,42 @@ def _found(needle: str, haystack: str) -> bool:
     return bool(n) and n in haystack
 
 
-def _date(value) -> MonthYear | None:
-    if not isinstance(value, dict):
-        return None
-    year = value.get("year")
-    if not isinstance(year, int) or not 1900 <= year <= 2200:
-        return None
-    month = value.get("month")
-    month = month - 1 if isinstance(month, int) and 1 <= month <= 12 else None
-    return MonthYear(month=month, year=year)
-
-
-def _strs(values) -> list[str]:
-    out: list[str] = []
-    for v in values or []:
-        if isinstance(v, str) and (v := v.strip()) and v not in out:
-            out.append(v)
-    return out
-
-
-def _s(value) -> str:
-    return value.strip() if isinstance(value, str) else ""
-
-
-def _url(value) -> str:
-    """A link as typed in a CV ("github.com/x") made clickable."""
-    url = _s(value)
-    if url and not re.match(r"^[a-z][a-z0-9+.-]*:", url, re.IGNORECASE) and "." in url:
-        url = "https://" + url.lstrip("/")
-    return url
-
-
 def _id() -> str:
     return uuid.uuid4().hex
 
 
-def _review(item: dict, cv: str, *names: str) -> str | None:
-    """The AI's own note, plus ours when the entry can't be found in the CV."""
-    notes = [_s(item.get("review"))]
-    if not _found(_s(item.get("evidence")), cv) or not all(
-        _found(n, cv) for n in names if n
-    ):
-        notes.append(t("evidence_missing"))
-    return " ".join(n for n in notes if n) or None
+def _entries[E: BaseModel](model: type[E], items: list[_Found], cv: str) -> list[E]:
+    """The AI's entries as profile entries, each with an id and its review: the AI's own
+    note, plus ours when the entry or its names can't be found in the CV."""
+    out = []
+    for x in items:
+        data = x.model_dump(exclude={"evidence", "review"})
+        if "current" in data:
+            data["current"] = x.current and x.end is None
+        notes = [x.review]
+        if not _found(x.evidence, cv) or not all(_found(n, cv) for n in x.names if n):
+            notes.append(t("evidence_missing"))
+        out.append(
+            model(id=_id(), **data, review=" ".join(n for n in notes if n) or None)
+        )
+    return out
 
 
 def to_profile(raw: dict, text: str) -> Profile:
     """Validate and convert the AI's answer; entries not traceable to `text` are flagged."""
+    a = _Extraction.model_validate(raw)
     cv = _norm(text)
-
-    def items(key: str) -> list[dict]:
-        value = raw.get(key)
-        return (
-            [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
-        )
-
-    experiences = []
-    for x in items("experiences"):
-        role, company = _s(x.get("role")), _s(x.get("company"))
-        if not (role or company):
-            continue
-        end = _date(x.get("end"))
-        experiences.append(
-            Experience(
-                id=_id(),
-                role=role,
-                company=company,
-                employment=x.get("employment")
-                if x.get("employment") in Employment.__args__
-                else None,
-                location=_s(x.get("location")),
-                location_type=x.get("location_type")
-                if x.get("location_type") in LocationType.__args__
-                else None,
-                start=_date(x.get("start")),
-                end=end,
-                current=bool(x.get("current")) and end is None,
-                context=_s(x.get("context")),
-                bullets=_strs(x.get("bullets")),
-                skills=_strs(x.get("skills")),
-                review=_review(x, cv, company),
-            )
-        )
-
-    education = []
-    for x in items("education"):
-        school = _s(x.get("school"))
-        if not (school or _s(x.get("degree"))):
-            continue
-        education.append(
-            Education(
-                id=_id(),
-                school=school,
-                degree=_s(x.get("degree")),
-                field=_s(x.get("field")),
-                start=_date(x.get("start")),
-                end=_date(x.get("end")),
-                grade=_s(x.get("grade")),
-                activities=_s(x.get("activities")),
-                description=_s(x.get("description")),
-                skills=_strs(x.get("skills")),
-                review=_review(x, cv, school),
-            )
-        )
-
-    projects = []
-    for x in items("projects"):
-        if not (name := _s(x.get("name"))):
-            continue
-        end = _date(x.get("end"))
-        projects.append(
-            Project(
-                id=_id(),
-                name=name,
-                description=_s(x.get("description")),
-                start=_date(x.get("start")),
-                end=end,
-                current=bool(x.get("current")) and end is None,
-                url=_url(x.get("url")),
-                skills=_strs(x.get("skills")),
-                review=_review(x, cv),
-            )
-        )
-
-    certifications = []
-    for x in items("certifications"):
-        if not (name := _s(x.get("name"))):
-            continue
-        certifications.append(
-            Certification(
-                id=_id(),
-                name=name,
-                issuer=_s(x.get("issuer")),
-                issued=_date(x.get("issued")),
-                expires=_date(x.get("expires")),
-                credential_id=_s(x.get("credential_id")),
-                url=_url(x.get("url")),
-                skills=_strs(x.get("skills")),
-                review=_review(x, cv, name),
-            )
-        )
-
-    awards = []
-    for x in items("awards"):
-        if not (title := _s(x.get("title"))):
-            continue
-        awards.append(
-            Award(
-                id=_id(),
-                title=title,
-                issuer=_s(x.get("issuer")),
-                date=_date(x.get("date")),
-                description=_s(x.get("description")),
-                review=_review(x, cv, title),
-            )
-        )
-
-    languages = []
-    for x in items("languages"):
-        if not (name := _s(x.get("name"))):
-            continue
-        level = (
-            x.get("level")
-            if x.get("level") in LanguageLevel.__args__
-            else "professional"
-        )
-        languages.append(
-            Language(
-                id=_id(), name=name, level=level, certificate=_s(x.get("certificate"))
-            )
-        )
+    experiences = _entries(
+        Experience, [x for x in a.experiences if x.role or x.company], cv
+    )
+    education = _entries(
+        Education, [x for x in a.education if x.school or x.degree], cv
+    )
+    projects = _entries(Project, [x for x in a.projects if x.name], cv)
+    certifications = _entries(
+        Certification, [x for x in a.certifications if x.name], cv
+    )
+    awards = _entries(Award, [x for x in a.awards if x.title], cv)
 
     # One list of skills: the AI's, then any named only inside an entry.
     skills: list[Skill] = []
@@ -711,40 +646,25 @@ def to_profile(raw: dict, text: str) -> Profile:
             seen.add(name.casefold())
             skills.append(Skill(name=name, inferred=inferred, category=category[:60]))
 
-    for x in items("skills"):
-        name = _s(x.get("name"))
+    for x in a.skills:
         # "Inferred" only if the CV really doesn't name it.
-        add_skill(
-            name,
-            bool(x.get("inferred")) and not _found(name, cv),
-            _s(x.get("category")),
-        )
+        add_skill(x.name, x.inferred and not _found(x.name, cv), x.category)
     for entry in [*experiences, *education, *projects, *certifications]:
         for name in entry.skills:
             add_skill(name, False)
 
-    links = [
-        Link(id=_id(), label=_s(x.get("label")), url=url)
-        for x in items("links")
-        if (url := _url(x.get("url")))
-    ]
-
     return Profile(
-        name=_s(raw.get("name")),
-        headline=_s(raw.get("headline")),
-        location=_s(raw.get("location")),
-        email=_s(raw.get("email")),
-        phone=_s(raw.get("phone")),
-        links=links,
-        summary=_s(raw.get("summary")),
+        **a.model_dump(include={"name", "headline", "location", "email", "phone"}),
+        links=[Link(id=_id(), label=x.label, url=x.url) for x in a.links if x.url],
+        summary=a.summary,
         experiences=experiences,
         education=education,
         skills=skills,
-        languages=languages,
+        languages=[Language(id=_id(), **x.model_dump()) for x in a.languages if x.name],
         projects=projects,
         certifications=certifications,
         awards=awards,
-        interests=_strs(raw.get("interests")),
+        interests=a.interests,
     )
 
 
