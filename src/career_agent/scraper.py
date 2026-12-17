@@ -235,10 +235,6 @@ def board_state(site: Site) -> tuple[int | None, str | None]:
     return left, next(spent, None)
 
 
-def requests_left(site: Site) -> int | None:
-    return board_state(site)[0]
-
-
 def hold_reason(site: Site) -> str | None:
     return board_state(site)[1]
 

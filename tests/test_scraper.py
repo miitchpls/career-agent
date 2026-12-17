@@ -225,8 +225,8 @@ def test_the_hourly_budget_holds_linkedin_before_the_daily_one():
     assert scraper.hold_reason("linkedin") == (
         "raggiunto il limite di 70 richieste a LinkedIn nell'ultima ora: riprova più tardi"
     )
-    assert scraper.requests_left("linkedin") == 0
-    assert scraper.requests_left("indeed") == scraper.DAILY_REQUESTS["indeed"]
+    assert scraper.board_state("linkedin")[0] == 0
+    assert scraper.board_state("indeed")[0] == scraper.DAILY_REQUESTS["indeed"]
 
 
 def test_a_spent_budget_holds_the_board_at_start(boards_answer):

@@ -30,6 +30,7 @@ dev = [
     "httpx2>=2.16.0",
     "pytest>=9.2.0",
     "ruff==0.17.6",
+    "vulture>=2.16",
 ]
 
 [tool.ruff.lint]
@@ -45,3 +46,9 @@ ignore = [
 # Pydantic models (through schema.Model, which ruff can't follow across modules): their
 # list defaults are copied per instance, not shared.
 "src/career_agent/profile.py" = ["RUF012"]
+
+[tool.vulture]
+paths = ["src", "scripts/vulture_whitelist.py"]
+min_confidence = 60
+# Called by name, not by our code: FastAPI's routes, Pydantic's validators.
+ignore_decorators = ["@router.*", "@app.*", "@field_validator", "@model_validator", "@field_serializer", "@computed_field"]

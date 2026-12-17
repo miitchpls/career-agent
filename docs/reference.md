@@ -550,11 +550,15 @@ cd web && npm run dev          # UI with hot reload on :5173, proxies /api to :8
 | Lint | `uv run ruff check src tests` | `npm run lint` |
 | Format | `uv run ruff format src tests` | — |
 | Types | — | `npx tsc -b` |
+| Dead code | `uv run vulture` | — |
 
 `scripts/check.sh` runs all of them, as CI does on every pull request (`.github/workflows/ci.yml`). The
 `.githooks/pre-commit` hook (turned on with `git config core.hooksPath .githooks`) runs the backend lint and
 format checks and stops a commit whose added lines hold a term listed in `.git/info/personal-patterns`, a file
 git never commits: your name, email, employers, one per line.
+
+Dead code fails the check. A name vulture can't see used (read by a library, or sent as JSON) goes in
+`scripts/vulture_whitelist.py` with its reason; a name nothing reads is deleted.
 
 The backend tests never call the boards, the geocoding API, the ECB or the AI CLIs, and each test gets its own
 database.

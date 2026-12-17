@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 uv sync --locked
 uv run ruff check src tests
 uv run ruff format --check src tests
+uv run vulture
 uv run pytest -q
 cd web
 npm ci --no-audit --no-fund
